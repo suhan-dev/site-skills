@@ -1,5 +1,5 @@
 // Browser checks of the guide on the demo page: once per member, keys, focus trap, read-only page, placement,
-// phone sheet, reopen from the menu, reduced motion.
+// phone sheet, reopen from the bell's sheet, reduced motion.
 //   node assets/demo/test-guide.mjs        (Playwright; serves the skills/ folder itself)
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -71,7 +71,7 @@ try {
   await p.mouse.wheel(0, 600);
   await settle(p);
   eq(await p.evaluate(() => scrollY), y0, "the page does not scroll under it (wheel, PageDown)");
-  await p.focus("#me-btn").catch(() => {});
+  await p.focus("#push-btn").catch(() => {});
   ok(["guide-next", "guide-skip", "guide-back"].includes(await focusIn(p)), "focus cannot leave the panel");
 
   section("Placement");
@@ -88,8 +88,8 @@ try {
   ok(h4.h < tabs.h - 10, "the tabs step spotlights the words (tight), not the 52 px link");
   await p.keyboard.press("ArrowRight");
   await settle(p);
-  const h5 = await rect(p, ".guide-hole"), me = await rect(p, "#me-btn"), th = await rect(p, "#theme-btn");
-  ok(h5.l <= me.l && h5.r >= th.r, "step 5 joins name, language and theme into one hole");
+  const h5 = await rect(p, ".guide-hole"), bell = await rect(p, "#push-btn"), th = await rect(p, "#theme-btn");
+  ok(h5.l <= bell.l && h5.r >= th.r, "step 5 joins bell, language and theme into one hole");
   await p.keyboard.press("ArrowRight");
   await settle(p);
   eq([await title(p), await p.$eval(".guide-next", (e) => e.textContent)], ["You're set", "Done"], "the last step says Done");
@@ -100,7 +100,7 @@ try {
   await p.waitForSelector(".guide", { state: "detached" });
   ok(!(await isOpen(p)), "Done closes it");
   ok(await p.evaluate(() => !document.getElementById("app").inert), "the page is live again");
-  eq(await focusIn(p), "me set", "focus goes to the name button");
+  eq(await p.evaluate(() => document.activeElement.id), "push-btn", "focus goes to the bell");
   ok(await p.evaluate(() => !!localStorage.getItem("site_guide_v1_alex")), "this browser remembers it");
   eq(await p.evaluate(() => JSON.parse(localStorage.getItem("demo_server_seen")).alex), ["guide"], "the server was told (POST /api/me { seen: \"guide\" })");
   await p.goto(base + "?as=alex");
@@ -111,11 +111,11 @@ try {
   await p.waitForTimeout(1500);
   ok(!(await isOpen(p)), "nor does a second device (browser record gone, server still knows)");
 
-  section("Reopen from the name menu");
-  await p.click("#me-btn");
-  await p.click("#menu-guide");
+  section("Reopen from the bell's sheet");
+  await p.click("#push-btn");
+  await p.click("#push-guide");
   await p.waitForSelector(".guide:not(.is-off)");
-  ok(await isOpen(p) && !(await p.$eval("#me-dlg", (d) => d.open)), "Site guide closes the menu and starts the tour");
+  ok(await isOpen(p) && !(await p.$eval("#push-dlg", (d) => d.open)), "Site guide closes the sheet and starts the tour");
   await p.keyboard.press("Escape");
   await p.waitForSelector(".guide", { state: "detached" });
   ok(!(await isOpen(p)), "Esc ends it");
@@ -131,10 +131,10 @@ try {
   p = await open("?reset&as=casey");
   await p.waitForTimeout(1500);
   ok(!(await isOpen(p)), "the owner (noAuto) gets no tour by itself");
-  await p.click("#me-btn");
-  await p.click("#menu-guide");
+  await p.click("#push-btn");
+  await p.click("#push-guide");
   await p.waitForSelector(".guide:not(.is-off)");
-  eq(await title(p), "Welcome, Casey", "but can open it from the menu");
+  eq(await title(p), "Welcome, Casey", "but can open it from the bell");
   await p.context().close();
 
   section("Not over a dialog, back to where the page was");
@@ -145,7 +145,7 @@ try {
   await p.waitForSelector(".guide", { state: "detached" });
   await p.waitForTimeout(100);
   eq(await p.evaluate(() => location.hash), "#refs", "and goes back to that tab after");
-  await p.click("#me-btn");
+  await p.click("#push-btn");
   await p.evaluate(() => window.demoGuide.start());
   ok(!(await isOpen(p)), "it never starts while a dialog is open");
   await p.context().close();

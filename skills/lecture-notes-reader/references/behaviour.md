@@ -97,7 +97,7 @@ measured long chapters opening about 3× faster on phones. Two rules keep it cor
 ## 6. The reader page (reader.js)
 
 1. Reads `/theory/<part>/<chapter>` from the address (decoded, NFC) and finds the chapter (exact id, then
-   case-insensitive). Unknown → "Chapter not found."; no JSON → "Couldn't load the chapters."
+   case-insensitive). Unknown → "Chapter not found."; no JSON → "Couldn't load the chapters.", both with a way back.
 2. Renders it, builds the contents twice (side list and phone sheet, same markup), the title block, the section bar
    and previous / next across all parts (`allChapters`).
 3. Title: `H1 · Chapter title · Site name`. Crumbs get the part. The back link and the part line point to the tab
@@ -147,11 +147,22 @@ The line where the reader's eye is assumed to be:
 See [design.md §4](design.md#4-phones-the-section-bar-and-the-contents-sheet) for the look. Behaviour: one button
 toggles the sheet (`aria-expanded`), the scrim and a link close it, Esc closes it and returns focus to the button,
 and a resize past 760 px closes it. The sheet is a `<nav aria-label="Contents">`, the same markup as the side list.
+While it is open the page behind it is held (`lockPage()` of the design system's `sheet.js`).
 
-## 10. Light, dark, print
+## 10. Language, light, dark, print
 
+- Language: `theory-strings.js` adds the words of both pages to `i18n.js`. The markup that the scripts write carries the
+  keys too (`word("rd.toc")` → `<span data-i18n="rd.toc">Contents</span>`), so the EN | KO button changes them **in place**.
+  The chapter is not rendered again: no formula is set twice, no section is measured again, and the reader stays at the
+  line. Two words hold a number ("Chapter H1", "Part II"); the scripts write those again on the `site:lang` event.
+- What stays as it is written, in both languages: the chapters, their titles, the names of the parts, and "Figure H1.1." in
+  front of a caption (the chapter's own sentences say "Figure" too).
+- The reader has its own EN | KO button in the top line. The choice is the site's (`localStorage` `site_lang`), and a
+  change in another tab of the site arrives here at once (`storage` event).
 - Theme: the inline head script applies the saved choice before paint; the button toggles and saves; a `storage`
   event from the main site's tab applies at once; a system change repaints the button state.
+- Ends: `still.js` in the page's `<head>` keeps the page and the contents from springing at their ends. On touch devices
+  `<body>` scrolls instead of the window; `scrollY` and `scrollTo()` mean the same there.
 - Print: the Print button calls `window.print()`. Everything else is CSS (design.md §5).
 
 ## 11. Routing

@@ -7,7 +7,8 @@ description: Builds a lecture-notes reader for Markdown + KaTeX chapters, with n
 
 Chapters written in Markdown with KaTeX become numbered lecture notes on two surfaces: a Theory tab inside the app
 (parts as sub-tabs), and a standalone reader page at `/theory/<part>/<chapter>`. The reader sets the text at 72
-characters, keeps an outline of every part beside it, remembers where each chapter was left, and prints cleanly on A4.
+characters, keeps an outline of every part beside it, remembers where each chapter was left, and prints cleanly on A4. The controls of
+both read in English or Korean, by the site's EN | KO button; the chapters stay as they are written.
 
 ![Reader at 1440 px, light](screenshots/reader-1440-light.png)
 
@@ -17,7 +18,7 @@ characters, keeps an outline of every part beside it, remembers where each chapt
 | ![Phone with the section bar](screenshots/reader-390-light.png) | ![Phone contents open](screenshots/reader-contents-390-light.png) |
 | ![Phone, dark, inline SVG figure](screenshots/reader-390-dark.png) | ![Print preview, A4](screenshots/reader-print-a4.png) |
 
-Origin: built for the NAND Capstone team site (Nov 2026); every chapter here is a fresh sample.
+Origin: built for a private team site (Nov 2026); every chapter here is a fresh sample.
 
 ## When to use / when not to
 
@@ -38,8 +39,9 @@ Do not use it when:
 |---|---|
 | `assets/site/js/md.js` | Markdown → HTML with marked + KaTeX. Takes math out before marked, puts it back as KaTeX. Rewrites relative images and links. |
 | `assets/site/js/chapter.js` | One chapter → numbered HTML for both surfaces: sections (H1.1), equations (`\tag`, `\label`, `\eqref`), figures ("Figure H1.1."), cross-chapter links, lazy sections, `fitWide` for wide formulas, `sectionAt`, and the kept place (`rd_at`). |
-| `assets/site/js/reader.js` | The reader page: contents of all parts with scroll-spy, part line, previous / next (with "Previous part" / "Next part"), open at `#section` or the kept place, phone bar and sheet, theme toggle, print. |
+| `assets/site/js/reader.js` | The reader page: contents of all parts with scroll-spy, part line, previous / next (with "Previous part" / "Next part"), open at `#section` or the kept place, phone bar and sheet, EN \| KO, theme toggle, print. |
 | `assets/site/js/theory-tab.js` | The Theory tab: sub-tabs = parts, chapter list, "Open in reader" aimed at the section being read, keeps the place while reading. |
+| `assets/site/js/theory-strings.js` | Every word of the two pages in English and Korean, added to the tables of the design system's `i18n.js`. |
 | `assets/site/reader.html` | The reader page template (`{{SITE_NAME}}`). |
 | `assets/site/css/doc.css` | Shared Markdown styles (`.doc`), wide-formula number and edge fades. |
 | `assets/site/css/reader.css` | The reader: layout at three widths, contents, title, text, equations, figures, phone bar and sheet, print. |
@@ -48,12 +50,13 @@ Do not use it when:
 | `assets/build_theory.py` | Chapters folder → `data/theory.json` (+ figure copies). `--check` enforces the naming rules. Standard library only. |
 | `assets/check_chapters.mjs` | Lints chapters with the pinned KaTeX: parse errors, stray `$`, numbering, unresolved references, captions, images. |
 | `assets/fetch-vendor.sh` | Downloads marked 15.0.12 and KaTeX 0.16.22 (MIT) from npm into `vendor/`. Not committed. |
-| `assets/demo/` | Three sample chapters in two parts, a Theory tab host page, `serve.mjs` (static server with the reader rewrite), `test-reader.mjs` (59 browser checks), `shoot-print.mjs`. |
+| `assets/demo/` | Three sample chapters in two parts, a Theory tab host page, `serve.mjs` (static server with the reader rewrite), `test-reader.mjs` (59 browser checks), `test-words.mjs` (7 checks of the words, no browser), `shoot-print.mjs`. |
 
 ## Steps
 
 1. **Load the design system.** Copy `team-site-design-system/assets/tokens.css` (and `components.css` for the app
-   page) into the site's `css/`. The reader needs only `tokens.css`.
+   page) into the site's `css/`, and `theme.js`, `i18n.js`, `sheet.js` and `still.js` into its `js/`. The reader needs
+   `tokens.css` and the four scripts: words, the page held behind the contents sheet, nothing that springs at an end.
 2. **Copy the code.** `assets/site/js/*` → `site/js/`, `assets/site/css/*` → `site/css/`, `assets/site/reader.html`
    → `site/reader.html`. Replace `{{SITE_NAME}}` in `reader.html`.
 3. **Get the libraries.** `bash assets/fetch-vendor.sh site` puts `vendor/marked/marked.esm.js` and `vendor/katex/`
@@ -70,11 +73,11 @@ Do not use it when:
    requests only. Check: `curl -I` on
    `/theory/<part>/<chapter>` gives 200 HTML, and on a figure gives `image/svg+xml`.
 7. **Mount the tab.** In the app page, add the pane markup (`#pane-theory` > `#th-tabs`, `#th-layout` > `#th-toc`,
-   `#th-body`; see `assets/demo/index.html`), link `doc.css` and `theory.css`, and call
-   `createTheory({ t })` once; call `theory.show(part, chapter)` from your router for `#theory/<part>/<chapter>`.
-   Fire `window.dispatchEvent(new Event("site:lang"))` after a language switch if you pass your own `t`.
-8. **Share the theme key.** The app must save light / dark under `site_theme` (design system `theme.js`); the reader
-   reads and writes the same key.
+   `#th-body`; see `assets/demo/index.html`), link `doc.css` and `theory.css`, and call `createTheory()` once; call
+   `theory.show(part, chapter)` from your router for `#theory/<part>/<chapter>`.
+8. **Share the two choices.** The app saves light / dark under `site_theme` and the language under `site_lang` (design
+   system `theme.js`, `i18n.js`); the reader reads and writes the same keys. A site in one language takes the button
+   `#lang-btn` out of its header and out of `reader.html`; nothing else changes.
 9. **Lint the chapters.** `node assets/check_chapters.mjs theory` must report 0 issues.
 10. **Run the demo tests** (below) once on the skill as shipped, then point a copy at your site to check your chapters.
 11. **Screenshots.** Shoot the reader at 1440 light and dark, 390 light with the bar, the phone contents open, the tab,
@@ -110,7 +113,7 @@ Do not use it when:
 | `THEME_KEY` | `reader.js`, inline script in `reader.html` | saved light / dark | `site_theme` |
 | `AT_KEY` | `chapter.js` | kept places | `rd_at` |
 | `HOME` | `reader.js` | the tab's address for "Back to Theory" | `/#theory` |
-| `t(key, vars)` | `createTheory({ t })` | UI words of the tab | English built in |
+| words | `theory-strings.js` | every word of the tab and the reader, in both tables with the same keys | `"th.reader": "Open in reader"` · `"읽기 화면에서 열기"` |
 
 No secrets. Nothing here needs an environment variable.
 
@@ -120,7 +123,8 @@ No secrets. Nothing here needs an environment variable.
 bash assets/fetch-vendor.sh                                       # once
 python3 assets/build_theory.py --src assets/demo/theory --out assets/demo --base / --no-images --check
 node assets/check_chapters.mjs assets/demo/theory                 # 3 chapters, 0 issues
-node assets/demo/test-reader.mjs                                  # 59 checks passed
+node assets/demo/test-words.mjs                                   # 7 passed, 0 failed
+node assets/demo/test-reader.mjs                                  # 59 checks passed (needs Playwright)
 node assets/demo/serve.mjs 8123                                   # then open the two addresses below
 ```
 
@@ -128,12 +132,15 @@ node assets/demo/serve.mjs 8123                                   # then open th
 - Widths: 1440, 1024, 390, 375 and 340. At each, no sideways page scroll; the wide formula H1.5 scrolls on its own.
 - Light and dark, by the button and by the system. Figures invert in dark; inline SVG follows tokens.
 - Phones: the bar names the section; the sheet opens at this chapter; Esc and the scrim close it; anchors land below the bar.
+- EN | KO, in the tab and in the reader: the controls change in place, the chapter does not move by a line, and the choice
+  made in one page holds in the other.
 - Place: read to the middle, reload: back at the same spot. "Open in reader" from the tab opens at the same section.
 - Print preview: A4, no contents, no controls, equations whole.
 - Reduced motion: no flash on jumps, no turning chevron.
 - `bash tools/privacy-scan.sh` and `node tools/check-skills.mjs` print only ✓.
 
-All of the above were run on this skill as shipped: the checker reports 0 issues, `test-reader.mjs` passes 59 checks.
+The checker reports 0 issues on the demo chapters. Run `test-reader.mjs` after every change to the scripts or styles: it is
+the one that sees a page.
 
 ## References
 

@@ -46,7 +46,7 @@ the contents column is hidden and a row of four jumps stays under the header ins
 
 ```
 ┌ header 52 ───────────────────────────────────────────────────────────────────────────────┐
-│ Example Lab           Calendar  Research log  [References]           bell ● Alex EN ☾ ○ → │
+│ Example Lab           Calendar  Research log  [References]               bell EN ☾ ○ map │
 └──────────────────────────────────────────────────────────────────────────────────────────┘
   Project              Example Lab · Winter 2027                      ← .eyebrow
  |Overview             Heat flow in a rod: model it, measure it…      ← h2 clamp(26,2.6vw,34)
@@ -79,7 +79,7 @@ the contents column is hidden and a row of four jumps stays under the header ins
 
 ```
 ┌ header (two rows, 44 + 38) ───────┐
-│ Example Lab        bell ● EN ☾ ○  │
+│ Example Lab      bell EN ☾ ○ map  │
 │ Calendar  Research log [References]│
 ├───────────────────────────────────┤  ← sticky at 82 px, frosted
 │ Overview   Tasks   Links  [Papers]│  ← jump row, 44 px links
@@ -113,8 +113,8 @@ The same as 390. The jump row's words have about 38 px between them. The filters
 - Group labels (`b`: Project, Links, Papers): 12 px / 600, `--ink4`, margin `14px 0 4px 10px` (the first has no top
   margin). A group appears only when it has entries.
 - Entries (`a`): flex, `space-between`, gap 8 px, padding `6px 10px`, `--ink3`, no underline. Hover: `--ink`.
-- The entry being read (`a.on`): `--ink`, weight 600, and a 2 px rule on its left (`box-shadow: inset 2px 0 0 var(--ink)`).
-  On desktop (≥ 761) the weight stays normal so the words do not shift; only the colour and the rule change.
+- The entry being read (`a.on`): `--ink`, a .35 px stroke of the same colour, and a 2 px rule on its left
+  (`box-shadow: inset 2px 0 0 var(--ink)`). The weight stays, so the words do not shift.
 - The paper count (`small`): `--ink4`, tabular figures, right-aligned in the entry.
 - Desktop: `margin-left:-10px`, so the entry text lines up with the page edge and the rule hangs in the margin.
 - `.refs-body`: `min-width:0` so long words and wide formulas cannot push the grid wider than the page.
@@ -133,8 +133,8 @@ The same as 390. The jump row's words have about 38 px between them. The filters
 
 ## Overview: facts and numbers
 
-From `site/data/problem.json` (shape in `assets/site/data/problem.example.json`). One block per language; `en` is the
-fallback.
+From `site/data/problem.json` (shape in `assets/site/data/problem.example.json`). One block per language, chosen by the
+header's EN | KO button; `en` is the fallback.
 
 - `.eyebrow` (design system): 13 px / 600, `--ink3`, 6 px under it.
 - `.facts`: two columns, column gap 44 px, margin-top 22 px, top rule 0.5 px `--sep2`.
@@ -194,7 +194,8 @@ From `references/papers.csv` (schema in SKILL.md).
   no border, `--fill`. Focus: `--card` with a 1 px `--accent` ring and a 4 px halo of `--accent` at 22 %.
   It matches every word typed (any order, any case) against title, authors, venue, year and note.
 - Topic filters (`#paper-chips`): flex, wrap, gap 0 2 px. Each `button`: 30 px tall, padding 0 8 px, 13 px / 500,
-  `--ink3`, no wrapping. Hover: `--ink`. Pressed (`aria-pressed=true`): `--ink`, 600, a 2 px underline in `--ink`.
+  `--ink3`, no wrapping. Hover: `--ink`. Pressed (`aria-pressed=true`): `--ink` with a .35 px stroke (no change of
+  weight, so the row does not move), a 2 px underline in `--ink`.
   Labels: "All", then "Task 1 · 3" (topic · count), in natural order (Task 2 before Task 10), "Other" last, or in the
   order you pass as `groups`.
 - The count (`#paper-count`, "8 of 8"): 12.5 px, `--ink3`, tabular, pushed to the right.
@@ -229,8 +230,9 @@ Shown only at ≤ 760 px, where the contents column is hidden.
 - It spans the full width: margin `-10px -16px 20px`, padding 0 16 px (the page's phone gutter is 16 px), so it starts
   12 px under the header and sticks right under it.
 - Frosted like the header: `--paper` at 86 % with `saturate(1.8) blur(20px)`; bottom rule 0.5 px `--sep2`.
-- Links: 44 px tall, 13.5 px / 500, `--ink3`, no wrapping. Hover: `--ink`. The part being read (`a.on`): `--ink`, 600,
-  a 2 px underline in `--ink`.
+- Links: 44 px tall, 13.5 px / 500, `--ink3`, no wrapping. Hover: `--ink`. The part being read (`a.on`): `--ink` with a
+  .35 px stroke, a 2 px underline in `--ink`.
+- Korean words are shorter (개요 · 과제 · 링크 · 논문, 27 px each), so the row fits every width the English one fits.
 - Entries: Overview, Tasks (each only when `problem.json` has it), Links (jumps to the first README section; every README
   section counts as Links), Papers.
 - `--refs-bar-h`: the phone header's height. The design system's header is two rows (44 + 38). If your header is a
@@ -267,8 +269,8 @@ One function (`spy` in `refs.js`) marks the reading place in both the contents c
 | A paper with a blank year | The year column is empty; it sorts last in its topic. |
 | A paper with a blank group | Under "Other", which is always the last topic. |
 | Highlighted names | Bold, with the label as a tooltip; the lead adds "Bold names are {label}." |
-| Language change (`site:lang`) | The tab draws again in the new language and keeps the search and filter. |
-| Hover | Contents entry `--ink`; link title and paper title `--accent`; filter `--ink`. |
+| Language change (`site:lang`) | The tab draws again in the new language. The search, the filter, the caret in the search box and the row at the reading line stay where they are (`hold()` in `refs.js`). "Other" is a key: it reads 기타 in Korean and stays the same filter. |
+| Hover | Contents entry `--ink`; link title and paper title `--accent`; filter `--ink`. Only where there is a pointer that hovers. |
 | Focus | Search: the accent ring above (its outline is off). Links, contents entries, jumps and filters: the design system's `:focus-visible` ring (3 px `--accent` at 55 %, in `tokens.css`). |
 
 ## Motion

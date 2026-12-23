@@ -61,11 +61,12 @@ at the time; it is the most likely reason, written down so the rule is not dropp
 - **Enforced by.** `CLAUDE.md` §1 and `AGENTS.md`; the first folder rename PR moved every Korean folder name to English.
 
 ### D7. Site UI English by default, with a KO toggle
-- **Decision.** The site is English by default with a KO toggle. The intro, sign-in, header and Calendar stay English
-  even in KO mode; KO switches the content tabs. Terms and names stay English in both.
-- **Why.** The owner set the entry screens and the main screen to stay English. They are glanced at, not read, so a
-  second language there adds testing without helping anyone *(inferred)*.
-- **Enforced by.** `data-lang-fixed` on those sections; `i18n.js` keeps the two string tables side by side.
+- **Decision.** The site is English by default. EN | KO in the header changes every word of the interface: header,
+  calendar, dialogs, notices. The intro and the sign-in page stay English. Terms and names stay English in both.
+- **Why.** At first the header and the calendar stayed English as well. A page half in one language and half in the
+  other reads as a mistake *(inferred)*. The intro and the sign-in page come before anybody has chosen a language.
+- **Enforced by.** `i18n.js`, which holds the two string tables side by side. Each feature adds its words from its own
+  strings file, and its test checks that both tables hold the same keys.
 
 ---
 

@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Example Lab · intro demo</title>
+<script>
+(function(d,t){try{t=localStorage.getItem("site_theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";try{localStorage.setItem("site_theme",t)}catch(e){}}d.setAttribute("data-theme",t);var m=[].slice.call(document.querySelectorAll('meta[name="theme-color"]')),c;m.forEach(function(x){if((x.media||"").indexOf(t)>0)c=x.content});if(c)m.forEach(function(x){x.content=c;x.removeAttribute("media")});try{if(localStorage.getItem("site_lang")==="ko")d.lang="ko"}catch(e){}})(document.documentElement);
+try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone===true)&&/iPhone|iPod/.test(navigator.userAgent)&&Math.max(screen.width,screen.height)>=812)document.documentElement.style.setProperty("--home","34px")}catch(e){}
+</script>
+<script src="../../../team-site-design-system/assets/still.js"></script>
 <!-- Serve the repository root (python3 -m http.server 8123) and open /skills/scroll-3d-intro/assets/demo/ .
      Run ../fetch-vendor.sh first (three.js r170 into ../vendor/three). -->
 <style>html.intro-on,html.intro-on body{background:#111216}</style>

@@ -47,6 +47,8 @@ the evening before it.
 | Phone page head: the eyebrow, the title, then a full-size GitHub button on its own row | The GitHub link small on the eyebrow's line, the title a size down (23 px) | The head took a third of the screen | 853406c |
 | Desktop: the two column heads had different heights, the "has entries" dot floated in the tab's corner, the table summary had the browser's ▸ | Both heads 48 px so their rules line up; the dot right after the week's name; a `›` that turns when open; a log's `h1` 19 px inside its card | Alignment polish; phones unchanged | f4f56e2 |
 | "This week" added by CSS (`::after` text) | A real `<em>` in the tab | Translatable, and screen readers read it | f8aa765 |
+| The chosen member's name in a heavier weight | The same weight with a .35 px stroke | A heavier name is wider, so the names beside it moved at every choice | this skill |
+| English words only, with a function to hand in another table | English and Korean side by side in `rec-strings.js`, added to `i18n.js` | One button in the header changes the whole site; a missing word is seen in review and by the test | this skill |
 
 ## Rejected
 

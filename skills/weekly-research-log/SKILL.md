@@ -8,7 +8,7 @@ description: Add a weekly research log to a team repo and site - one Markdown fi
 A lab notebook in the repository: one folder per week (`logs/week03_0119/`), one Markdown file per member plus the
 meeting notes. A week runs seven days from the meeting day; when its last day ends (team time) it is **closed**. The
 site's Research log tab shows each week as a tab, hides the edit links of closed weeks, and a GitHub Action marks any
-commit that edits a closed week with a red X.
+commit that edits a closed week with a red X. The tab reads in English or Korean, by the EN | KO button in the header.
 
 | This week, desktop | Closed week, dark | Phone |
 |---|---|---|
@@ -36,10 +36,12 @@ More: [closing table and empty states](screenshots/table-1440-light.png) ·
 | `tools/check_record_lock.py` | Reads changed paths on stdin; exits 1 if any is in a closed week's folder. `--today` for tests. |
 | `.github/workflows/record-lock.yml` | Runs the check on every push and pull request that touches `logs/`. |
 | `tools/test_records.py` | 37 offline tests: the week rule, the lock (edge days, odd paths), that the check, `weeks.py` and the page agree on every day, and the build step. |
+| `tools/test-records.mjs` | 7 offline tests of the words: the same keys in both languages, none missing in the page, the dates in both. |
 | `build_records.py` | Build step: `logs/` → `records.json` (every program week, its files, titles, other files). For build.py or alone. |
 | `site/js/records.js` | `createRecords(ctx)`: the tab (week strip, closing table, state line, team notes, member tabs, empty states, GitHub links and templates). |
 | `site/js/md.js` | Markdown → HTML with marked and KaTeX (math kept away from marked), relative links and images resolved; `isBlank()` for "only the template". |
-| `site/js/rec-util.js`, `rec-strings.js` | Dates in the team's zone, helpers; every word the tab shows. |
+| `site/js/rec-strings.js` | Every word the tab shows and its dates, in English and Korean, added to the tables of the design system's `i18n.js`. |
+| `site/js/rec-util.js` | "Today" in the team's zone, arithmetic with days, small helpers. |
 | `site/css/records.css` | All styles of the tab. Every value is in [references/design.md](references/design.md). |
 | `site/records.html` | The pane's markup. |
 | `logs/README.md` | The rules for the team, with placeholders and a spot for the week table. |
@@ -49,7 +51,8 @@ More: [closing table and empty states](screenshots/table-1440-light.png) ·
 ## Steps
 
 1. Have the base: `team-site-setup` (repository, `build.py`, `team.json`), `team-site-design-system` (tokens,
-   components, `doc.css`, header) and the repository rules from `team-project-playbook`.
+   components, `doc.css`, header, `i18n.js`, and `still.js` with the inline script in the page's `<head>`) and the
+   repository rules from `team-project-playbook`.
 2. Ask the user for: the first meeting day, the number of weeks (or the last day), the time zone, and the member ids.
    Never guess them.
 3. Add `"program": { "start", "end" or "weeks", "timeZone" }` to `site/data/team.json`.
@@ -66,7 +69,10 @@ More: [closing table and empty states](screenshots/table-1440-light.png) ·
    // when the tab opens (from the address "#records/3" or a click): records.show(3) or records.show()
    ```
 
-8. Run `python3 tools/test_records.py` → `✓ 37 passed, 0 failed`. Run `python3 build.py --check`.
+   Call the design system's `wireLangButton()` after this, once every feature is imported: it puts the saved language on
+   the page. A site in one language leaves the button out of the header; nothing else changes.
+8. Run `python3 tools/test_records.py` → `✓ 37 passed, 0 failed` and `node tools/test-records.mjs` →
+   `✓ 7 passed, 0 failed`. Run `python3 build.py --check`.
 9. Give the user the GitHub clicks in setup.md (Actions on, branch ruleset with the `check` status). Then prove the
    lock: a test pull request that edits a closed week turns red (setup.md step 5).
 10. Make the first week's folder with **Create from template** on the site, or push `logs/week01_MMDD/team.md`.
@@ -101,8 +107,8 @@ turns red: merge last-minute log fixes before the week closes.
   create or write buttons.
 - **A log is short:** what was done, what was learned, where it is stuck, what is next, and links. The work itself goes
   in `research/` or `code/`.
-- **Logs are written in the team's documentation language** (English by default); the templates are not translated
-  with the UI.
+- **The controls follow the header's EN | KO button; the logs do not.** Logs are written in the team's documentation
+  language (English by default) and show as they were written. So do the templates of a new file.
 - **No PDFs, no personal data, no secrets in logs.** The site shows them to every member.
 - **No boxes:** columns are separated by space and hairlines; colours are design-system tokens only.
 - **Today means team time:** the page computes "today" in `timeZone` from `records.json`, wherever the viewer is.
@@ -117,6 +123,7 @@ turns red: merge last-minute log fixes before the week closes.
 | `repo`, `branch` | `team.json` | `{{REPO}}` (owner/name) and the branch the links point at | `example-org/example-lab`, `main` |
 | `members[].id`, `name`, `colorId` | `team.json` | file names, tab names, dot colours (1–11) | `alex` Alex 7 |
 | `{{WEEK_START}}`, `{{MEMBER_IDS}}`, `{{WEEK_TABLE}}` | `logs/README.md` | the start weekday, the ids, the table from `weeks.py` | `Tuesday`, `alex, blair, casey` |
+| words | `rec-strings.js` | every word of the tab, in both tables with the same keys | `"rec.teamCard": "Team notes"` · `"회의 기록"` |
 | templates | `records.js` (`TEAM_TPL`, `PERSON_TPL`) or `ctx.templates` | the headings of a new file | Done · Learned · Stuck · Next · Links |
 | `dataUrl`, `imgBase`, `hash` | `createRecords(ctx)` | where records.json and images are; the address prefix | `/data/records.json`, `/repo/`, `#records/` |
 | `MD_VENDOR.katex` | `md.js` | where KaTeX is | `/vendor/katex/katex.min.js` |
@@ -131,6 +138,8 @@ turns red: merge last-minute log fixes before the week closes.
 - [ ] Light and dark: lock icons, "This week" accent, member dots, figures readable.
 - [ ] States: this week (green dot, Edit links), a closed week (lock, View links, no buttons), a week not started
       (hollow dot, Create from template), a template-only file ("Template only…"), a missing file.
+- [ ] EN | KO: every label, date and message changes; the week, the member, the open table and the logs' own text stay.
+      At 320 px no Korean label breaks a row.
 - [ ] Math renders (KaTeX present), images show (`IMAGE_DIRS`), relative links open GitHub.
 - [ ] Reduced motion: no transitions on tabs.
 - [ ] In this library: `bash tools/privacy-scan.sh` prints only ✓.
@@ -154,5 +163,5 @@ python3 -m http.server 8123 --bind 127.0.0.1                # from the repositor
   common problems.
 - [references/decisions.md](references/decisions.md): before → after for the look and the rules, and what was
   rejected.
-- Origin: rebuilt from the Research log of the NAND Capstone team site (2026).
+- Origin: rebuilt from the Research log of a private team site (2026).
 - [team-site-design-system/references/mobile.md](../team-site-design-system/references/mobile.md): the phone rules this skill follows (zoom, where scrolling is locked, sheets, keyboard, safe areas), with the code and the reason for each.

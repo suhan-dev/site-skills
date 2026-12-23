@@ -9,11 +9,11 @@
 .rd-crumbs{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .55em;min-width:0}
 .rd-crumbs a{color:var(--ink3)}
 .rd-crumbs a:first-child{color:var(--ink);font-weight:600}
-.rd-crumbs a:hover{color:var(--ink);text-decoration:none}
+@media (hover:hover){.rd-crumbs a:hover{color:var(--ink);text-decoration:none}}
 .rd-crumbs i{font-style:normal;color:var(--ink4)}
 .rd-tools{display:flex;align-items:center;gap:2px;margin-left:auto}
 .rd-tool{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 8px;color:var(--ink3);font-size:12.5px;font-weight:500}
-.rd-tool:hover{color:var(--ink)}
+@media (hover:hover){.rd-tool:hover{color:var(--ink)}}
 .rd-tool svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #rd-theme .moon{fill:currentColor;stroke:none;width:15px;height:15px}
 #rd-theme .sun{display:none}
@@ -27,32 +27,33 @@
 
 /* contents, sticky beside the text: every part (I, II, …) with its chapters; the open chapter shows its sections, and the
    section being read shows its subsections. Parts are set apart by space, a roman numeral and a hairline, not boxes. */
-.rd-toc{grid-column:1;grid-row:1;justify-self:end;width:min(264px,100%);position:sticky;top:28px;max-height:calc(100vh - 56px);overflow-y:auto;
-  padding-top:6px;font-size:13px;line-height:1.4;scrollbar-width:thin;overscroll-behavior:contain}
+.rd-toc{grid-column:1;grid-row:1;justify-self:end;width:min(264px,100%);position:sticky;top:28px;max-height:calc(100vh - 56px);overflow-y:auto;overscroll-behavior:none;
+  padding-top:6px;font-size:13px;line-height:1.4;scrollbar-width:thin}
 .rd-toc-h{margin:0 0 6px;font-size:12px;font-weight:600;color:var(--ink4)}
 .rd-part{border-top:.5px solid var(--sep2)}
 .rd-part:last-child{border-bottom:.5px solid var(--sep2)}
 .rd-part>summary{display:grid;grid-template-columns:2.1em minmax(0,1fr) auto;align-items:baseline;gap:0 6px;padding:10px 0;cursor:pointer;list-style:none;
   font-size:12px;font-weight:600;letter-spacing:.045em;text-transform:uppercase;color:var(--ink3)}
 .rd-part>summary::-webkit-details-marker{display:none}
-.rd-part>summary:hover,.rd-part[open]>summary{color:var(--ink)}
+.rd-part[open]>summary{color:var(--ink)}
+@media (hover:hover){.rd-part>summary:hover{color:var(--ink)}}
 .rd-part .pn{color:var(--ink4);font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .rd-part .pr{color:var(--ink4);font-weight:500;letter-spacing:.02em;text-transform:none;font-variant-numeric:tabular-nums}
 .rd-chs{list-style:none;margin:0;padding:0 0 10px}
 .rd-chs>li>a{display:grid;grid-template-columns:2.1em minmax(0,1fr);gap:0 6px;padding:4px 0;color:var(--ink3);text-decoration:none}
-.rd-chs>li>a:hover{color:var(--ink);text-decoration:none}
+@media (hover:hover){.rd-chs>li>a:hover{color:var(--ink);text-decoration:none}}
 .rd-chs .n{color:var(--ink4);font-variant-numeric:tabular-nums}
-.rd-chs>li.cur>a{color:var(--ink);font-weight:600}
+.rd-chs>li.cur>a{color:var(--ink);-webkit-text-stroke:.35px currentColor}
 .rd-chs>li.cur>a .n{color:var(--ink)}
 /* the open chapter's sections, under it, on a thin rule */
 .rd-ol{list-style:none;margin:4px 0 8px 2.1em;padding:0 0 0 6px;border-left:.5px solid var(--sep2)}
 .rd-ol ol{list-style:none;margin:0;padding:0;display:none}
 .rd-ol .l2.open>ol{display:block}
 .rd-ol a{display:flex;gap:7px;padding:4px 0 4px 10px;margin-left:-6.5px;border-left:1.5px solid transparent;color:var(--ink3);text-decoration:none}
-.rd-ol a:hover{color:var(--ink);text-decoration:none}
+@media (hover:hover){.rd-ol a:hover{color:var(--ink);text-decoration:none}}
 .rd-ol .l2>a{color:var(--ink2)}
 .rd-ol a.on{color:var(--ink);border-left-color:var(--ink)}
-.rd-ol .l2>a.on{font-weight:600}
+.rd-ol .l2>a.on{-webkit-text-stroke:.35px currentColor}
 .rd-ol .n{flex:none;color:var(--ink4);font-variant-numeric:tabular-nums}
 .rd-ol .l3 a{padding-left:22px;font-size:12.5px}
 .rd-ol .katex{font-size:1em}
@@ -69,7 +70,7 @@
 .rd-part-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .7em;margin:0 0 14px;font-size:12.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3)}
 .rd-part-h .pn{color:var(--ink4)}
 .rd-part-h a{color:var(--ink2);text-decoration:none}
-.rd-part-h a:hover{color:var(--ink);text-decoration:none}
+@media (hover:hover){.rd-part-h a:hover{color:var(--ink);text-decoration:none}}
 .rd-head h1{margin:0;font-size:clamp(30px,3.2vw,40px);line-height:1.12;font-weight:700;letter-spacing:-.028em;color:var(--ink);text-wrap:balance}
 .rd-head .hn{margin-right:.4em;color:var(--ink4);font-weight:600;font-variant-numeric:tabular-nums}
 
@@ -136,7 +137,7 @@
 /* previous / next chapter */
 .rd-pn{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:80px;padding-top:20px;border-top:.5px solid var(--sep2);font-size:15px}
 .rd-pn a{display:grid;gap:2px;color:var(--accent);line-height:1.4;text-decoration:none}
-.rd-pn a:hover span{text-decoration:underline;text-underline-offset:2px}
+@media (hover:hover){.rd-pn a:hover span{text-decoration:underline;text-underline-offset:2px}}
 .rd-pn small{font-size:12px;font-weight:600;color:var(--ink4)}
 .rd-pn .next{grid-column:2;text-align:right}
 .rd-pn b{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2)}
@@ -179,7 +180,7 @@
   .rd-bar-btn svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--ink3);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
   .rd-bar.open .rd-bar-btn svg{transform:rotate(180deg)}
   /* the contents sheet hangs from the bar over the text */
-  .rd-sheet{position:absolute;left:0;right:0;top:100%;max-height:min(72vh,620px);overflow-y:auto;overscroll-behavior:contain;
+  .rd-sheet{position:absolute;left:0;right:0;top:100%;max-height:min(72vh,620px);overflow-y:auto;overscroll-behavior:none;
     padding:4px max(20px,env(safe-area-inset-right)) 16px max(20px,env(safe-area-inset-left));background:var(--paper);border-bottom:.5px solid var(--sep2);font-size:14.5px;line-height:1.4}
   .rd-sheet[hidden]{display:none}
   .rd-sheet .rd-part:first-child{border-top:0}
@@ -204,7 +205,7 @@
   /* the top line: back to Theory and the two tools (the path is in the part line above the title) */
   .rd-crumbs{display:none}
   .rd-back{display:inline-flex;align-items:center;gap:2px;min-height:44px;margin-left:-6px;padding:0 8px 0 0;color:var(--accent);font-size:15px;font-weight:500;text-decoration:none}
-  .rd-back:hover{text-decoration:none}
+  @media (hover:hover){.rd-back:hover{text-decoration:none}}
   .rd-back svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 }
 

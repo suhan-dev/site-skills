@@ -2,8 +2,8 @@
 // /theory/<part>/<chapter> (no dot in the last part) → the reader page. No dependencies.
 //   node assets/demo/serve.mjs [port]          → http://localhost:8123/  (Theory tab)
 //                                                http://localhost:8123/theory/heat/h1-heat-flow-in-a-rod  (reader)
-// It serves this folder, the skill's site files (/js/, /css/, /reader) and the design system's tokens, components,
-// theme.js and i18n.js (as /ds/…).
+// It serves this folder, the skill's site files (/js/, /css/, /reader) and, beside them as in a site, the design system's
+// tokens, components, theme.js, i18n.js, still.js and sheet.js.
 // Run `bash assets/fetch-vendor.sh` once first (marked and KaTeX into demo/vendor/).
 import http from "node:http";
 import fs from "node:fs";
@@ -23,7 +23,7 @@ function fileFor(p) {
   if (p === "/" || p === "/index.html") return path.join(HERE, "index.html");
   if (p === "/reader" || READER.test(p)) return path.join(SITE, "reader.html");
   if (p === "/css/tokens.css" || p === "/css/components.css") return path.join(DS, p.slice(5));
-  if (p === "/ds/theme.js" || p === "/ds/i18n.js") return path.join(DS, p.slice(4)); // the header's theme and language buttons
+  if (/^\/js\/(theme|i18n|still|sheet)\.js$/.test(p)) return path.join(DS, p.slice(4));
   if (p.startsWith("/js/") || p.startsWith("/css/")) return path.join(SITE, p);
   return path.join(HERE, p);
 }

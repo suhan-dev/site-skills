@@ -7,16 +7,13 @@
 // stopped (kept per chapter while reading here, chapter.js keepPlace). On wide screens it opens in a new tab and the link
 // also stays beside the text, under the chapter list; on phones and in the Home Screen app it opens in the same window
 // (the reader's back link returns here).
+// The words follow the header's EN | KO button in place (theory-strings.js word()): nothing is drawn again, nothing moves.
+import { t, word } from "./theory-strings.js";
 import { renderChapter, readerUrl, labelOf, fitWide, sectionAt, keepPlace } from "./chapter.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-// UI words. Pass your own t(key, vars) for other languages; terms and chapter titles stay as written.
-const EN = {
-  "tab.theory": "Theory", "th.chapters": "Chapters", "th.no": "Chapter {n}", "th.reader": "Open in reader", "th.prev": "Previous",
-  "th.next": "Next", "th.pn": "Previous and next chapter", "th.empty": "Chapters are being written.",
-};
-const tEN = (k, v = {}) => String(EN[k] || k).replace(/\{(\w+)\}/g, (_, n) => (v[n] != null ? v[n] : ""));
+const aria = (k) => `data-i18n-aria="${k}" aria-label="${esc(t(k))}"`;
 
 // a sideways strip (the sub-tabs on phones): bring the selected item into view, and mark "at-end" when scrolled to the
 // end, so the CSS stops fading the right edge
@@ -37,8 +34,7 @@ function sideStrip(el, sel) {
 
 const link = (...ids) => "#" + ["theory", ...ids].map(encodeURIComponent).join("/");
 
-// t: the UI words (default English). Re-renders on the window event "site:lang" (fire it after a language switch).
-export function createTheory({ t = tEN } = {}) {
+export function createTheory() {
   let data = null;
   let sec = null; // id of the sub-tab on screen
   const chap = {}; // last chapter shown in each sub-tab
@@ -56,38 +52,43 @@ export function createTheory({ t = tEN } = {}) {
     return s.chapters.map((c) => `<a href="${link(s.id, c.id)}"${c.id === cur.id ? ' class="on" aria-current="page"' : ""}><span class="n">${esc(labelOf(c))}</span><span>${esc(c.title)}</span></a>`).join("");
   }
 
-  async function render(force) {
+  // the one word with a number in it: i18n.js cannot fill it in by itself
+  const number = () => { const el = $("#th-no"); if (el) el.textContent = t("th.no", { n: el.dataset.n }); };
+
+  async function render() {
     const S = data.sections;
     const s = S.find((x) => x.id === sec) || S[0];
     const c = s && (s.chapters.find((x) => x.id === chap[s.id]) || s.chapters[0]);
     const key = `${s ? s.id : ""}/${c ? c.id : ""}`;
-    if (!force && key === drawn) return false;
+    if (key === drawn) return false;
     const my = ++seq;
     if (s) { sec = s.id; if (c) chap[s.id] = c.id; }
 
-    const tabs = S.length ? `<nav class="th-tabs" role="tablist" aria-label="${esc(t("tab.theory"))}">${S.map((x) =>
+    const tabs = S.length ? `<nav class="th-tabs" role="tablist" ${aria("tab.theory")}>${S.map((x) =>
       `<a role="tab" href="${link(x.id)}" aria-selected="${x === s}"${x.short ? ` title="${esc(x.title)}"><span class="th-full">${esc(x.title)}</span><span class="th-short">${esc(x.short)}</span>` : `>${esc(x.title)}`}</a>`).join("")}</nav>` : "";
     let toc = "", body;
-    if (!c) body = `<p class="th-empty">${esc(t("th.empty"))}</p>`;
+    if (!c) body = `<p class="th-empty">${word("th.empty")}</p>`;
     else {
       const i = s.chapters.indexOf(c);
       const prev = s.chapters[i - 1], next = s.chapters[i + 1];
-      const pn = (x, cls, k) => (x ? `<a class="${cls}" href="${link(s.id, x.id)}"><small>${esc(t(k))}</small><span>${esc(labelOf(x))} · ${esc(x.title)}</span></a>` : "");
+      const pn = (x, cls, k) => (x ? `<a class="${cls}" href="${link(s.id, x.id)}"><small>${word(k)}</small><span>${esc(labelOf(x))} · ${esc(x.title)}</span></a>` : "");
       const { html: md } = await renderChapter(data, s, c, { mode: "tab" });
       if (my !== seq) return false; // a newer render started while this one waited
-      toc = `<b>${esc(t("th.chapters"))}</b>${chapterList(s, c)}<a class="th-open th-open-side" href="${readerUrl(s.id, c.id)}" target="_blank" rel="noopener">${esc(t("th.reader"))}<span class="ext" aria-hidden="true">↗</span></a>`;
-      body = `<details class="th-mtoc"><summary>${esc(t("th.chapters"))}</summary>${chapterList(s, c)}</details>
-        <header><p class="eyebrow">${esc(s.title)} · ${esc(t("th.no", { n: labelOf(c) }))}</p>
-          <div class="th-title"><h1 class="page-h">${esc(c.title)}</h1><a class="th-open" href="${readerUrl(s.id, c.id)}" target="_blank" rel="noopener">${esc(t("th.reader"))}<span class="ext" aria-hidden="true">↗</span></a></div></header>
+      toc = `<b>${word("th.chapters")}</b>${chapterList(s, c)}<a class="th-open th-open-side" href="${readerUrl(s.id, c.id)}" target="_blank" rel="noopener">${word("th.reader")}<span class="ext" aria-hidden="true">↗</span></a>`;
+      body = `<details class="th-mtoc"><summary>${word("th.chapters")}</summary>${chapterList(s, c)}</details>
+        <header><p class="eyebrow">${esc(s.title)} · <span id="th-no" data-n="${esc(labelOf(c))}"></span></p>
+          <div class="th-title"><h1 class="page-h">${esc(c.title)}</h1><a class="th-open" href="${readerUrl(s.id, c.id)}" target="_blank" rel="noopener">${word("th.reader")}<span class="ext" aria-hidden="true">↗</span></a></div></header>
         <div class="doc th-doc">${md}</div>
-        ${prev || next ? `<nav class="th-pn" aria-label="${esc(t("th.pn"))}">${pn(prev, "prev", "th.prev")}${pn(next, "next", "th.next")}</nav>` : ""}`;
+        ${prev || next ? `<nav class="th-pn" ${aria("th.pn")}>${pn(prev, "prev", "th.prev")}${pn(next, "next", "th.next")}</nav>` : ""}`;
     }
     $("#th-tabs").innerHTML = tabs;
     sideStrip($("#th-tabs .th-tabs"), $("#th-tabs [aria-selected=true]"));
     $("#th-layout").classList.toggle("empty", !c);
     $("#th-toc").innerHTML = toc;
+    $("#th-toc").dataset.i18nAria = "th.chapters";
     $("#th-toc").setAttribute("aria-label", t("th.chapters"));
     $("#th-body").innerHTML = body;
+    number();
     if (unfit) unfit();
     const text = $("#th-body .th-doc");
     unfit = text ? fitWide(text) : null;
@@ -150,6 +151,6 @@ export function createTheory({ t = tEN } = {}) {
     }, 700);
   }, { passive: true });
 
-  window.addEventListener("site:lang", () => { if (drawn) render(true); });
+  window.addEventListener("site:lang", number);
   return { show, ensure };
 }

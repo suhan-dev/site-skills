@@ -1,6 +1,7 @@
 # Behaviour: when it shows, how it moves, what it blocks
 
-Code: [`assets/site/js/guide.js`](../assets/site/js/guide.js) and [`first-visit.js`](../assets/site/js/first-visit.js).
+Code: [`assets/site/js/guide.js`](../assets/site/js/guide.js), [`guide-strings.js`](../assets/site/js/guide-strings.js) and
+[`first-visit.js`](../assets/site/js/first-visit.js).
 
 ## 1. API
 
@@ -16,7 +17,7 @@ const guide = createGuide({
   markSeen: () => fetch("/api/me", { method: "POST", body: JSON.stringify({ seen: "guide" }) }),
   noAuto: ["alex"],                               // the site's owner: no tour by itself
   home: { pane: "#pane-calendar", hash: "#calendar" },
-  menuItem: "#menu-guide",                        // "Site guide" in the name menu
+  menuItem: "#push-guide",                        // "Site guide" at the foot of the bell's sheet (ios-webapp-push)
 });
 firstVisit({ member: account.member, guide, offerInstall: push.offerInstall, appWelcome: push.welcome });
 ```
@@ -31,12 +32,11 @@ firstVisit({ member: account.member, guide, offerInstall: push.offerInstall, app
 | `app` | `"#app"` | the wrapper made `inert` while the guide is open (header and main, not dialogs) |
 | `bar` | `".bar"` | the sticky header; holes never go under it, and targets inside it are not scrolled to |
 | `home` | `null` | `{ pane, hash }`: when that pane is hidden, switch to it for the tour and back afterwards |
-| `returnFocus` | `"#me-btn"` | focus goes here when the guide ends |
-| `menuItem` | `null` | the button that reopens it |
+| `returnFocus` | `"#push-btn,#me-btn"` | focus goes here when the guide ends: the bell, or the name pill on a site without it |
+| `menuItem` | `null` | the button that reopens it. It may stand `hidden` in the markup: the guide shows it |
 | `blocked` | intro playing or a `<dialog open>` | the guide never starts over these |
 | `key` | `id => "site_guide_v1_" + id` | the browser's record |
 | `delay` | 400 ms | from `picked()` to the start |
-| `words` | English | Skip, Back, Next, Done, "Step n of N" |
 
 Returns `{ start, stop, picked, isOpen }`. `start()` opens it now (the menu item uses it); `picked(id)` opens it once,
 after `delay`, unless one of the checks in §4 says no.
@@ -44,8 +44,8 @@ after `delay`, unless one of the checks in §4 says no.
 ## 2. Steps
 
 ```js
-{ at: ["#me-btn", "#lang-btn", "#theme-btn"], alt: ".bar-right", tight: false,
-  title: "Make it yours", text: ({ name, phone }) => "…" }
+{ at: ["#push-btn", "#lang-btn", "#theme-btn"], alt: ".bar-right", tight: false,
+  title: { en: "Make it yours", ko: "내게 맞추기" }, text: { en: ({ name, phone }) => "…", ko: ({ name, phone }) => "…" } }
 ```
 
 - `at`: CSS selectors. Every visible one is measured and the hole covers all of them together.
@@ -55,7 +55,11 @@ after `delay`, unless one of the checks in §4 says no.
 - `tight`: the hole follows the text (a DOM `Range` around the element's contents, 2 px wider and 3 px taller), not the
   element box. For header tabs, whose link is the full 52 px bar height.
 - No `at`, or nothing visible and no `alt`: no hole, panel centred (desktop) or the sheet (phone).
-- `title` and `text` can be functions of `{ name, phone }`, so a step can greet by name or word itself for phones.
+- `title` and `text` are `{ en, ko }`; the language of the site is taken, English when the other is missing. Each may be a
+  string or a function of `{ name, phone }`, so a step can greet by name or word itself for phones. A string alone shows in
+  both languages.
+- The guide's own words (Skip, Back, Next, Done, "Step 2 of 6") are in `guide-strings.js`. If the language changes while the
+  tour is open (`site:lang`), the step that is shown changes its words and nothing else.
 
 ## 3. Every frame
 
@@ -128,7 +132,7 @@ It runs 600 ms after load when there is no intro, or 400 ms after `intro:done` (
   listen to keys and focus; show step 1; fade in on the next frame.
 - **End**: record seen; stop listening; restore `inert`; fade out and remove (at once with reduced motion); go back to
   the remembered tab (`location.replace`) and, after its `hashchange`, to the remembered scroll position; focus
-  `returnFocus` (the name button, where the guide can be found again).
+  `returnFocus` (the bell, where the guide can be found again).
 
 ## 8. Accessibility
 

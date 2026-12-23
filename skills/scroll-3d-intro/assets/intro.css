@@ -32,7 +32,8 @@ html:not(.ix-login).ix-go .ix-gl{opacity:1}
 .ix-brand{font-size:14px;font-weight:600;letter-spacing:-.005em}
 .ix-skip{pointer-events:auto;color:var(--ix-ink2);text-decoration:none;font-size:14px;font-weight:500;line-height:1;
   min-width:44px;min-height:44px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center}
-.ix-skip:hover,.ix-skip:focus-visible{color:var(--ix-ink);outline:none;text-decoration:none}
+.ix-skip:focus-visible{color:var(--ix-ink);outline:none;text-decoration:none}
+@media (hover:hover){.ix-skip:hover{color:var(--ix-ink);outline:none;text-decoration:none}}
 
 /* scene dots */
 .ix-dots{position:absolute;right:calc(var(--ix-gut) * .4);top:50%;transform:translateY(-50%);z-index:4;display:flex;flex-direction:column}

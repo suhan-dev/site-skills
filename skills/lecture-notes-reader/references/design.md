@@ -38,8 +38,8 @@ Sizes in px unless marked. "lh" is line height, "ls" letter spacing.
 | Contents heading "Contents" | 12 | 600 | | | `--ink4` | 0 0 6 |
 | Part row (I · TITLE · range) | 12 | 600, UPPERCASE | 1.4 | .045em | `--ink3`; open / hover `--ink` | padding 10 0 |
 | Part numeral, chapter range | 12 | 600 / 500 | | .02em | `--ink4` | |
-| Chapter row | 13 | 400; current 600 | 1.4 | | `--ink3`; current `--ink` | padding 4 0 |
-| Section row (h2) | 13 | 400; reading 600 | 1.4 | | `--ink2`; reading `--ink` | padding 4 0 4 10 |
+| Chapter row | 13 | 400; current with a .35 px stroke | 1.4 | | `--ink3`; current `--ink` | padding 4 0 |
+| Section row (h2) | 13 | 400; reading with a .35 px stroke | 1.4 | | `--ink2`; reading `--ink` | padding 4 0 4 10 |
 | Subsection row (h3) | 12.5 | 400 | 1.4 | | `--ink3` | padding 4 0 4 22 |
 | Part line above title | 12.5 | 600, UPPERCASE | | .05em | `--ink3`; "Part I" `--ink4`; part name `--ink2` | 0 0 14 |
 | Chapter title (h1) | clamp(30, 3.2vw, 40) | 700 | 1.12 | −.028em | `--ink`; label "H1" `--ink4` 600 | head block 0 0 36 |
@@ -80,9 +80,9 @@ Sizes in px unless marked. "lh" is line height, "ls" letter spacing.
 
 | Element | Size | Weight | Colour | Margins |
 |---|---|---|---|---|
-| Sub-tab | 14 | 500; selected 600 | `--ink3`; selected `--ink` | padding 6 0 11; 1.5 px underline when selected |
+| Sub-tab | 14 | 500; selected with a .35 px stroke | `--ink3`; selected `--ink` | padding 6 0 11; 1.5 px underline when selected |
 | "Chapters" heading | 12 | 600 | `--ink4` | 0 0 6 |
-| Chapter row | 13.5 | 400; current 600 | `--ink2`; current `--ink` | padding 5 0; gap 10 |
+| Chapter row | 13.5 | 400; current with a .35 px stroke | `--ink2`; current `--ink` | padding 5 0; gap 10 |
 | Eyebrow "Part · Chapter H1" | 13 | 600 | `--ink3` | design-system `.eyebrow` |
 | Title | clamp(26, 2.6vw, 34) | 700, lh 1.12, ls −.025em | `--ink` | design-system `.page-h` |
 | "Open in reader ↗" | 13 | 500 | `--accent` | |
@@ -93,6 +93,9 @@ Sizes in px unless marked. "lh" is line height, "ls" letter spacing.
 | Figure / caption | 13 / lh 1.5 | "Figure" 600 `--ink2` | `--ink3` | figure 26 0; caption 10 above |
 | Prev / next | 12 label / 13.5 link | | | 44 top, padding-top 18 |
 
+What is chosen or being read changes its colour and gets a thin stroke of that colour (`-webkit-text-stroke:.35px
+currentColor`), never a heavier weight: a heavier word is wider, and the row would move while one scrolls.
+
 ## 2. Reader page by width
 
 The page is a three-column grid: contents | text | air. The text column is `minmax(0, 72ch)` at 17 px, about 770 px with Inter.
@@ -100,7 +103,7 @@ The page is a three-column grid: contents | text | air. The text column is `minm
 ```
 ≥ 1101 px (1440 × 900 shown)                                     max-width 1360, centred, padding 64 48 112
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ Example Lab · Theory · Heat and Diffusion                                         ☾   ⎙ Print     │ top line, 14 48
+│ Example Lab · Theory · Heat and Diffusion                                    EN  ☾   ⎙ Print     │ top line, 14 48
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤ 0.5 px --sep2
 │                                                                                                  │
 │   Contents                  PART I  HEAT AND DIFFUSION                                           │
@@ -123,7 +126,7 @@ At 1440: contents box x 88–335 (247 wide, right-aligned in its column, at most
 ```
 761–1100 px (1024 shown)                  padding 52 32 96, no right column
 ┌──────────────────────────────────────────────────────────────┐
-│ Example Lab · Theory · Heat and Diffusion       ☾  ⎙ Print   │ top line padding 14 32
+│ Example Lab · Theory · Heat and Diffusion   EN  ☾  ⎙ Print   │ top line padding 14 32
 ├──────────────────────────────────────────────────────────────┤
 │ Contents (220)    40   text (min(72ch, rest) = 700 at 1024)  │
 └──────────────────────────────────────────────────────────────┘
@@ -132,7 +135,7 @@ At 1440: contents box x 88–335 (247 wide, right-aligned in its column, at most
 ```
 ≤ 760 px (390 shown)                          one column, padding 32 20 72
 ┌──────────────────────────────┐
-│ ‹ Theory              ☾  ⎙   │ 52 high; back link left; tools 44 × 44; crumbs hidden
+│ ‹ Theory      EN  ☾  ⎙ Print │ 52 high; back link left; tools 44 high; crumbs hidden
 ├──────────────────────────────┤
 │ PART I  HEAT AND DIFFUSION   │ 11.5 px
 │ H1 Sample chapter: Heat      │ 28 px
@@ -154,16 +157,16 @@ row wraps. Check 375 and 340 for overflow anyway (the test checks `scrollWidth �
 ### Top line (`.rd-top`)
 - Flex row, gap 8 × 20, max-width 1360, centred, padding 14 48 (761–1100: 14 32), hairline under it.
 - Crumbs: site name (600, `--ink`) · Theory · part title, separated by "·" in `--ink4`, gap .55em. Links `--ink3`, hover `--ink`, no underline.
-- Tools at the right: theme (moon 15 px filled; sun 16 px stroked; aria-pressed = dark) and Print (16 px printer icon + the word). Each 30 high, padding 0 8, gap 6, 12.5 / 500 `--ink3`, hover `--ink`. Icon strokes 1.6, round caps.
-- Phones: min-height 52, padding 0 4 0 20. The crumbs hide; a back link "‹ Theory" (`--accent`, 15 / 500, chevron 22 px stroke 2, 44 high, margin-left −6) takes their place. Tools become 44 × 44 targets.
+- Tools at the right: the language in use (EN or KO; a tap switches), theme (moon 15 px filled; sun 16 px stroked; aria-pressed = dark) and Print (16 px printer icon + the word). Each 30 high, padding 0 8, gap 6, 12.5 / 500 `--ink3`, hover `--ink`. Icon strokes 1.6, round caps.
+- Phones: min-height 52, padding 0 4 0 20. The crumbs hide; a back link "‹ Theory" (`--accent`, 15 / 500, chevron 22 px stroke 2, 44 high, margin-left −6) takes their place. Tools become targets of at least 44 × 44. In Korean the row is shorter (‹ 이론, KO, 인쇄); both fit at 320 px.
 
 ### Contents (`.rd-toc`, wide screens only)
-- Sticky at top 28; max-height `100vh − 56`; scrolls on its own (`overscroll-behavior: contain`, thin scrollbar). It never scrolls the page.
+- Sticky at top 28; max-height `100vh − 56`; scrolls on its own (thin scrollbar). On touch screens it stops dead at its ends (`overscroll-behavior: none`); with a wheel its end goes on with the page, as a column beside the text should.
 - Width `min(264px, 100%)`, aligned to the right edge of its column so it hugs the text.
 - Order: "Contents" heading, then one `<details>` per part.
 - **Part row** (`summary`): a 3-column grid `2.1em | 1fr | auto`, gap 0 6, padding 10 0: roman numeral, part title, chapter range ("H1–H2", or "O1" when the part has one chapter). Hairline above each part, and one below the last. Only the part being read is open. No disclosure triangle.
-- **Chapter rows**: grid `2.1em | 1fr`, gap 0 6, padding 4 0; label in `--ink4`. The open chapter is 600 `--ink` with its label in `--ink`. Padding 0 0 10 under the list.
-- **Section list** (only under the open chapter): indented 2.1em (so it lines up with the chapter titles), margin 4 0 8, padding-left 6, a 0.5 px `--sep2` rule on its left. Each row: flex, gap 7, padding 4 0 4 10, margin-left −6.5 so its own 1.5 px left border sits on the rule. The row being read: `--ink`, left border `--ink` (h2 rows also 600). h2 rows are `--ink2`, h3 rows `--ink3`.
+- **Chapter rows**: grid `2.1em | 1fr`, gap 0 6, padding 4 0; label in `--ink4`. The open chapter is `--ink` with a .35 px stroke, its label in `--ink`. Padding 0 0 10 under the list.
+- **Section list** (only under the open chapter): indented 2.1em (so it lines up with the chapter titles), margin 4 0 8, padding-left 6, a 0.5 px `--sep2` rule on its left. Each row: flex, gap 7, padding 4 0 4 10, margin-left −6.5 so its own 1.5 px left border sits on the rule. The row being read: `--ink`, left border `--ink` (h2 rows also the .35 px stroke). h2 rows are `--ink2`, h3 rows `--ink3`.
 - **Subsections** show only under the h2 being read (`.l2.open`). Indent 22, 12.5 px.
 - The list keeps the marked row in view: when it is within 24 px of the list's top or bottom edge, the list scrolls so the row sits a third of the way down.
 
@@ -175,7 +178,7 @@ row wraps. Check 375 and 340 for overflow anyway (the test checks `scrollWidth �
 - The first child has no top margin. The first section's h2 has no hairline and no top padding.
 - Every h2 starts a new part of the page: margin 64 above (52 on phones), padding 32 (24), a 0.5 px `--sep2` hairline at the top of the padding.
 - Links inside text: `overflow-wrap: anywhere`, never `word-break: break-all` (chapter links are words).
-- References `(H1.3)`, `H1.1`: plain links, `white-space: nowrap`. An unknown one shows `(??)` in `--bad` with a tooltip "Unknown reference: key".
+- References `(H1.3)`, `H1.1`: plain links, `white-space: nowrap`. An unknown one shows `(??)` in `--bad` with the key as its tooltip.
 - A link to a chapter that is not published yet is plain `--ink3` text with the tooltip "Not published yet".
 - Images inside text: no radius. Inline `<svg>` directly in a section: block, max-width 100 %, margin 28 auto.
 
@@ -229,7 +232,7 @@ row wraps. Check 375 and 340 for overflow anyway (the test checks `scrollWidth �
 
 - **Bar** (`.rd-bar`): sits under the title, full bleed (margin 0 −20 28), padding left / right `max(20px, safe-area inset)`. Background `--paper` at 90 % with `blur(18px) saturate(1.8)`; solid `--paper` while open. Hairlines top and bottom.
 - **Button**: the whole bar, min-height 48, flex, gap 8, 14 / 600 `--ink`, left-aligned. It shows the section being read: number in `--ink4` (gap 7), title cut with an ellipsis. Before the first heading it shows the chapter label and "Contents". A chevron (18 px, stroke 1.8 `--ink3`) at the right turns 180° in .2 s when open. `aria-expanded`, `aria-controls="rd-sheet"`, `aria-label="Contents"`.
-- **Sheet**: absolute, top 100 %, left 0, right 0, padding 4 / safe-area 20 / 16, `--paper`, hairline under it, 14.5 / 1.4, scrolls inside (`overscroll-behavior: contain`). It holds the same contents as the side list. First part: no top hairline. Part rows min-height 44; chapter rows padding 11 0; section rows padding 10 0; subsections 13.5.
+- **Sheet**: absolute, top 100 %, left 0, right 0, padding 4 / safe-area 20 / 16, `--paper`, hairline under it, 14.5 / 1.4, scrolls inside and stops dead at its ends (`overscroll-behavior: none`). It holds the same contents as the side list. First part: no top hairline. Part rows min-height 44; chapter rows padding 11 0; section rows padding 10 0; subsections 13.5.
 - On open, the sheet scrolls so this chapter's row is at the top, or further down if the section being read would fall below 70 % of the sheet (then that row sits a third of the way down).
 - **Scrim**: fixed, inset 0, z 25, tap closes. Tapping a link, Esc (focus returns to the bar) and widening the window past 760 px also close it.
 
@@ -257,7 +260,7 @@ Open in reader ↗
  208 px    40 gap          70ch
 ```
 
-- Sub-tabs (`.th-tabs`): plain text, gap 28, margin 0 0 32, hairline under the row; selected tab `--ink` 600 with a 1.5 px `--ink` underline sitting on the hairline (margin-bottom −0.5). The row scrolls sideways with no scrollbar if it ever overflows.
+- Sub-tabs (`.th-tabs`): plain text, gap 28, margin 0 0 32, hairline under the row; selected tab `--ink` with a .35 px stroke and a 1.5 px `--ink` underline sitting on the hairline (margin-bottom −0.5). The row scrolls sideways with no scrollbar if it ever overflows.
 - Layout: grid `208px | minmax(0, 1fr)`, gap 40. Chapter list sticky at top 76 (header 52 + 24), max-height `100vh − 96`, gap 1.
 - Chapter list: "Chapters" then one row per chapter (label `--ink4` min-width 1.4em, gap 10). Under it, after a hairline (margin-top 12, padding-top 12), a second "Open in reader ↗" in `--accent`.
 - Chapter head (≥ 761): a 2-column grid; row 1 the eyebrow at the left and "Open in reader ↗" at the right (baseline aligned, column-gap 24); row 2 the title across both columns, so a long title keeps the full width. Margin-bottom 22.
@@ -276,9 +279,10 @@ Open in reader ↗
 | Not found | contents hidden; one line "Chapter not found. Back to Theory" (`--ink2`, link `--accent`); title "Chapter not found · Site" | an unknown chapter id falls back to the part's first chapter |
 | No data / offline / error | "Couldn't load the chapters. Back to Theory" | empty sub-tabs and "Chapters are being written." (`--ink3`) |
 | Not configured (no chapters) | as "no data" | "Chapters are being written." |
-| Hover | links and rows go to `--ink`; prev / next underline the chapter (offset 2) | same |
+| Hover | links and rows go to `--ink`; prev / next underline the chapter (offset 2). Only where a pointer hovers (`@media (hover:hover)`) | same |
 | Focus | design-system `:focus-visible` (3 px `--accent` at 55 %, offset 1) | same |
-| Selected | current chapter 600 `--ink`; section being read `--ink` with a 1.5 px left bar | selected sub-tab underlined; current chapter 600 |
+| Selected | current chapter `--ink` with the thin stroke; section being read `--ink` with a 1.5 px left bar | selected sub-tab underlined; current chapter with the thin stroke |
+| Language | the controls in the language of the site, changed in place ([behaviour.md §10](behaviour.md#10-language-light-dark-print)) | same |
 | Unknown reference | `(??)` in `--bad` | same |
 | Unpublished chapter link | `--ink3` text, title "Not published yet" | same |
 | Disabled, today, past | none in this feature | none |
@@ -297,7 +301,7 @@ Open in reader ↗
 
 ## 9. Light and dark
 
-- Both pages follow the site's saved choice (`localStorage` key `site_theme`, the design system's `THEME_KEY`) or the system. A small inline script sets `<html data-theme>` before the first paint.
+- Both pages follow the site's saved choice (`localStorage` key `site_theme`, the design system's `THEME_KEY`); the device is asked only at the very first opening. A small inline script sets `<html data-theme>` before the first paint.
 - The reader's moon / sun button flips and saves the choice; a change in another tab of the site (the `storage` event) follows here at once.
 - Dark uses the design system's soft grey (`--paper` dark), not black. The scrim is darker in dark mode (.45 instead of .18).
 - Figures: files are inverted in dark mode (screen only); inline SVG uses tokens.

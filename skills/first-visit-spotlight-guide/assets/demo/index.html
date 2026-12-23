@@ -5,14 +5,23 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- Demo of the first-visit guide on a placeholder app page. Serve the skills/ folder with any static server:
        python3 -m http.server 8125 -d skills  →  http://localhost:8125/first-visit-spotlight-guide/assets/demo/
-     ?as=alex|blair|casey picks the member (casey is the owner: no tour by itself), ?reset forgets every "seen".
+     ?as=alex|blair|casey picks the member (casey is the owner: no tour by itself), ?reset forgets every "seen",
+     ?lang=ko shows it in Korean.
      GET/POST /api/me are faked in this page; "the server" is a localStorage key, so clearing only the guide's own key
      acts like a second device. -->
 <title>Example Lab</title>
-<script>try{var t=localStorage.getItem("site_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);if(localStorage.getItem("site_lang")==="ko")document.documentElement.lang="ko"}catch(e){}</script>
+<script>
+(function(d,t){try{t=localStorage.getItem("site_theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";try{localStorage.setItem("site_theme",t)}catch(e){}}d.setAttribute("data-theme",t);var m=[].slice.call(document.querySelectorAll('meta[name="theme-color"]')),c;m.forEach(function(x){if((x.media||"").indexOf(t)>0)c=x.content});if(c)m.forEach(function(x){x.content=c;x.removeAttribute("media")});try{if(localStorage.getItem("site_lang")==="ko")d.lang="ko"}catch(e){}})(document.documentElement);
+try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone===true)&&/iPhone|iPod/.test(navigator.userAgent)&&Math.max(screen.width,screen.height)>=812)document.documentElement.style.setProperty("--home","34px")}catch(e){}
+</script>
+<script src="../../../team-site-design-system/assets/still.js"></script>
 <link rel="stylesheet" href="../../../team-site-design-system/assets/tokens.css">
 <link rel="stylesheet" href="../../../team-site-design-system/assets/components.css">
+<!-- the bell's sheet with its foot (name · Site guide · Sign out) is ios-webapp-push; only its look is used here -->
+<link rel="stylesheet" href="../../../ios-webapp-push/assets/site/css/push.css">
 <link rel="stylesheet" href="../site/css/guide.css">
+<!-- in a site the design system's i18n.js stands beside guide.js -->
+<script type="importmap">{"imports":{"../site/js/i18n.js":"../../../team-site-design-system/assets/i18n.js"}}</script>
 <style>
   /* demo-only: a placeholder week calendar and an upcoming list, enough for the tour to point at */
   .cal-wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:40px}
@@ -40,8 +49,7 @@
   .up span{display:block;font-size:13px;color:var(--ink3)}
   .up i{display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:var(--c);vertical-align:1px}
   .pane[hidden]{display:none}
-  .me-menu .dlg-in{gap:10px}
-  .me-menu a.out{display:inline-flex;align-items:center;min-height:44px;font-size:13.5px;font-weight:500;color:var(--ink2);text-decoration:none}
+
   @media (max-width:1100px){.cal-wrap{grid-template-columns:minmax(0,1fr)}.up{display:none}}
   @media (max-width:760px){
     #cal-add{display:none} /* phones add by tapping a slot: step 3 falls back to the calendar (alt) */
@@ -51,31 +59,33 @@
 </style>
 </head>
 <body>
-<div id="app">
-<header class="bar" data-lang-fixed>
+<div id="app" class="app">
+<header class="bar">
   <div class="bar-in">
     <button class="brand" type="button"><span>Example Lab</span></button>
-    <nav class="tabs" role="tablist" aria-label="Sections">
-      <a role="tab" href="#calendar" data-tab="calendar" aria-selected="true">Calendar</a>
-      <a role="tab" href="#records" data-tab="records" aria-selected="false">Research log</a>
-      <a role="tab" href="#refs" data-tab="refs" aria-selected="false">References</a>
-      <a role="tab" href="#theory" data-tab="theory" aria-selected="false">Theory</a>
+    <nav class="tabs" role="tablist" data-i18n-aria="nav" aria-label="Sections">
+      <a role="tab" href="#calendar" data-tab="calendar" aria-selected="true" data-i18n="tab.calendar">Calendar</a>
+      <a role="tab" href="#records" data-tab="records" aria-selected="false" data-i18n="tab.records">Research log</a>
+      <a role="tab" href="#refs" data-tab="refs" aria-selected="false" data-i18n="tab.refs">References</a>
+      <a role="tab" href="#theory" data-tab="theory" aria-selected="false" data-i18n="tab.theory">Theory</a>
     </nav>
     <div class="bar-right">
-      <button class="icon-btn" type="button" title="App &amp; notifications" aria-label="App &amp; notifications">
+      <button class="icon-btn" type="button" id="push-btn" data-i18n-title="bell" data-i18n-aria="bell" title="App &amp; notifications" aria-label="App &amp; notifications">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6c-2.95 0-5.1 2.3-5.1 5.25v3.6l-1.55 2.7c-.24.42.06.95.55.95h12.2c.49 0 .79-.53.55-.95l-1.55-2.7v-3.6C17.1 5.9 14.95 3.6 12 3.6z"/><path d="M9.75 18.6a2.3 2.3 0 0 0 4.5 0"/></svg>
       </button>
-      <button class="me set" type="button" id="me-btn" style="--c:var(--gc-7)" aria-haspopup="dialog"><span class="me-dot"></span><span id="me-name">Alex</span></button>
-      <button class="lang-btn" type="button" id="lang-btn">EN</button>
-      <button class="icon-btn theme-btn" type="button" id="theme-btn" title="Light or dark" aria-pressed="false">
+      <button class="lang-btn" type="button" id="lang-btn" title="Switch to Korean" aria-label="Language: English. Switch to Korean">EN</button>
+      <button class="icon-btn theme-btn" type="button" id="theme-btn" data-i18n-title="theme" data-i18n-aria="theme" title="Light or dark" aria-label="Light or dark" aria-pressed="false">
         <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 14.6A8.5 8.5 0 0 1 9.4 3.6a8.5 8.5 0 1 0 11 11z"/></svg>
         <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
       </button>
-      <button class="icon-btn chat-btn" type="button" id="chat-btn" title="Team chat" aria-label="Team chat" aria-expanded="false">
+      <button class="icon-btn chat-btn" type="button" id="chat-btn" data-i18n-title="chat" data-i18n-aria="chat" title="Team chat" aria-label="Team chat" aria-expanded="false" aria-controls="chat">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.2c-4.7 0-8.3 3-8.3 6.9 0 2.2 1.2 4.1 3 5.4-.1 1.3-.7 2.5-1.6 3.4 1.9 0 3.6-.7 4.8-1.8.7.2 1.4.2 2.1.2 4.7 0 8.3-3 8.3-7.2S16.7 4.2 12 4.2z"/></svg>
         <i class="chat-dot" hidden></i>
       </button>
-      <a class="icon-btn out-btn" href="#" title="Sign out" aria-label="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16.5 14.5 12 10 7.5M14.5 12H4"/></svg></a>
+      <a class="icon-btn" id="catchup-btn" href="#catchup" data-i18n-title="catchup" data-i18n-aria="catchup" title="Catch up" aria-label="Catch up">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 6.7 9.2 4.4l5.6 2.3 5.4-2.3v12.9l-5.4 2.3-5.6-2.3-5.4 2.3zM9.2 4.4v12.9M14.8 6.7v12.9"/></svg>
+        <i class="btn-dot" hidden></i>
+      </a>
     </div>
   </div>
 </header>
@@ -85,31 +95,34 @@
     <div class="cal-wrap">
       <div>
         <div class="cal-head">
-          <h1 class="page-h">Nov 22 – 28, 2026</h1>
-          <span class="sync" id="sync"><i style="background:var(--ok)"></i>Synced 2:20 PM</span>
-          <button class="btn primary" type="button" id="cal-add"><svg viewBox="0 0 24 24" aria-hidden="true" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>New event</button>
+          <h1 class="page-h" data-i18n="demo.h">Nov 22 – 28, 2026</h1>
+          <span class="sync" id="sync"><i style="background:var(--ok)"></i><span data-i18n="demo.sync">Synced 2:20 PM</span></span>
+          <button class="btn primary" type="button" id="cal-add"><svg viewBox="0 0 24 24" aria-hidden="true" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="demo.add">New event</span></button>
         </div>
         <div id="cal-grid"></div>
       </div>
-      <aside class="up" aria-label="Upcoming">
-        <h2>Upcoming</h2>
+      <aside class="up" data-i18n-aria="demo.up" aria-label="Upcoming">
+        <h2 data-i18n="demo.up">Upcoming</h2>
         <ol id="up-list"></ol>
       </aside>
     </div>
   </section>
-  <section class="pane" id="pane-records" hidden><p class="eyebrow">Research log</p><h1 class="page-h">Week 3</h1></section>
-  <section class="pane" id="pane-refs" hidden><p class="eyebrow">References</p><h1 class="page-h">Papers</h1></section>
-  <section class="pane" id="pane-theory" hidden><p class="eyebrow">Theory</p><h1 class="page-h">Chapters</h1></section>
+  <section class="pane" id="pane-records" hidden><h1 class="page-h" data-i18n="tab.records">Research log</h1></section>
+  <section class="pane" id="pane-refs" hidden><h1 class="page-h" data-i18n="tab.refs">References</h1></section>
+  <section class="pane" id="pane-theory" hidden><h1 class="page-h" data-i18n="tab.theory">Theory</h1></section>
 </main>
 </div>
 
-<!-- the member's name menu: the name, then Site guide and Sign out -->
-<dialog class="dlg me-menu" id="me-dlg" aria-labelledby="me-dlg-h">
+<!-- the bell's sheet, cut down to its foot: the name, Site guide and Sign out (the switches are in ios-webapp-push) -->
+<dialog class="dlg push-dlg" id="push-dlg" aria-labelledby="push-dlg-h">
   <div class="dlg-in">
-    <div class="dlg-top"><h2 id="me-dlg-h">Alex</h2><button class="icon-btn" type="button" data-close title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
-    <p class="dlg-note">Signed in with Google.</p>
-    <button type="button" class="guide-link" id="menu-guide">Site guide</button>
-    <a class="out" href="#">Sign out</a>
+    <div class="dlg-top"><h2 id="push-dlg-h" data-i18n="bell">App &amp; notifications</h2><button class="icon-btn" type="button" data-close data-i18n-title="close" data-i18n-aria="close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
+    <p class="push-status" data-state="on" data-i18n="demo.on">Notifications are on for this device.</p>
+    <div class="push-me">
+      <span class="push-who" id="push-who">Alex</span>
+      <button type="button" id="push-guide" data-i18n="guide.open" hidden>Site guide</button>
+      <a href="#" id="push-out" data-i18n="logout">Sign out</a>
+    </div>
   </div>
 </dialog>
 
@@ -117,14 +130,22 @@
 import { createGuide } from "../site/js/guide.js";
 import { firstVisit } from "../site/js/first-visit.js";
 import { initTheme } from "../../../team-site-design-system/assets/theme.js";
-import { wireLangButton } from "../../../team-site-design-system/assets/i18n.js";
+import { sheetDialogs } from "../../../team-site-design-system/assets/sheet.js";
+import { D, t, LANG, setLang, wireLangButton } from "../../../team-site-design-system/assets/i18n.js";
+
+// the words of the placeholder page; the guide's own are in guide-strings.js, the steps are below
+Object.assign(D.en, { "demo.h": "Nov 22 – 28, 2026", "demo.sync": "Synced 2:20 PM", "demo.add": "New event", "demo.up": "Upcoming",
+  "demo.on": "Notifications are on for this device.", "demo.days": "Sun,Mon,Tue,Wed,Thu,Fri,Sat", "demo.nov": "NOV" });
+Object.assign(D.ko, { "demo.h": "2026년 11월 22 – 28일", "demo.sync": "동기화 오후 2:20", "demo.add": "일정 추가", "demo.up": "다가오는 일정",
+  "demo.on": "이 기기에서 알림을 받습니다.", "demo.days": "일,월,화,수,목,금,토", "demo.nov": "11월" });
+const q = new URLSearchParams(location.search);
+if (q.has("lang") && q.get("lang") !== LANG) setLang(q.get("lang"));
 
 initTheme({ button: document.getElementById("theme-btn") });
 wireLangButton();
 
 /* ---------- the fake server: GET/POST /api/me, "seen" kept per member in localStorage ---------- */
-const q = new URLSearchParams(location.search);
-const TEAM = { alex: { name: "Alex", c: "--gc-7" }, blair: { name: "Blair", c: "--gc-10" }, casey: { name: "Casey", c: "--gc-6" } };
+const TEAM = { alex: { name: "Alex" }, blair: { name: "Blair" }, casey: { name: "Casey" } };
 const MEMBER = TEAM[q.get("as")] ? q.get("as") : "alex";
 const SERVER = "demo_server_seen"; // { alex: ["guide"], … }
 const read = () => { try { return JSON.parse(localStorage.getItem(SERVER)) || {}; } catch (e) { return {}; } };
@@ -146,21 +167,23 @@ window.fetch = async (url, init = {}) => {
 
 /* ---------- placeholder page ---------- */
 const $ = (s) => document.querySelector(s);
-$("#me-name").textContent = $("#me-dlg-h").textContent = TEAM[MEMBER].name;
-$("#me-btn").style.setProperty("--c", `var(${TEAM[MEMBER].c})`);
-const days = [["Sun", 22], ["Mon", 23], ["Tue", 24], ["Wed", 25], ["Thu", 26], ["Fri", 27], ["Sat", 28]];
+$("#push-who").textContent = TEAM[MEMBER].name;
 const EV = [ // [day index, start hour, end hour, title, colour]
   [1, 9, 10, "Weekly sync", "--gc-9"], [1, 10.5, 12, "Design review", "--gc-7"], [2, 13, 15.5, "Lab session", "--gc-10"],
   [3, 9, 9.5, "Stand-up", "--gc-9"], [4, 16, 17, "Office hours", "--gc-7"], [5, 11, 12.5, "Reading group", "--gc-6"],
 ];
 const hhmm = (h) => `${String(Math.floor(h)).padStart(2, "0")}:${h % 1 ? "30" : "00"}`;
-$("#cal-grid").innerHTML = `<div></div>${days.map(([d, n], k) => `<div class="day${k === 3 ? " today" : ""}${k >= 1 && k <= 3 ? " ph" : ""}">${d}<b>${n}</b></div>`).join("")}
+function draw() {
+  const days = t("demo.days").split(",");
+  $("#cal-grid").innerHTML = `<div></div>${days.map((d, k) => `<div class="day${k === 3 ? " today" : ""}${k >= 1 && k <= 3 ? " ph" : ""}">${d}<b>${22 + k}</b></div>`).join("")}
   <div class="hours">${Array.from({ length: 9 }, (_, k) => `<span>${hhmm(9 + k)}</span>`).join("")}</div>
   ${days.map((_, k) => `<div class="col${k === 3 ? " today" : ""}${k >= 1 && k <= 3 ? " ph" : ""}">${"<i></i>".repeat(9)}${EV.filter((e) => e[0] === k).map(([, s, e, t, c]) =>
     `<div class="ev" style="--c:var(${c});top:${(s - 9) * 48 + 1}px;height:${(e - s) * 48 - 3}px"><b>${t}</b>${hhmm(s)}–${hhmm(e)}</div>`).join("")}</div>`).join("")}`;
-$("#up-list").innerHTML = [[25, "WED", "Stand-up", "09:00–09:30", "--gc-9"], [26, "THU", "Office hours", "16:00–17:00", "--gc-7"],
-  [27, "FRI", "Reading group", "11:00–12:30", "--gc-6"]].map(([d, w, t, h, c]) =>
-  `<li><div class="d">${d}<small>NOV<br>${w}</small></div><div><b><i style="--c:var(${c})"></i>${t}</b><span>${h}</span></div></li>`).join("");
+  $("#up-list").innerHTML = [[3, "Stand-up", "09:00–09:30", "--gc-9"], [4, "Office hours", "16:00–17:00", "--gc-7"], [5, "Reading group", "11:00–12:30", "--gc-6"]].map(([k, name, h, c]) =>
+    `<li><div class="d">${22 + k}<small>${t("demo.nov")}<br>${days[k].toUpperCase()}</small></div><div><b><i style="--c:var(${c})"></i>${name}</b><span>${h}</span></div></li>`).join("");
+}
+draw();
+addEventListener("site:lang", draw);
 
 // tabs by hash
 const show = () => {
@@ -171,25 +194,30 @@ const show = () => {
 addEventListener("hashchange", show);
 show();
 
-// the name menu
-const dlg = $("#me-dlg");
-$("#me-btn").addEventListener("click", () => dlg.showModal());
+// the bell's sheet
+const dlg = $("#push-dlg");
+$("#push-btn").addEventListener("click", () => dlg.showModal());
 dlg.querySelector("[data-close]").addEventListener("click", () => dlg.close());
+sheetDialogs();
 
 /* ---------- the guide ---------- */
 const account = await fetch("/api/me").then((r) => r.json());
 const STEPS = [
-  { title: ({ name }) => (name ? `Welcome, ${name}` : "Welcome"),
-    text: "This is the team site of Example Lab. Here's a 30-second tour." },
-  { at: ["#cal-grid"], title: "Shared calendar",
-    text: "This is the team's Google Calendar. Events added here or in Google Calendar show up in both places." },
-  { at: ["#cal-add"], alt: "#cal-grid", title: "Add a meeting",
-    text: ({ phone }) => `Tap an empty slot${phone ? "" : " or New event"}. Your name is attached, so everyone sees who added it.` },
-  { at: ['.tabs [data-tab="records"]', '.tabs [data-tab="refs"]'], alt: ".tabs", tight: true, title: "Log and papers",
-    text: "One page per week for each member, and the papers the team has collected." },
-  { at: ["#me-btn", "#lang-btn", "#theme-btn"], alt: ".bar-right", title: "Make it yours",
-    text: "Switch language and light or dark here. Your name opens a menu with this guide and Sign out." },
-  { title: "You're set", text: "You can reopen this guide from your name menu." },
+  { title: { en: ({ name }) => (name ? `Welcome, ${name}` : "Welcome"), ko: ({ name }) => (name ? `${name}님, 환영합니다` : "환영합니다") },
+    text: { en: "This is the team site of Example Lab. Here's a 30-second tour.", ko: "Example Lab의 팀 사이트입니다. 30초 동안 함께 둘러봅니다." } },
+  { at: ["#cal-grid"], title: { en: "Shared calendar", ko: "공유 캘린더" },
+    text: { en: "This is the team's Google Calendar. Events added here or in Google Calendar show up in both places.",
+      ko: "팀의 Google Calendar입니다. 여기서 추가한 일정도, Google Calendar에서 추가한 일정도 양쪽에 모두 보입니다." } },
+  { at: ["#cal-add"], alt: "#cal-grid", title: { en: "Add a meeting", ko: "일정 추가" },
+    text: { en: ({ phone }) => `Tap an empty slot${phone ? "" : " or New event"}. Your name is attached, so everyone sees who added it.`,
+      ko: ({ phone }) => `빈 시간${phone ? "을" : "이나 일정 추가를"} 누릅니다. 이름이 함께 남아서, 누가 추가했는지 모두 볼 수 있습니다.` } },
+  { at: ['.tabs [data-tab="records"]', '.tabs [data-tab="refs"]'], alt: ".tabs", tight: true, title: { en: "Log and papers", ko: "기록과 논문" },
+    text: { en: "One page per week for each member, and the papers the team has collected.", ko: "구성원마다 한 주에 한 쪽씩 쓰는 기록과, 팀이 모은 논문입니다." } },
+  { at: ["#push-btn", "#lang-btn", "#theme-btn"], alt: ".bar-right", title: { en: "Make it yours", ko: "내게 맞추기" },
+    text: { en: "The bell holds notifications, this guide and Sign out. Beside it: the language, and light or dark.",
+      ko: "종 모양 안에 알림, 이 안내, 로그아웃이 있습니다. 그 옆에서 언어와 밝은 · 어두운 화면을 고릅니다." } },
+  { title: { en: "You're set", ko: "준비가 끝났습니다" },
+    text: { en: "You can open this guide again from the bell: Site guide, at the bottom.", ko: "종 모양을 누르고 맨 아래 사이트 안내를 고르면 이 안내가 다시 열립니다." } },
 ];
 const guide = createGuide({
   steps: STEPS,
@@ -198,7 +226,7 @@ const guide = createGuide({
   markSeen: () => fetch("/api/me", { method: "POST", body: JSON.stringify({ seen: "guide" }) }),
   noAuto: ["casey"], // the site's owner
   home: { pane: "#pane-calendar", hash: "#calendar" },
-  menuItem: "#menu-guide",
+  menuItem: "#push-guide", // hidden in the markup: the guide shows it
 });
 window.demoGuide = guide; // for the tests and screenshots
 firstVisit({ member: account.member, guide });

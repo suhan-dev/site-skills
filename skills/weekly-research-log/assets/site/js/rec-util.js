@@ -1,5 +1,5 @@
 // Small helpers for the Research log tab. If your site already has these (the calendar's cal-util.js, a util.js),
-// import from there instead.
+// import from there instead. Dates in words are in rec-strings.js, in both languages.
 export const $ = (s, el = document) => el.querySelector(s);
 export const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -16,11 +16,7 @@ export const dow = (s) => new Date(s + "T00:00:00Z").getUTCDay();
 export function addDays(s, n) { const d = new Date(s + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 export const diffDays = (a, b) => Math.round((new Date(b + "T00:00:00Z") - new Date(a + "T00:00:00Z")) / 864e5);
 
-const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 export const md = (s) => { const p = parse(s); return `${p.m + 1}.${String(p.d).padStart(2, "0")}`; }; // "1.05", for the templates
-export const dShort = (s) => { const p = parse(s); return `${MON[p.m]} ${p.d}`; }; // "Jan 5"
-export const dLong = (s) => { const p = parse(s); return `${DOW[dow(s)]}, ${MON[p.m]} ${p.d}`; }; // "Tue, Jan 5"
 
 // Google Calendar colour ids → the design system's --gc-1…11 (member colours, as in the calendar)
 export const GCOLORS = Object.fromEntries(Array.from({ length: 11 }, (_, i) => [String(i + 1), `var(--gc-${i + 1})`]));

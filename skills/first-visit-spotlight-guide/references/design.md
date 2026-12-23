@@ -22,7 +22,7 @@ page and still reads on a dark one.
 | Property | Value |
 |---|---|
 | Width | `min(360px, 100vw − 32px)` |
-| Max height | `calc(100dvh − 32px)` (`100vh` fallback); scrolls inside (`overscroll-behavior: contain`) if ever taller |
+| Max height | `calc(100dvh − 32px)` (`100vh` fallback); scrolls inside if ever taller, and stops dead at its ends (`overscroll-behavior: none`) |
 | Padding | 16 20 10 px |
 | Fill | `var(--card)`: white in light, the soft grey surface in dark |
 | Edge | `box-shadow: 0 0 0 .5px var(--sep2), 0 16px 48px rgba(0,0,0,.2), 0 2px 8px rgba(0,0,0,.08)`; `border-radius: 14px` |
@@ -63,13 +63,13 @@ Measured at 1440 × 900 in the demo:
 | Calendar | 102, 139, 896 × 499 | 370, 652 (below) |
 | New event | 867, 86, 131 × 44 | 752, 144 (below, pulled in from the right edge) |
 | Tabs (tight) | 626, 9, 201 × 34 | 546, 57 (below) |
-| Name · language · theme | 1110, 4, 152 × 44 | 1006, 62 (below, 16 px from the right edge) |
+| Bell · language · theme | one hole around the three, 6 px out | below, pulled in from the right edge (not measured again since the header changed) |
 | You're set | none | centred |
 
 ```
 1440 × 900, step "Shared calendar"
 ┌─────────────────────────────────────────────────────────────────┐
-│ Example Lab      Calendar  Research log  References     ● Alex …│  header (dimmed)
+│ Example Lab      Calendar  Research log  References     🔔 EN ☾ …│  header (dimmed)
 │░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░│
 │░ Nov 22 – 28 ░░░░░░░░░░░░░░░░░░░░░░░░░░░░[New event]░░ Upcoming ░│
 │░╭──────────────────────────────────────────────────╮░░░░░░░░░░░░░│
@@ -102,7 +102,7 @@ room shows its top part.
 ```
 390 × 844, step "Log and papers"
 ┌──────────────────────────────┐
-│ Example Lab      🔔 ● EN ☾ 💬 │
+│ Example Lab    🔔 EN ☾ 💬 map │
 │ Calendar ╭────────────────╮  │  tight hole around the two words
 │          │Research log Ref…│  │
 │░░░░░░░░░░╰────────────────╯░░│
@@ -141,15 +141,19 @@ every step fits at 375 × 600 (the spec's smallest screen).
 | Target hidden at this width | the step's `alt` container is spotlit instead (demo: "New event" is hidden on phones → the calendar) |
 | Nothing to spotlight | the panel is centred and the page is only dimmed |
 | Keyboard focus | Next has focus on every step; ring on Next's pill only when focus came from the keyboard (`:focus-visible`) |
-| Hover (pointer) | Skip and Back turn `--ink`; Next turns `--accent2` |
+| Hover (pointer) | Skip and Back turn `--ink`; Next turns `--accent2`. Only where a pointer hovers (`@media (hover:hover)`) |
+| Language | English or Korean, by the header's EN \| KO button. "건너뛰기" beside the longest title of the demo fits at 320 px (about 70 + 120 of 280 px) |
 
 ## 7. The menu item
 
-"Site guide" sits in the member's name menu (the dialog the name button opens): `.guide-link`, 13.5 px, weight 500,
-`--accent`, 44 px tall, underline on hover. Choosing it closes the menu and starts the tour 120 ms later.
+"Site guide" sits at the foot of the bell's sheet, between the member's name and Sign out (`.push-me` in ios-webapp-push):
+13.5 px, weight 500, `--ink2`, 44 px tall. It is hidden in the markup until the site has a guide. A site without the bell
+puts it into the member's name menu: `.guide-link`, the same size, `--accent`, underline on hover. Choosing it closes the
+sheet or the menu and starts the tour 120 ms later.
 
 ## 8. Words
 
 Sentence case, one idea per step, at most two short sentences. The step's wording may differ on phones
-(`text: ({ phone }) => …`), e.g. "Tap an empty slot" without "or New event" where that button is not shown. The guide is
-always English (`data-lang-fixed`), like the header. Never show an address or anything private in a step.
+(`text: ({ phone }) => …`), e.g. "Tap an empty slot" without "or New event" where that button is not shown. The guide speaks
+the language of the header, English or Korean. In Korean: noun phrases for titles and buttons (공유 캘린더, 다음, 완료), 합니다
+in the sentences, no 해요, and the names of buttons as the site shows them. Never show an address or anything private in a step.

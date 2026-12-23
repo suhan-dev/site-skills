@@ -61,3 +61,7 @@ document-like team site.
   menu item, the storage key and the button words are options; the source had them in the file.
 - **`first-visit.js`** holds the order (install sheet → app sheet → tour) that lived in the source's main script.
 - **Storage key** `site_guide_v1_<id>` (the source used its own prefix), and the menu link class is `.guide-link`.
+- **English only → English and Korean.** The header now changes its language, so a tour in the other language would point at
+  words that are not there. The steps carry both side by side, so nobody can change one and forget the other.
+- **"Site guide" moved from the name menu to the bell's sheet.** The header no longer shows anybody's name; the name, the
+  guide and Sign out stand together at the foot of the sheet that the bell opens.
