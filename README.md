@@ -94,8 +94,8 @@ detail), `assets/` (code to copy, a demo with placeholder data) and `screenshots
 </tr>
 <tr>
 <td>14</td>
-<td><a href="skills/first-visit-spotlight-guide/SKILL.md"><b>First-visit guide</b></a><br><code>first-visit-spotlight-guide</code><br>A short spotlight tour that shows a new member each part once, remembered on the server too.</td>
-<td><img src="skills/first-visit-spotlight-guide/screenshots/guide-calendar-1440-light.png" width="260" alt="First-visit guide"></td>
+<td><a href="skills/first-visit-spotlight-guide/SKILL.md"><b>Site guide and new features</b></a><br><code>first-visit-spotlight-guide</code><br>A spotlight on the real page: a chapter for every tab, and new features that present themselves once to each member.</td>
+<td><img src="skills/first-visit-spotlight-guide/screenshots/guide-calendar-1440-light.png" width="260" alt="Site guide"></td>
 </tr>
 <tr>
 <td>15</td>

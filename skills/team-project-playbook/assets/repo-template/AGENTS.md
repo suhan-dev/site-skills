@@ -61,7 +61,7 @@ something a rule because you find it sensible. The form is in [tools/rules.py](t
 
 | You are about to | Read |
 |---|---|
-| work for a member who does not keep the site | [rules/members.md](rules/members.md) |
+| work for a member who does not keep the frame of the site | [rules/members.md](rules/members.md) |
 | change the site, its functions, checks or workflows | [rules/site.md](rules/site.md), then `site/README.md` |
 | write a log or a document | [rules/records.md](rules/records.md), then [logs/README.md](logs/README.md) |
 | write a note, add a paper, run something, quote a number | [rules/research.md](rules/research.md), then [research/README.md](research/README.md) or [references/README.md](references/README.md) |

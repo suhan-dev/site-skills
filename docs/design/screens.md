@@ -664,22 +664,26 @@ Safari's Share glyph and the app's own icon), then **Not now** and **Got it**. N
 ## 18. Site guide
 
 `guide-*` · skill `first-visit-spotlight-guide` · demo
-[`assets/demo/index.html`](../../skills/first-visit-spotlight-guide/assets/demo/index.html)`?reset&as=alex` · step 2
-of 6, "Shared calendar" (one press of → from the welcome step, so Next shows its keyboard focus ring).
+[`assets/demo/index.html`](../../skills/first-visit-spotlight-guide/assets/demo/index.html)`?reset&as=alex` · the first step of
+the chapter "Calendar".
 
-**On screen:** the page under a dim, with one rounded hole around the calendar grid (a white hairline on its edge); the
-panel: "Shared calendar" and Skip, one sentence, then Back, six dots and **Next**.
+**The pictures below are of version 1**, a tour of six steps with Skip and dots. The dim, the light, the panel's place and the
+sheet are the same today; what the panel holds is described here. `tools/shoot-screens.mjs guide` takes new ones.
+
+**On screen:** the page under a dim, with one rounded hole around the calendar grid (a white hairline on its edge); the panel:
+"Calendar 1 / 3" and a cross, "The team's week", two or three sentences, then Back and **Next**.
 
 **By width:**
 
 | Width | What changes |
 |---|---|
-| 1440, 1024, 768 | The panel is a card, `min(360px, 100vw − 32px)` wide, radius 14 (guide.css:11–13), placed next to the hole where it fits whole: below, above, right, then left (`guide.js`). The demo page drops its Upcoming list at ≤ 1100 (demo index.html:53). |
-| 390, 320 | The panel is docked at the bottom as a sheet: full width, radius 14 14 0 0, sides `max(20px, (100vw − 440px)/2)`, room for the home indicator (:36–40). The hole ends above it. The demo calendar shows three days and no New event button (demo index.html:54–58). |
+| 1440, 1024, 768 | The panel is a card, `min(340px, 100vw − 32px)` wide (380 with the list of chapters), radius 14, placed next to the hole where it fits whole: below, above, right, then left (`guide.js`, `place()`). The demo page drops its Upcoming list at ≤ 1100. |
+| 390, 320 | The panel is docked at the bottom as a sheet: full width, radius 14 14 0 0, sides `max(20px, (100vw − 440px)/2)`, room for the home indicator. The hole ends above it. The demo calendar shows three days, no New event button and no question mark in the header. |
 
-**Fixed and scrolling:** the guide is a fixed layer over everything (`position:fixed; inset:0; z-index:1000`, :3). The
-dim is the hole's own shadow (`0 0 0 200vmax rgba(0,0,0,.55)`, :6–8). The page is scrolled before each step so the
-target is in view. "Site guide" at the foot of the bell's sheet opens it again; it speaks the language of the header.
+**Fixed and scrolling:** the guide is a fixed layer over everything (`position:fixed; inset:0; z-index:1000`). The dim is the hole's
+own shadow (`0 0 0 200vmax rgba(0,0,0,.55)`). The page is scrolled before each step so the target is in view, and again while a
+page that was just opened is still loading. The question mark in the header opens the chapter of the page, "Site guide" at the foot
+of the bell's sheet the list; both speak the language of the header.
 
 | Width | Light · Dark |
 |---|---|
@@ -872,7 +876,7 @@ scrolling to it, so a clean run does not prove that nothing is cut. Look at the 
 **Things that look off.** Notes for the skill owners.
 
 1. **Guide demo: the stand-in calendar cuts off event times.** The event blocks in the demo page have a fixed height
-   and `overflow:hidden` (first-visit-spotlight-guide/assets/demo/index.html:40). At 768 and 320 the time line under
+   and `overflow:hidden` (first-visit-spotlight-guide/assets/demo/index.html:39). At 768 and 320 the time line under
    the title is cut. This CSS is in the demo page only, not in the skill. See
    [guide-768.jpg](screens/guide-768.jpg) and [guide-320.jpg](screens/guide-320.jpg).
 2. **Research log on phones: a cut-off piece of the previous week shows at the left of the week strip.** The strip

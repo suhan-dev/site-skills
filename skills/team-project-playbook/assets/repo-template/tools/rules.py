@@ -11,8 +11,8 @@
 
 A rule is two lines in AGENTS.md or rules/:
 
-    - **A4. Deploys are grouped, a few a day.** A second sentence if it needs one.
-      For: alex | From: alex, 2027-01-04 | Record: chat | Files: site/** functions/** | Check: none
+    - **A4. Figures in the report are vector files.** A second sentence if it needs one.
+      For: alex | From: alex, 2027-01-04 | Record: chat | Files: report/** | Check: none
 
 The letter says who said it: U = universal, a member's own letter = that member, Q = not known yet. "For" says in whose work it
 holds: everyone, or the ids of members; a "?" behind it says that this is not settled yet. Standard library only.

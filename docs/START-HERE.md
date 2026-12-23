@@ -35,7 +35,7 @@ user's hand.
 | 11 | `catch-up` | the page, the guide, progress, `build_catchup.py`, tests | writes the list, the notes and the stories (or reviews yours) | a tick on one device shows on another; a report leads back to the line that was left |
 | 12 | `ios-webapp-push` | manifest, icons, service worker, push API, tests | cron Worker with its D1 binding and trigger | a teammate's new event reaches an iPhone |
 | 13 | `team-chat` | chat panel and API | — | a message and a quoted comment show for everyone |
-| 14 | `first-visit-spotlight-guide` | the tour | — | a new member sees it once |
+| 14 | `first-visit-spotlight-guide` | the site guide: a chapter for every tab, the news, its API, `test-guide-text.mjs` | reads the chapters | a new member gets the list once; a feature with a new number shows itself once on a computer and once in the app |
 | 15 | `kakao-link-preview` | og tags, picture, version | clears the Kakao cache | the link card is sharp and current |
 | 16 | `scroll-3d-intro` | intro scene (optional, largest) | judges stills | frames pass the quality bar |
 

@@ -20,9 +20,9 @@ What moves, how long it takes, and where. Every value is read from the CSS.
 | Role | Duration | Easing | What changes | Where |
 |---|---|---|---|---|
 | A press on a control: shaded or dimmed at once, and back when the finger or the mouse button lifts | 150 ms, 250 ms, 500 ms | not written (`ease`), `ease-out` | `background-color, color, opacity` | `.tabs a,.me,.lang-btn,.icon-btn` 500 ms [components.css:39](../../skills/team-site-design-system/assets/components.css#L39)<br>`.tabs a,.me,.lang-btn,.icon-btn` 150 ms [components.css:39](../../skills/team-site-design-system/assets/components.css#L39)<br>`.btn` 500 ms [components.css:58](../../skills/team-site-design-system/assets/components.css#L58)<br>`.btn` 150 ms [components.css:58](../../skills/team-site-design-system/assets/components.css#L58)<br>`:where(a,button,summary)` 250 ms [tokens.css:101](../../skills/team-site-design-system/assets/tokens.css#L101) |
-| Colour, fill and underline on hover, focus and selection | 150 ms | not written (`ease`) | `background, color, box-shadow, opacity` | `.segmented button` [components.css:94](../../skills/team-site-design-system/assets/components.css#L94)<br>`.fld input,.fld textarea` [components.css:112](../../skills/team-site-design-system/assets/components.css#L112)<br>`.cal-view button` [calendar.css:22](../../skills/shared-google-calendar/assets/site/css/calendar.css#L22)<br>`.week-tabs button` [records.css:12](../../skills/weekly-research-log/assets/site/css/records.css#L12)<br>`.guide-next::before` [guide.css:29](../../skills/first-visit-spotlight-guide/assets/site/css/guide.css#L29)<br>`.cm-del` [chat.css:45](../../skills/team-chat/assets/site/css/chat.css#L45) |
+| Colour, fill and underline on hover, focus and selection | 150 ms | not written (`ease`) | `background, color, box-shadow, opacity` | `.segmented button` [components.css:94](../../skills/team-site-design-system/assets/components.css#L94)<br>`.fld input,.fld textarea` [components.css:112](../../skills/team-site-design-system/assets/components.css#L112)<br>`.cal-view button` [calendar.css:22](../../skills/shared-google-calendar/assets/site/css/calendar.css#L22)<br>`.week-tabs button` [records.css:12](../../skills/weekly-research-log/assets/site/css/records.css#L12)<br>`.guide-next::before,.guide-go::before` [guide.css:40](../../skills/first-visit-spotlight-guide/assets/site/css/guide.css#L40)<br>`.cm-del` [chat.css:45](../../skills/team-chat/assets/site/css/chat.css#L45) |
 | Calendar day cell on hover | 120 ms | not written (`ease`) | `background` | `.day` [calendar.css:43](../../skills/shared-google-calendar/assets/site/css/calendar.css#L43) |
-| Small fades: switch track, guide layer and dots, an hour label under the now label | 200 ms | not written (`ease`), `ease` | `background, opacity` | `.sw` [components.css:138](../../skills/team-site-design-system/assets/components.css#L138)<br>`.guide` [guide.css:3](../../skills/first-visit-spotlight-guide/assets/site/css/guide.css#L3)<br>`.guide-dots i` [guide.css:25](../../skills/first-visit-spotlight-guide/assets/site/css/guide.css#L25)<br>`.wv-hours span` [calendar.css:137](../../skills/shared-google-calendar/assets/site/css/calendar.css#L137) |
+| Small fades: switch track, guide layer, an hour label under the now label | 200 ms | not written (`ease`), `ease` | `background, opacity` | `.sw` [components.css:138](../../skills/team-site-design-system/assets/components.css#L138)<br>`.guide` [guide.css:3](../../skills/first-visit-spotlight-guide/assets/site/css/guide.css#L3)<br>`.wv-hours span` [calendar.css:137](../../skills/shared-google-calendar/assets/site/css/calendar.css#L137) |
 | Disclosure chevrons turning | 150 ms, 200 ms | not written (`ease`) | `transform` | `.th-mtoc summary::after` 150 ms [theory.css:30](../../skills/lecture-notes-reader/assets/site/css/theory.css#L30)<br>`.wk-table summary::after` 150 ms [records.css:83](../../skills/weekly-research-log/assets/site/css/records.css#L83)<br>`.push-ios summary::after` 200 ms [push.css:35](../../skills/ios-webapp-push/assets/site/css/push.css#L35)<br>`.rd-bar-btn svg` 200 ms [reader.css:180](../../skills/lecture-notes-reader/assets/site/css/reader.css#L180)<br>`.cu-fold summary::after` 150 ms [catchup.css:34](../../skills/catch-up/assets/site/css/catchup.css#L34) |
 | Switch knob sliding 20 px | 220 ms | `cubic-bezier(.3,.7,.4,1)` | `transform` | `.sw::after` [components.css:140](../../skills/team-site-design-system/assets/components.css#L140) |
 | Dialog rising into place (wider than a phone) | 220 ms | `cubic-bezier(.2,.8,.2,1)` | `@keyframes dlg-in` | `.dlg[open]` [components.css:102](../../skills/team-site-design-system/assets/components.css#L102) |
@@ -43,7 +43,7 @@ Motion started from the JS:
 |---|---|---|
 | Calendar week or month change | 240 ms, `cubic-bezier(.2,.8,.2,1)` | [calendar.js:487](../../skills/shared-google-calendar/assets/site/js/calendar.js#L487) |
 | Bottom sheet let go after a pull (slides out or springs back) | `transform .26s cubic-bezier(.2,.8,.2,1)` | [team-site-design-system/sheet.js:100](../../skills/team-site-design-system/assets/sheet.js#L100) |
-| Guide spotlight and panel moving between steps | 280 ms, cubic ease-out | [guide.js:24](../../skills/first-visit-spotlight-guide/assets/site/js/guide.js#L24) |
+| Guide spotlight and panel moving between steps | 280 ms, cubic ease-out | [first-visit-spotlight-guide/site/js/guide.js:32](../../skills/first-visit-spotlight-guide/assets/site/js/guide.js#L32) |
 | Banner shake when the calendar is read-only | 300 ms | [calendar.js:765](../../skills/shared-google-calendar/assets/site/js/calendar.js#L765) |
 | Intro camera arrival | 2.5 s, cubic ease-out | [intro-scene.js:346](../../skills/scroll-3d-intro/assets/intro-scene.js#L346) |
 
@@ -77,9 +77,8 @@ Transitions:
 
 | Selector | Property | Duration | Easing | Delay | Reduced motion | Where |
 |---|---|---|---|---|---|---|
-| `.guide` | `opacity` | 200 ms | `ease` |  | off [guide.css:47](../../skills/first-visit-spotlight-guide/assets/site/css/guide.css#L47) | [guide.css:3](../../skills/first-visit-spotlight-guide/assets/site/css/guide.css#L3) |
-| `.guide-dots i` | `background` | 200 ms | not written (`ease`) |  | off [guide.css:47](../../skills/first-visit-spotlight-guide/assets/site/css/guide.css#L47) | [guide.css:25](../../skills/first-visit-spotlight-guide/assets/site/css/guide.css#L25) |
-| `.guide-next::before` | `background` | 150 ms | not written (`ease`) |  | off [guide.css:47](../../skills/first-visit-spotlight-guide/assets/site/css/guide.css#L47) | [guide.css:29](../../skills/first-visit-spotlight-guide/assets/site/css/guide.css#L29) |
+| `.guide` | `opacity` | 200 ms | `ease` |  | off [guide.css:67](../../skills/first-visit-spotlight-guide/assets/site/css/guide.css#L67) | [guide.css:3](../../skills/first-visit-spotlight-guide/assets/site/css/guide.css#L3) |
+| `.guide-next::before,.guide-go::before` | `background` | 150 ms | not written (`ease`) |  | off [guide.css:67](../../skills/first-visit-spotlight-guide/assets/site/css/guide.css#L67) | [guide.css:40](../../skills/first-visit-spotlight-guide/assets/site/css/guide.css#L40) |
 
 ### ios-webapp-push
 
@@ -87,7 +86,7 @@ Transitions:
 
 | Selector | Property | Duration | Easing | Delay | Reduced motion | Where |
 |---|---|---|---|---|---|---|
-| `.push-ios summary::after` | `transform` | 200 ms | not written (`ease`) |  | off [push.css:86](../../skills/ios-webapp-push/assets/site/css/push.css#L86) | [push.css:35](../../skills/ios-webapp-push/assets/site/css/push.css#L35) |
+| `.push-ios summary::after` | `transform` | 200 ms | not written (`ease`) |  | off [push.css:94](../../skills/ios-webapp-push/assets/site/css/push.css#L94) | [push.css:35](../../skills/ios-webapp-push/assets/site/css/push.css#L35) |
 
 ### lecture-notes-reader
 
@@ -256,8 +255,8 @@ Every CSS duration, shortest first, with what it moves. Generated from the table
 |---|---:|---|---|---|
 | 120 ms | 1 | not written | `background` | `.day` [calendar.css:43](../../skills/shared-google-calendar/assets/site/css/calendar.css#L43) |
 | 140 ms | 1 | `ease-out` | `@keyframes pop-in` | `.selpop` [chat.css:109](../../skills/team-chat/assets/site/css/chat.css#L109) |
-| 150 ms | 15 | not written, `ease` | `transform`, `background`, `color`, `opacity`, `box-shadow` | `.cu-fold summary::after` [catchup.css:34](../../skills/catch-up/assets/site/css/catchup.css#L34)<br>`.guide-next::before` [guide.css:29](../../skills/first-visit-spotlight-guide/assets/site/css/guide.css#L29)<br>`.th-mtoc summary::after` [theory.css:30](../../skills/lecture-notes-reader/assets/site/css/theory.css#L30)<br>`.cal-view button` [calendar.css:22](../../skills/shared-google-calendar/assets/site/css/calendar.css#L22)<br>`.cm-del` [chat.css:45](../../skills/team-chat/assets/site/css/chat.css#L45)<br>`.tabs a,.me,.lang-btn,.icon-btn` [components.css:39](../../skills/team-site-design-system/assets/components.css#L39)<br>`.btn` [components.css:58](../../skills/team-site-design-system/assets/components.css#L58)<br>`.segmented button` [components.css:94](../../skills/team-site-design-system/assets/components.css#L94)<br>`.fld input,.fld textarea` [components.css:112](../../skills/team-site-design-system/assets/components.css#L112)<br>`.week-tabs button` [records.css:12](../../skills/weekly-research-log/assets/site/css/records.css#L12)<br>`.wk-table summary::after` [records.css:83](../../skills/weekly-research-log/assets/site/css/records.css#L83)<br>`.pill` [google-signin-team-gate/_middleware.js:118](../../skills/google-signin-team-gate/assets/functions/_middleware.js#L118) |
-| 200 ms | 8 | not written, `ease` | `opacity`, `background`, `transform`, `background-color`, `border-color` | `.guide` [guide.css:3](../../skills/first-visit-spotlight-guide/assets/site/css/guide.css#L3)<br>`.guide-dots i` [guide.css:25](../../skills/first-visit-spotlight-guide/assets/site/css/guide.css#L25)<br>`.push-ios summary::after` [push.css:35](../../skills/ios-webapp-push/assets/site/css/push.css#L35)<br>`.rd-bar-btn svg` [reader.css:180](../../skills/lecture-notes-reader/assets/site/css/reader.css#L180)<br>`.wv-hours span` [calendar.css:137](../../skills/shared-google-calendar/assets/site/css/calendar.css#L137)<br>`.sw` [components.css:138](../../skills/team-site-design-system/assets/components.css#L138)<br>`.pill` [google-signin-team-gate/_middleware.js:118](../../skills/google-signin-team-gate/assets/functions/_middleware.js#L118) |
+| 150 ms | 15 | not written, `ease` | `transform`, `background`, `color`, `opacity`, `box-shadow` | `.cu-fold summary::after` [catchup.css:34](../../skills/catch-up/assets/site/css/catchup.css#L34)<br>`.guide-next::before,.guide-go::before` [guide.css:40](../../skills/first-visit-spotlight-guide/assets/site/css/guide.css#L40)<br>`.th-mtoc summary::after` [theory.css:30](../../skills/lecture-notes-reader/assets/site/css/theory.css#L30)<br>`.cal-view button` [calendar.css:22](../../skills/shared-google-calendar/assets/site/css/calendar.css#L22)<br>`.cm-del` [chat.css:45](../../skills/team-chat/assets/site/css/chat.css#L45)<br>`.tabs a,.me,.lang-btn,.icon-btn` [components.css:39](../../skills/team-site-design-system/assets/components.css#L39)<br>`.btn` [components.css:58](../../skills/team-site-design-system/assets/components.css#L58)<br>`.segmented button` [components.css:94](../../skills/team-site-design-system/assets/components.css#L94)<br>`.fld input,.fld textarea` [components.css:112](../../skills/team-site-design-system/assets/components.css#L112)<br>`.week-tabs button` [records.css:12](../../skills/weekly-research-log/assets/site/css/records.css#L12)<br>`.wk-table summary::after` [records.css:83](../../skills/weekly-research-log/assets/site/css/records.css#L83)<br>`.pill` [google-signin-team-gate/_middleware.js:118](../../skills/google-signin-team-gate/assets/functions/_middleware.js#L118) |
+| 200 ms | 7 | not written, `ease` | `opacity`, `transform`, `background`, `background-color`, `border-color` | `.guide` [guide.css:3](../../skills/first-visit-spotlight-guide/assets/site/css/guide.css#L3)<br>`.push-ios summary::after` [push.css:35](../../skills/ios-webapp-push/assets/site/css/push.css#L35)<br>`.rd-bar-btn svg` [reader.css:180](../../skills/lecture-notes-reader/assets/site/css/reader.css#L180)<br>`.wv-hours span` [calendar.css:137](../../skills/shared-google-calendar/assets/site/css/calendar.css#L137)<br>`.sw` [components.css:138](../../skills/team-site-design-system/assets/components.css#L138)<br>`.pill` [google-signin-team-gate/_middleware.js:118](../../skills/google-signin-team-gate/assets/functions/_middleware.js#L118) |
 | 220 ms | 2 | `cubic-bezier(.2,.8,.2,1)`, `cubic-bezier(.3,.7,.4,1)` | `@keyframes dlg-in`, `transform` | `.dlg[open]` [components.css:102](../../skills/team-site-design-system/assets/components.css#L102)<br>`.sw::after` [components.css:140](../../skills/team-site-design-system/assets/components.css#L140) |
 | 250 ms | 1 | not written | `opacity` | `:where(a,button,summary)` [tokens.css:101](../../skills/team-site-design-system/assets/tokens.css#L101) |
 | 260 ms | 1 | `ease` | `opacity` | `html.ix-leave .app` [intro.css:87](../../skills/scroll-3d-intro/assets/intro.css#L87) |
@@ -284,9 +283,9 @@ Every rule inside `@media (prefers-reduced-motion:reduce)`, by file.
 |---|---|---|---|
 | catchup.css | `.cu-guide.up` | `animation:none` | [catchup.css:182](../../skills/catch-up/assets/site/css/catchup.css#L182) |
 | catchup.css | `.cu-fold summary::after` | `transition:none` | [catchup.css:182](../../skills/catch-up/assets/site/css/catchup.css#L182) |
-| guide.css | `.guide,.guide *,.guide *::before` | `transition:none!important` | [guide.css:47](../../skills/first-visit-spotlight-guide/assets/site/css/guide.css#L47) |
-| guide.css | `.guide,.guide *,.guide *::before` | `animation:none!important` | [guide.css:47](../../skills/first-visit-spotlight-guide/assets/site/css/guide.css#L47) |
-| push.css | `.push-ios summary::after` | `transition:none` | [push.css:86](../../skills/ios-webapp-push/assets/site/css/push.css#L86) |
+| guide.css | `.guide,.guide *,.guide *::before` | `transition:none!important` | [guide.css:67](../../skills/first-visit-spotlight-guide/assets/site/css/guide.css#L67) |
+| guide.css | `.guide,.guide *,.guide *::before` | `animation:none!important` | [guide.css:67](../../skills/first-visit-spotlight-guide/assets/site/css/guide.css#L67) |
+| push.css | `.push-ios summary::after` | `transition:none` | [push.css:94](../../skills/ios-webapp-push/assets/site/css/push.css#L94) |
 | reader.css | `.rd-text :target,.rd-text :is(.katex-display,figure,h2,h3):target` | `animation:none` | [reader.css:214](../../skills/lecture-notes-reader/assets/site/css/reader.css#L214) |
 | reader.css | `.rd-bar-btn svg` | `transition:none` | [reader.css:215](../../skills/lecture-notes-reader/assets/site/css/reader.css#L215) |
 | theory.css | `.th-doc .hit` | `animation:none` | [theory.css:126](../../skills/lecture-notes-reader/assets/site/css/theory.css#L126) |
@@ -336,9 +335,9 @@ Motion with no reduced-motion rule over it. Colour and opacity fades are expecte
 | What changes with reduced motion | Where |
 |---|---|
 | No slide when the week or month changes. | [calendar.js:486](../../skills/shared-google-calendar/assets/site/js/calendar.js#L486) |
-| The spotlight and the panel jump to the next step. | [guide.js:205](../../skills/first-visit-spotlight-guide/assets/site/js/guide.js#L205) |
-| The layer is removed at once, without the fade. | [guide.js:285](../../skills/first-visit-spotlight-guide/assets/site/js/guide.js#L285) |
-| The page scrolls to the next target without smooth scrolling. | [guide.js:167](../../skills/first-visit-spotlight-guide/assets/site/js/guide.js#L167) |
+| The spotlight and the panel jump to the next step. | [first-visit-spotlight-guide/site/js/guide.js:295](../../skills/first-visit-spotlight-guide/assets/site/js/guide.js#L295) |
+| The layer is removed at once, without the fade. | [first-visit-spotlight-guide/site/js/guide.js:375](../../skills/first-visit-spotlight-guide/assets/site/js/guide.js#L375) |
+| The page scrolls to the next target without smooth scrolling. | [first-visit-spotlight-guide/site/js/guide.js:256](../../skills/first-visit-spotlight-guide/assets/site/js/guide.js#L256) |
 | A link inside a chapter jumps without smooth scrolling. | [theory-tab.js:118](../../skills/lecture-notes-reader/assets/site/js/theory-tab.js#L118) |
 | The jump row and contents jump without smooth scrolling. | [refs.js:203](../../skills/references-library/assets/site/js/refs.js#L203) |
 | Opening a comment jumps to its mark without smooth scrolling. | [team-chat/site/js/chat.js:364](../../skills/team-chat/assets/site/js/chat.js#L364) |
@@ -361,17 +360,24 @@ Timing constants in the skill JS that change what people see. Read from the code
 
 | Value | What people see | Where |
 |---|---|---|
-| 400 ms | After the intro ends (`intro:done`), the first-visit step (install sheet, app welcome or tour) starts this long after. | [first-visit.js:22](../../skills/first-visit-spotlight-guide/assets/site/js/first-visit.js#L22) |
-| 600 ms | With no intro, the first-visit step starts this long after the page is up. | [first-visit.js:23](../../skills/first-visit-spotlight-guide/assets/site/js/first-visit.js#L23) |
+| 400 ms | After the intro ends (`intro:done`), the first-visit step (install sheet, app welcome or guide) starts this long after. | [first-visit.js:29](../../skills/first-visit-spotlight-guide/assets/site/js/first-visit.js#L29) |
+| 600 ms | With no intro, the first-visit step starts this long after the page is up. | [first-visit.js:30](../../skills/first-visit-spotlight-guide/assets/site/js/first-visit.js#L30) |
 
-### guide.js (first-visit-spotlight-guide)
+### guide-state.js (first-visit-spotlight-guide)
 
 | Value | What people see | Where |
 |---|---|---|
-| 280 ms, cubic ease-out | The spotlight hole and the panel move to the next step (`easeOut = 1 - (1 - x) ** 3`). With reduced motion they jump. | [guide.js:24](../../skills/first-visit-spotlight-guide/assets/site/js/guide.js#L24) |
-| 400 ms | The tour starts this long after the member is known (when it has not been seen yet). | [guide.js:69](../../skills/first-visit-spotlight-guide/assets/site/js/guide.js#L69) |
-| 240 ms | Done, Skip or Esc: the layer gets `.is-off` (opacity `.2s` in guide.css) and is removed this long after. With reduced motion it is removed at once. | [guide.js:286](../../skills/first-visit-spotlight-guide/assets/site/js/guide.js#L286) |
-| 120 ms | “Site guide” at the foot of the bell's sheet: the tour starts this long after the sheet closes. | [guide.js:313](../../skills/first-visit-spotlight-guide/assets/site/js/guide.js#L313) |
+| 600 ms | What a member has seen goes to the server this long after the last step. | [guide-state.js:13](../../skills/first-visit-spotlight-guide/assets/site/js/guide-state.js#L13) |
+
+### first-visit-spotlight-guide/site/js/guide.js (first-visit-spotlight-guide)
+
+| Value | What people see | Where |
+|---|---|---|
+| 280 ms, cubic ease-out | The spotlight hole and the panel move to the next step (`easeOut = 1 - (1 - x) ** 3`). With reduced motion they jump. | [first-visit-spotlight-guide/site/js/guide.js:32](../../skills/first-visit-spotlight-guide/assets/site/js/guide.js#L32) |
+| 4000 ms | So long after a step begins its page may still be loading: the place is brought into view again, at most every 350 ms. | [first-visit-spotlight-guide/site/js/guide.js:34](../../skills/first-visit-spotlight-guide/assets/site/js/guide.js#L34) |
+| 400 ms | The guide or the new features start this long after the member is known (when there is something that has not been seen on this kind of device). | [first-visit-spotlight-guide/site/js/guide.js:87](../../skills/first-visit-spotlight-guide/assets/site/js/guide.js#L87) |
+| 240 ms | Done, the cross or Esc: the layer gets `.is-off` (opacity `.2s` in guide.css) and is removed this long after. With reduced motion it is removed at once. | [first-visit-spotlight-guide/site/js/guide.js:376](../../skills/first-visit-spotlight-guide/assets/site/js/guide.js#L376) |
+| 120 ms | “About this page” and “Site guide” at the foot of the bell's sheet: the guide starts this long after the sheet closes. | [first-visit-spotlight-guide/site/js/guide.js:422](../../skills/first-visit-spotlight-guide/assets/site/js/guide.js#L422) |
 
 ### group-poll/site/js/polls.js (group-poll)
 
@@ -383,7 +389,7 @@ Timing constants in the skill JS that change what people see. Read from the code
 
 | Value | What people see | Where |
 |---|---|---|
-| 300 ms | When “Add to Home Screen” closes, the next step (the tour, say) starts this long after. | [ios-webapp-push/site/js/push.js:267](../../skills/ios-webapp-push/assets/site/js/push.js#L267) |
+| 300 ms | When “Add to Home Screen” closes, the next step (the site guide, say) starts this long after. | [ios-webapp-push/site/js/push.js:267](../../skills/ios-webapp-push/assets/site/js/push.js#L267) |
 | 400 ms | First start of the installed app: the notifications sheet opens this long after. | [ios-webapp-push/site/js/push.js:286](../../skills/ios-webapp-push/assets/site/js/push.js#L286) |
 
 ### intro-scene.js (scroll-3d-intro)
@@ -488,7 +494,7 @@ Found by the same search, left out above because nothing on screen moves with th
 
 ### Every timer call in the skill JS
 
-<details><summary>71 lines with <code>setTimeout</code>, <code>setInterval</code>, <code>.animate()</code> or an inline transition (the tests in <code>assets/tools/</code> left out)</summary>
+<details><summary>72 lines with <code>setTimeout</code>, <code>setInterval</code>, <code>.animate()</code> or an inline transition (the tests in <code>assets/tools/</code> left out)</summary>
 
 | Code | Explained above | Where |
 |---|---|---|
@@ -497,11 +503,12 @@ Found by the same search, left out above because nothing on screen moves with th
 | `addEventListener("scroll", () => { if (trail && body()) { clearTimeout(calm); calm = setTimeout(note, 200); }…` | yes | [catch-up/site/js/catchup.js:228](../../skills/catch-up/assets/site/js/catchup.js#L228) |
 | `function later(ms) { clearTimeout(timer); timer = setTimeout(send, ms); }` | yes | [ticks.js:84](../../skills/catch-up/assets/site/js/ticks.js#L84) |
 | `setInterval(() => { if (!document.hidden && inView()) ask(EVERY - 2_500); }, 5_000);` | yes | [ticks.js:141](../../skills/catch-up/assets/site/js/ticks.js#L141) |
-| `window.addEventListener(introDoneEvent, () => setTimeout(askOnce, 400), { once: true });` | yes | [first-visit.js:22](../../skills/first-visit-spotlight-guide/assets/site/js/first-visit.js#L22) |
-| `} else setTimeout(askOnce, 600);` | yes | [first-visit.js:23](../../skills/first-visit-spotlight-guide/assets/site/js/first-visit.js#L23) |
-| `else { r.classList.add("is-off"); setTimeout(() => r.remove(), 240); }` | yes | [guide.js:286](../../skills/first-visit-spotlight-guide/assets/site/js/guide.js#L286) |
-| `timer = setTimeout(start, delay);` | yes | [guide.js:301](../../skills/first-visit-spotlight-guide/assets/site/js/guide.js#L301) |
-| `timer = setTimeout(start, 120); // after the menu has closed` | yes | [guide.js:313](../../skills/first-visit-spotlight-guide/assets/site/js/guide.js#L313) |
+| `window.addEventListener(introDoneEvent, () => setTimeout(askOnce, 400), { once: true });` | yes | [first-visit.js:29](../../skills/first-visit-spotlight-guide/assets/site/js/first-visit.js#L29) |
+| `} else setTimeout(askOnce, 600);` | yes | [first-visit.js:30](../../skills/first-visit-spotlight-guide/assets/site/js/first-visit.js#L30) |
+| `timer = setTimeout(send, WAIT);` | yes | [guide-state.js:38](../../skills/first-visit-spotlight-guide/assets/site/js/guide-state.js#L38) |
+| `else { r.classList.add("is-off"); setTimeout(() => r.remove(), 240); }` | yes | [first-visit-spotlight-guide/site/js/guide.js:376](../../skills/first-visit-spotlight-guide/assets/site/js/guide.js#L376) |
+| `timer = setTimeout(() => {` | yes | [first-visit-spotlight-guide/site/js/guide.js:396](../../skills/first-visit-spotlight-guide/assets/site/js/guide.js#L396) |
+| `if (d) timer = setTimeout(act, 120); // after the sheet has closed` | yes | [first-visit-spotlight-guide/site/js/guide.js:422](../../skills/first-visit-spotlight-guide/assets/site/js/guide.js#L422) |
 | `await new Promise((r) => setTimeout(r, 120));` | yes | [fake-polls.js:38](../../skills/group-poll/assets/demo/fake-polls.js#L38) |
 | `if (q.get("other") === "ends") setTimeout(() => { polls[0] = { ...polls[0], done: true }; }, 10_000);` | yes | [fake-polls.js:66](../../skills/group-poll/assets/demo/fake-polls.js#L66) |
 | `if (matchMedia("(hover:hover)").matches) setTimeout(() => f.title.focus(), 30); // no keyboard over the sheet…` | yes | [group-poll/site/js/polls.js:169](../../skills/group-poll/assets/site/js/polls.js#L169) |

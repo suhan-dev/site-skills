@@ -66,7 +66,7 @@ These rules shape every screen. Each reason is the one the repository gives.
 | The page stands still | Only what is longer than its box scrolls, and it stops dead at its ends. The page behind an open window does not move. Not yet confirmed on a real iPhone. | "What is all in view should not move." | `team-site-design-system/references/decisions.md:31`; `references/mobile.md:54` |
 | A window closes easily, not by accident | A press outside, Esc or × closes it; on phones a pull down too. While something in it is not saved, only × and Esc do. | "A drag that ended outside, or one tap beside the sheet, threw away what was written." | `team-site-design-system/references/decisions.md:34`; `references/mobile.md:179` |
 | Records are kept as written | A closed week stays readable. Its edit links go away. | "A lab notebook is trusted because it is not rewritten." Closed weeks "are the record; they stay readable." | `weekly-research-log/references/decisions.md:15`, `:59` |
-| Ask once, at the right moment | The install pop-up shows once per member. The guide shows once per member. Notification permission is asked only from a tap. | "Steps inside a sheet are seen only by people who already look for them … a second device does not nag." | `ios-webapp-push/references/decisions.md:27`; `ios-webapp-push/SKILL.md:109-110` |
+| Ask once, at the right moment | The install pop-up shows once per member. The guide shows once per member on a computer and once in the installed app, each new feature the same. Notification permission is asked only from a tap. | "Steps inside a sheet are seen only by people who already look for them … a second device does not nag." | `ios-webapp-push/references/decisions.md:27`; `ios-webapp-push/SKILL.md:109-110` |
 | Don't flood people | A deploy sends nothing. More than 3 new events become one summary. A series counts once. | "A deploy must never flood the team." "Ten buzzes in a row teach people to turn notifications off." | `ios-webapp-push/references/decisions.md:21-23` |
 | A lock screen is public | A notification shows a title, the day, the time and the event title. It never shows a place, a note or a name. | "No location, notes or names: a lock screen is public." | `push/lib/push.js:179-180` |
 | Nobody's text runs as code | Chat messages are set with `textContent`. Links are built as nodes. | "Nothing typed by a member can run as code in a teammate's browser." | `team-chat/references/decisions.md:35` |
@@ -91,9 +91,10 @@ Sign-in → intro → calendar → guide.
 | 5 | Signed in. Back at the address they first asked for. | Starts a session for 180 days, counted from sign-in. Redirects (303) to `next`. | `gate/lib/auth.js:18`, `:178-190`; `_middleware.js:278-281` |
 | 6 | The intro: the dim lifts over 0.7 s and the site name rises. Scrolling drives a 3D story. **Skip** is at top right, with small scene dots. | A script in `<head>` decides before the first paint. The intro shows only at `/`, with no `#hash`, no `?date=` or `?event=`, not on a phone, and once per browser tab. | `intro/intro-markup.html:12-19`; `google-signin-team-gate/references/design.md:133` |
 | 7 | At the end (or on Skip) the picture fades into the site, on the Calendar tab. | Sets `intro_seen`, fires `intro:done`, and swallows wheel and touch moves until they stop (at most 1.5 s), so the momentum does not scroll the page. | `intro/intro.js:168-188` |
-| 8 | 0.4 s later, the first-visit guide. The page dims and a spotlight moves from one part to the next (in the demo: the calendar, "New event", the tabs, the header buttons). A panel shows "Welcome, Alex", text, **Skip**, **Back** and **Next**. | `firstVisit()`: no install offer on a laptop, so it calls `guide.picked(member)`. That starts after 400 ms, unless this browser or the server (`seen.guide`) says it was shown. It never starts by itself for the site owner. | `guide/site/js/first-visit.js:18-23`; `guide/site/js/guide.js:298-304`; `first-visit-spotlight-guide/references/decisions.md:44` |
-| 9 | Clicks **Done**, **Skip** or Esc. The guide fades out and focus lands on the bell, where the guide can be found again. | Every way out counts as seen. Saved in `localStorage` (`site_guide_v1_<id>`) and sent as `POST /api/me {seen:"guide"}`. The tab and scroll position are restored. | `guide.js:270-294`; `first-visit-spotlight-guide/references/decisions.md:43` |
-| 10 | Later: the bell → **Site guide**, at the foot of its sheet, shows the guide again. | Closes the sheet and starts after 120 ms. | `guide.js:306-313` |
+| 8 | 0.4 s later, the site guide. The page dims and a panel says "Welcome, Alex", what the chapters are, and lists them, one for each tab. **Start** opens the first: the light falls on the calendar, the panel says "Calendar 1 / 3" over a title and two or three sentences, with **Back** and **Next**. | `firstVisit()`: no install offer on a laptop, so it calls `guide.auto("web")`. That starts after 400 ms, unless this browser or the server says that this member has had the guide on a computer. | `guide/site/js/first-visit.js`; `guide/site/js/guide.js`, `auto()`; `first-visit-spotlight-guide/references/behaviour.md` §4 |
+| 9 | Reads a chapter to its end and is back at the list, with a tick. The cross or Esc closes the guide; the page is where it was. | Every way out counts as seen on this kind of device. What was read and where one stopped is kept in `localStorage` (`site_guide_v2_<id>`) and sent as `POST /api/guide`. | `guide.js`, `stop()`; `guide/site/js/guide-state.js`; `first-visit-spotlight-guide/references/decisions.md` |
+| 10 | Later: the question mark in the header (**About this page**) explains the page that is open; the bell → **Site guide** shows the list again. | A sheet closes first; the guide starts after 120 ms. | `guide.js`, `wire()` |
+| 11 | After an update, at the next opening: "What's new", "2 new features", **Show me**. Each is shown at its own place, once on a computer and once in the installed app. | `guide.auto()` compares the numbers in `NEWS` with the last one seen. Not at an opening that a notification led to. | `guide/site/js/guide-text.js`; `guide.js`, `auto()` |
 
 The intro can be replayed: the site name in the header carries `data-replay` (`intro/intro.js:190-224`;
 `scroll-3d-intro/SKILL.md:55`).
@@ -108,7 +109,7 @@ Sign-in → calendar → install offer → Home Screen app → notifications.
 | 2 | In Safari: **Sign in with Google** → Google → back. | As in 2.1, steps 2–5. | — |
 | 3 | The calendar, at once. No intro. | Phones (≤ 760 px wide, or a phone on its side) never get the intro. | `intro/intro-markup.html:17`; `scroll-3d-intro/references/decisions.md:18` |
 | 4 | About 0.6 s later, a sheet from the bottom: "Add Lab to your Home Screen" / "Add it as an app to get notifications.", four steps with the Share glyph, then **Not now** and **Got it**. (`Lab` is the short name, `{{SITE_SHORT_NAME}}`.) | `firstVisit()` waits 600 ms, then `offerInstall()`. The sheet shows only in an iPhone or iPad browser and only once per member: this browser (`install_seen_<member>`) and the server (`seen.install`) must both say "not yet". It never opens over another dialog. Both records are written at once. | `first-visit.js:23`; `push/site/js/push.js:273-279`; `push/site/js/push-strings.js:31-39` |
-| 5 | Closes it. 0.3 s later the site guide starts. | The `close` event runs the next step after 300 ms; the guide adds its own 400 ms. | `push.js:264-267`; `guide.js:298-301` |
+| 5 | Closes it. 0.3 s later the site guide starts. | The `close` event runs the next step after 300 ms; the guide adds its own 400 ms. | `push.js:264-267`; `guide.js`, `auto()` |
 | 6 | Share → Add to Home Screen → Add. The app icon appears with the short name under it. | iOS does this. The manifest gives the name, icons and standalone mode. | `ios-webapp-push/SKILL.md:31-32` |
 | 7 | Opens the app from the Home Screen and signs in again. | On iPhone the installed app has its own storage, so it has no session yet. | `ios-webapp-push/references/setup.md:119`; `first-visit.js:6` |
 | 8 | 0.4 s after the first start, the **App & notifications** sheet opens by itself, once. No site tour here. | `welcome()`: only in standalone mode, once per device (`push_welcomed`). | `push.js:283-287`; `ios-webapp-push/references/decisions.md:28` |
@@ -227,7 +228,7 @@ Comments on an event: the event sheet's **Comment** button closes the sheet and 
 | # | Sees | Site does | Where |
 |---|---|---|---|
 | 1 | The bell → **Sign out**, at the foot of its sheet. | `onSignOut` runs first (1.5 s at most): the calendar's kept copy and the marks of a poll that were not saved are cleared. Then `/__logout` deletes the session row and the cookie and redirects to `/`, which shows the sign-in page. | `push/site/js/push.js:155-159`; `cal/js/cal-util.js:31-35`; `gate/functions/_middleware.js:228-233` |
-| 2 | — | Other things kept in this browser stay: theme and language (`site_theme`, `site_lang`), calendar view and hidden calendars (`cal_view`, `cal_hidden`), reading places (`rd_at`), the place and the ticks of Catch up (`catchup_place:<member>`, `site_ticks_<member>`), chat read mark (`site_chat_seen`), notification switches (`push_prefs`), "seen" flags for the guide and the install pop-up. Clearing them on sign-out is **not handled**. | `ds/theme.js:13-14`; `cal/js/calendar.js:445`, `:814`; `notes/js/chapter.js:367`; `cu/js/catchup-place.js:47`; `cu/js/ticks.js:11`; `chat/js/chat.js:24`; `push/site/js/push.js:21-23`; `guide/site/js/guide.js:68` |
+| 2 | — | Other things kept in this browser stay: theme and language (`site_theme`, `site_lang`), calendar view and hidden calendars (`cal_view`, `cal_hidden`), reading places (`rd_at`), the place and the ticks of Catch up (`catchup_place:<member>`, `site_ticks_<member>`), chat read mark (`site_chat_seen`), notification switches (`push_prefs`), "seen" flags for the guide and the install pop-up. Clearing them on sign-out is **not handled**. | `ds/theme.js:13-14`; `cal/js/calendar.js:445`, `:814`; `notes/js/chapter.js:367`; `cu/js/catchup-place.js:47`; `cu/js/ticks.js:11`; `chat/js/chat.js:24`; `push/site/js/push.js:21-23`; `guide/site/js/guide.js`, `onKey()` |
 | 3 | Notifications still arrive on this device. | Sign-out does not unsubscribe the device (**not handled**). A device is dropped only when its member leaves `ALLOWED_EMAILS`. | `push/lib/push.js:271-273`; `ios-webapp-push/references/server.md:63` |
 | 4 | The session ends: 180 days after sign-in, or on the next request after the member is removed from the list. Loading any page then shows the sign-in page, with no message. After signing in, the person is back at that page. | Sessions are fixed at sign-in and never extended. The allow-list is read on every request. | `gate/lib/auth.js:186-187`, `:196-215`; `_middleware.js:241-247`; `google-signin-team-gate/references/setup.md:163` |
 | 5 | A tab left open: the calendar, the polls or the chat reload it into the sign-in page. | Their API calls get `401 {error:"auth"}` and call `location.reload()`; the calendar's call also clears its kept copy. The chat asks every 45 s while closed and the calendar every 60 s while visible, so this happens within about a minute. | `_middleware.js:220-222`, `:241`; `cal/js/cal-util.js:43`; `chat/js/chat-util.js:15` |
@@ -454,14 +455,15 @@ install pop-up instead of the switches, with the foot (name, **Site guide**, **S
 
 ### 3.8 Guide and intro
 
-The guide's own words are in `guide/site/js/guide-strings.js`; the words of the steps belong to the site and are written as
-`{ en, ko }`. The intro is English only.
+The words of its buttons are in `guide/site/js/guide-strings.js`; those of the chapters and new features belong to the site
+(`guide-text.js`) and stand there in both languages. The intro is English only.
 
 | Screen | State | EN | KO | Where |
 |---|---|---|---|---|
-| Guide | Buttons | **Skip**, **Back**, **Next**, **Done** on the last step; "Step 2 of 6" for screen readers | **건너뛰기**, **이전**, **다음**, **완료**; "6단계 중 2단계" | `guide/site/js/guide-strings.js:6-9`, `:10-13`; `guide.js:134-141` |
-| Guide | Example steps | "Welcome, Alex" / "This is the team site of Example Lab. Here's a 30-second tour." … "You're set" / "You can open this guide again from the bell: Site guide, at the bottom." | "Alex님, 환영합니다" / "Example Lab의 팀 사이트입니다. 30초 동안 함께 둘러봅니다." … "준비가 끝났습니다" / "종 모양을 누르고 맨 아래 사이트 안내를 고르면 이 안내가 다시 열립니다." | `guide/demo/index.html:206-220` |
-| Guide | Blocked | does not start during the intro or while any dialog is open | the same | `guide.js:67` |
+| Guide | Buttons | **Start**, **Continue**, **Back**, **Next**, **Done**; **Show me**, **Skip all**, **About this page**; the cross: "Close" | **시작**, **이어서 보기**, **이전**, **다음**, **완료**; **보기**, **모두 건너뛰기**, **이 화면 안내**; "닫기" | `guide/site/js/guide-strings.js`; `guide.js`, `speak()` |
+| Guide | The list | "Welcome, Alex" / "Each chapter opens the page itself and shows what is kept there and how to use it. …"; later "Where do you want to begin?" | "Alex님, 환영합니다" / "각 안내는 그 화면을 직접 열어서 무엇이 있고 어떻게 쓰는지 보여 줍니다. …"; "어디부터 볼지 고르기" | `guide/site/js/guide-strings.js` |
+| Guide | New features | "What's new" · "2 new features" and their names; then "What's new 1 / 2" | "새 기능" · "새 기능 2개"; "새 기능 1 / 2" | the same |
+| Guide | Blocked | does not start during the intro or while any dialog is open; by itself also not beside an open chat, over a half-written text or at an opening from a notification | the same | `guide.js`, `blocked` and `typing`; `first-visit.js`, `goal` |
 | Intro | Text | the site name, then one headline per scene (the demo: "Open It Up", "Every Layer", "One Chip"); **Skip** | English | `intro/intro-markup.html:28-35` |
 | Intro | Slow 3D | the dimmed arrival is lifted after 4 s even if the scene has not drawn | the same | `intro/intro.js:234` |
 
@@ -552,7 +554,7 @@ What a press does, for the person:
   (`refs/site/js/refs.js:189-195`), and a chapter changes only its few interface words
   (`notes/js/theory-strings.js:23-25`).
 - An open window follows too: a poll keeps its marks (`poll/js/polls.js:462-465`), the
-  guide its step (`guide/site/js/guide.js:304`).
+  guide its step (`guide/site/js/guide.js`, `speak()`).
 - Notifications come in the language that the device's page is set to (`push/site/js/push.js:223`).
 
 Korean strings keep iOS's own Korean labels for iOS steps (공유, 홈 화면에 추가, 웹 앱으로 열기, 추가)
@@ -624,13 +626,13 @@ answer (`push/lib/push.js:179-180`; `group-poll/assets/lib/polls.js:149`). Title
 | Esc | Team chat open, no dialog open | Closes the chat | `chat/js/chat.js:493` |
 | Enter | Chat box, keyboard device | Sends. Shift+Enter is a new line. Never while a Korean syllable is being composed. On touch screens Enter is a new line. | `chat.js:532-539` |
 | Shift + arrows | Selecting text with the keyboard | Shows the Copy · Comment bar when Shift is released | `chat.js:658` |
-| Esc | Guide | Ends it (counts as seen) | `guide/site/js/guide.js:232` |
-| → / ← | Guide | Next / previous step | `guide.js:233-234` |
-| Enter | Guide, focus not on a guide button | Next (Done on the last step) | `guide.js:235` |
-| Space | Guide, focus not on a button | Swallowed | `guide.js:236` |
-| Tab / Shift+Tab | Guide | Cycles Skip → Back → Next only | `guide.js:237-243` |
-| ↑ ↓ PgUp PgDn Home End | Guide | Swallowed, so the page does not scroll under it | `guide.js:244` |
-| Any other key | Guide | Stopped from reaching the page's own shortcuts | `guide.js:245` |
+| Esc | Guide | Closes it, like the cross | `guide/site/js/guide.js`, `onKey()` |
+| → / ← | Guide | Next / previous step | `guide.js`, `onKey()` |
+| Enter | Guide, focus not on another button of it | The blue button (Next, Done, Start, Show me) | `guide.js`, `onKey()` |
+| Space | Guide, focus not on a button | Swallowed | `guide.js`, `onKey()` |
+| Tab / Shift+Tab | Guide | Stays inside the panel: cross, lines of the list, Back, second button, blue button | `guide.js`, `onKey()` |
+| ↑ ↓ PgUp PgDn Home End | Guide | Swallowed, so the page does not scroll under it | `guide.js`, `onKey()` |
+| Any other key | Guide | Stopped from reaching the page's own shortcuts | `guide.js`, `onKey()` |
 | Esc | Reader, phone contents sheet open | Closes it and puts focus back on the bar button | `notes/js/reader.js:171` |
 | Space, PgDn, arrows | Intro | The browser's own scrolling drives the story (no key handling of its own) | `intro/intro.js` (no `keydown` handler) |
 
@@ -644,7 +646,7 @@ movement. Each tab is a normal Tab stop. Arrow keys on tab lists: **not handled*
 | Event sheet | Title, after 30 ms, when it can be edited (`calendar.js:619`) | Native modal dialog | Browser default (returns to the opener) |
 | Poll window | Title of a new poll, on devices with a pointer (`poll/js/polls.js:169`); on a phone nothing, so that no keyboard covers the sheet | Native modal dialog. Each grid is one Tab stop, with a shown cell of its own | Browser default |
 | Bell sheet, install pop-up | The sheet itself, so no ring shows on the close button after a tap; Tab still reaches every control (`push/site/js/push.js:170`, `:260`) | `.dlg:focus-visible` shows no ring on the sheet itself (`ds/components.css:101`) | Browser default |
-| Guide | **Next**, on every step (`guide.js:148-154`) | The app behind is `inert`. Tab cycles inside the panel. Focus that escapes is pulled back to Next (`guide.js:248-250`, `:261`) | The bell `#push-btn`, or the name pill of a site without it (`guide.js:65`, `:293-294`) |
+| Guide | The blue button, on every panel (`guide.js`, `show()`) | The app behind is `inert`. Tab cycles inside the panel. Focus that escapes is pulled back to it (`guide.js`, `onFocus()`) | What opened it; when that is gone the question mark, the bell or the name pill (`returnFocus`) |
 | Catch up, the guide | Not moved: opening an item leaves focus where it was | Not modal. Drawn again after every press, it keeps focus on the same button, else on the main one (`cu/js/catchup-guide.js:92`) | — |
 | Team chat | The text box, on non-touch devices (`chat.js:489`). Comment also focuses it (`chat.js:686`). | Not modal; the page stays usable on wide screens | The text box is blurred. Focus does not return to the chat button (**not handled**) (`chat.js:463-479`). |
 | Reader contents (phone) | — | The chapter behind holds still (`notes/js/reader.js:155`) | Esc returns focus to the bar button (`reader.js:168`) |
@@ -676,7 +678,7 @@ sign-in pill uses a white ring on its dark page (`gate/functions/_middleware.js:
 | Chat button | `aria-expanded`; `aria-label` with the unread count | `chat.js:252-258`, `:455`, `:476` |
 | Bell sheet | `<dialog tabindex="-1" aria-labelledby>`; status `role="status" aria-live="polite"`; switches `button role="switch" aria-checked` | `push/site/push-dialogs.html:14-25` |
 | Install pop-up | `<dialog aria-labelledby aria-describedby tabindex="-1">` | `push-dialogs.html:60` |
-| Guide | `role="dialog" aria-modal="true"`, `aria-labelledby` the title, `aria-describedby` the text; text `aria-live="polite"`; dots `aria-hidden`; a hidden "Step n of N" | `guide.js:98-109` |
+| Guide | `role="dialog" aria-modal="true"`, `aria-labelledby` the title, `aria-describedby` the text; text `aria-live="polite"`; "Calendar 2 / 3" as plain text over the title; "read" beside a tick | `guide.js`, `build()` |
 | Intro | `section aria-label="Intro"`; dots `nav aria-label="Scenes"`; each dot labelled with its headline, `aria-current="step"` | `intro/intro-markup.html:23`, `:29`; `intro/intro.js:69`, `:93` |
 | Sign-in | poster and mark `aria-hidden`; message `role="alert"` | `google-signin-team-gate/references/design.md:142-143` |
 | Theme button | `aria-pressed="true"` means dark | `ds/theme.js:30-45` |
@@ -709,7 +711,7 @@ Decorative SVGs carry `aria-hidden="true"` throughout (for example `cal/calendar
 Every control on a phone should have at least 44 × 44 px to tap (`team-site-design-system/SKILL.md:101-102`).
 Header icons, fields and checkboxes get the real size. Tabs, buttons (34 px) and small controls keep their look and get an
 invisible 44 px `::after` (`ds/components.css:188-210`). Skill-specific: calendar pills and segments
-(`cal/css/calendar.css:242`), guide buttons (`guide/site/css/guide.css:18`, `:27`, `:43`),
+(`cal/css/calendar.css:242`), guide buttons (`guide/site/css/guide.css:16-17`, `:35-40`),
 the open guide of Catch up (`cu/css/catchup.css:146-153`), chat close and the docked Comment bar
 (`chat/css/chat.css:93`, `:119`), reader chat button (`chat.css:139`), the sign-in pill 232 × 44
 (`google-signin-team-gate/references/design.md:35`). A few in the chat, and the line above the calendar, are still smaller:
@@ -725,7 +727,7 @@ the open guide of Catch up (`cu/css/catchup.css:146-153`), chat close and the do
 | Calendar week/month slide and the sync dot pulse (it stops at opacity .6) | `calendar.js:486`; `calendar.css:315-316` |
 | Chat panel slide and the page making room | `chat/css/chat.css:19` |
 | Chat scroll to a mark (instant instead of smooth) | `chat.js:364` |
-| Guide fades and spotlight movement | `guide.css:46-47`; `guide.js:167`, `:205`, `:285` |
+| Guide fades and spotlight movement | `guide.css`, last rule; `guide.js`, `reduced()` |
 | Catch up: the guide opening upwards, the turning chevrons | `cu/css/catchup.css:182` |
 | Reader and Theory jump flash and the turning chevron | `reader.css:213-216`; `theory.css:125-128` |
 | Theory in-chapter links, references jumps (instant) | `theory-tab.js:118-119`; `refs.js:203-204` |
@@ -818,11 +820,11 @@ Every phone rule, with its code and its reason, is in
 | Calendar swipe (phones) | under 700 ms, over 56 px, mostly sideways | `calendar.js:489-502` |
 | Now line | moves every 30 s | `calendar.js:432` |
 | Sheet pull down | decides after 8 px; closes past 110 px or a flick (> 36 px at > 0.55 px/ms); closes after 240 ms, springs back in 280 ms | `ds/sheet.js:94-143` |
-| First-visit order | 600 ms after load (no intro) or 400 ms after the intro ends | `guide/site/js/first-visit.js:21-23` |
+| First-visit order | 600 ms after load (no intro) or 400 ms after the intro ends | `guide/site/js/first-visit.js`, last lines |
 | Install pop-up closed → next step | 300 ms | `push.js:267` |
 | Installed app's first-start sheet | 400 ms | `push.js:286` |
-| Guide start | 400 ms after the member is known; 120 ms after the bell's sheet closes | `guide.js:69`, `:313` |
-| Guide step movement / fade out | 280 ms / 240 ms | `guide.js:24`, `:286` |
+| Guide start | 400 ms after the member is known; 120 ms after the bell's sheet closes | `guide.js`, `delay` and `wire()` |
+| Guide step movement / fade out | 280 ms / 240 ms | `guide.js`, `EASE` and `stop()` |
 | Theory place saved | 700 ms after scrolling stops | `theory-tab.js:143-151` |
 | Catch up place saved | 200 ms after scrolling stops, and before a link, a button or closing leads away | `cu/js/catchup.js:228-229` |
 | Catch up: ticks sent | 2 s after the last one, all together; at once when the page is hidden or closed; after a failure again after 5 s, 30 s and 5 min | `cu/js/ticks.js:4-5`, `:12` |

@@ -52,8 +52,9 @@ left-hand menu; the order of the steps does not change.
      `polls.show(id)`, `chat.open()`.
    - **`/api/me`** (sign-in gate): `ONCE` must contain `"install"`. The page passes `seen` from `GET /api/me` to
      `createPush()`.
-   - **Site guide** (`first-visit-spotlight-guide`): `createGuide({ …, menuItem: "#push-guide" })` shows the button at the
-     foot of the sheet and opens the tour from it.
+   - **Site guide** (`first-visit-spotlight-guide`): `createGuide({ …, menuItem: "#push-guide", helpItems: ["#help-btn", "#push-help"] })` shows
+     the two buttons at the foot of the sheet and opens the guide from them. With that skill its `first-visit.js` takes the place of
+     `after` below.
 7. Start it in the page's script, after the member is known:
    ```js
    import { createPush } from "./push.js";

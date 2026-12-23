@@ -37,7 +37,7 @@ the Pages project: on **Fail open** it serves the files of `dist/` without runni
 | Polls and the times that members marked | D1 | every member sees every answer |
 | Progress in Catch up | D1, and a queue in localStorage | the team sees who has read what; ticks made offline are sent later |
 | Chat messages | D1 | team-only, small |
-| "Seen once" (install pop-up, guide) | D1 **and** localStorage | survives a cleared browser or a new phone |
+| "Seen once" (install pop-up, guide, new features) | D1 **and** localStorage | survives a cleared browser or a new phone |
 | Which official schedule has gone into the calendar | D1 (`site_meta`) | it goes in once for everybody |
 | Theme, language | localStorage | per browser. The theme stays as it was last seen; the first opening takes it from the device. The language is English until somebody presses EN \| KO |
 | The calendar's last answer, marks of a poll that are not saved, last reading position | localStorage | the page opens at once and nothing typed is lost. The first two go on sign-out |

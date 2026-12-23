@@ -16,10 +16,11 @@ open polls, 40 ticks of each member in Catch up with 200 items read before:
 | chat, asking | 6,900 (6.9 %) | 14,040 (0.3 %) | 120 (0.1 %) |
 | chat, with the live line | 636 (0.6 %) | 1,212 (0.0 %) | 120 (0.1 %) |
 | catch up | 2,880 (2.9 %) | 142,320 (2.8 %) | 360 (0.4 %) |
+| site guide (each member looks at 20 steps) | 120 (0.1 %) | 120 (0.0 %) | 60 (0.1 %) |
 | notifications, the minute tick | 2,880 (2.9 %) | 33,984 (0.7 %) | 336 (0.3 %) |
-| **all together, chat asking** | **18,300 (18.3 %)** | **224,964 (4.5 %)** | **831 (0.8 %)** |
+| **all together, chat asking** | **18,420 (18.4 %)** | **225,084 (4.5 %)** | **891 (0.9 %)** |
 
-For each member of the three that is about 6,100 requests, 75,000 rows read and 280 rows written.
+For each member of the three that is about 6,100 requests, 75,000 rows read and 300 rows written.
 
 Requests grow with the devices that have the site in view. Rows read grow with the square of the team, because everybody asks
 about everybody: six members for eight hours are 59 % of the requests and 20 % of the rows read. For a team of more than six,

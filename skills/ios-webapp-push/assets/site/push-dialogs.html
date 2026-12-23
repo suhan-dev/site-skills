@@ -44,11 +44,13 @@
         <li><span data-i18n-html="push.s4">Tap the bell → <b>Turn on notifications</b> → <b>Allow</b>.</span></li>
       </ol>
     </details>
-    <!-- the foot: who is signed in, the tour again, the way out. Site guide stays hidden until the site's guide shows it
-         (first-visit-spotlight-guide, menuItem: "#push-guide"); a site without a sign-in leaves out the name and the link.
+    <!-- the foot: who is signed in, the site guide, the way out. About this page (phones only: a computer has the question mark in
+         the header) and Site guide stay hidden until the site's guide shows them (first-visit-spotlight-guide, helpItems and
+         menuItem); a site without a sign-in leaves out the name and the link.
          Where the bell opens part 3 (an iPhone's browser), push.js puts this line there. -->
     <div class="push-me" id="push-me">
       <span class="push-who" id="push-who"></span>
+      <button type="button" id="push-help" data-i18n="guide.about" hidden>About this page</button>
       <button type="button" id="push-guide" data-i18n="guide.open" hidden>Site guide</button>
       <a href="/__logout" id="push-out" data-i18n="logout">Sign out</a>
     </div>

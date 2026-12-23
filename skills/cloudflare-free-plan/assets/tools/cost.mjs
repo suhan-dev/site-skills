@@ -18,6 +18,7 @@ export const TEAM = {
   ticks: 40,    // that each member sets in Catch up
   read: 200,    // items that each member has read there before
   events: 6,    // new events of the day
+  steps: 20,    // of the site guide that each member looks at (chapters, new features)
 };
 export const FREE = { requests: 100_000, read: 5_000_000, written: 100_000, live: 100_000 }; // a day, for the whole account: references/limits.md
 
@@ -33,6 +34,7 @@ export const FEATURES = {
   },
   "catch up": (t) => ({ requests: t.inView * 120, written: 3 * t.members * t.ticks,
     read: t.inView * 120 * t.members + t.ticks * t.members * (2 * t.members + 8) + t.ticks * t.members * (t.pages - 1) * (t.read + t.ticks / 2) }),
+  "site guide": (t) => ({ requests: t.pages * t.openings + t.members * t.steps, read: t.pages * t.openings + t.members * t.steps, written: t.members * t.steps }),
   "notifications, the minute tick": (t) => { // the cron Worker calls the site: two requests a minute; jobs of two days are kept
     const jobs = 3 * t.events * t.pages;
     return { requests: 2 * 1440, read: 1440 * (8 + 2 * t.pages) + 24 * 2 * jobs, written: 3 * jobs + 2 * t.events };

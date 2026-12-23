@@ -106,7 +106,8 @@ Every answer carries `X-Robots-Tag: noindex, nofollow`, `Referrer-Policy: same-o
 - Pages call `GET /api/me` → `{ "auth": "google", "member": "alex", "seen": { "install": false, "guide": true } }`.
   The address is never sent to a page.
 - `POST /api/me { "seen": "guide" }` records that this member has seen a once-only thing (names listed in `ONCE` in
-  `auth.js`), on any device. first-visit-spotlight-guide uses `guide`, ios-webapp-push uses `install`.
+  `auth.js`), on any device. ios-webapp-push uses `install`. `guide` is from version 1 of
+  first-visit-spotlight-guide, which keeps its own state since (`/api/guide`) and reads this one only to know who has had the old tour.
 - `allowedMembers(env)` gives the members on the list (or `null` while sign-in is not set up), so other features can
   forget what belongs to someone removed (ios-webapp-push prunes their devices).
 

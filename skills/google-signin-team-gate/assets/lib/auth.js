@@ -225,7 +225,8 @@ export async function endSession(env, request) {
 
 /* ---------- shown once per member ---------- */
 // Things the page shows a member only one time, on any device: "install" is the "Add to Home Screen" sheet
-// (ios-webapp-push), "guide" the first-visit tour (first-visit-spotlight-guide). Kept by member id, so a browser that
+// (ios-webapp-push), "guide" the tour of version 1 of
+// first-visit-spotlight-guide (since then it keeps its own state and only reads this one). Kept by member id, so a browser that
 // cleared its storage, or a second device, doesn't show it again. Add a name here before a page may record it.
 export const ONCE = ["install", "guide"];
 

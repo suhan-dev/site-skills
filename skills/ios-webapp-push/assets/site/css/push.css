@@ -49,6 +49,14 @@
 .push-who{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--ink3)}
 .push-me :is(a,button){flex:none;display:inline-flex;align-items:center;min-height:44px;font-weight:500;white-space:nowrap;color:var(--ink2);text-decoration:none}
 @media (hover:hover){.push-me :is(a,button):hover{color:var(--ink);text-decoration:none}}
+#push-help{display:none}
+/* phones: the two ways into the guide on a line of their own, over the name and Sign out */
+@media (max-width:760px){
+  .push-me:has(#push-help:not([hidden])){display:grid;grid-template-columns:1fr auto;gap:0 20px}
+  #push-help:not([hidden]){display:inline-flex;justify-self:start}
+  .push-me :is(#push-help,#push-guide){order:-1}
+  .push-me :is(#push-guide,#push-out){justify-self:end}
+}
 
 /* the Share glyph after the word, as Safari draws it (a box with an arrow up) */
 .g-share::after{content:"";display:inline-block;width:.86em;height:1.08em;margin-left:.3em;vertical-align:-.14em;background:currentColor;

@@ -31,25 +31,27 @@ export function serveSkills() {
 async function main() {
   const { server, base } = await serveSkills();
   const browser = await chromium.launch();
-  async function shot(name, { w, h, theme, step, as = "alex" }) {
+  async function shot(name, { w, h, theme, chapter, step, query = "", as = "alex" }) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, colorScheme: theme, isMobile: w <= 760, hasTouch: w <= 760 });
     const page = await ctx.newPage();
     page.on("pageerror", (e) => console.error("pageerror:", e.message));
     await page.addInitScript((t) => { try { localStorage.setItem("site_theme", t); } catch (e) {} }, theme);
-    await page.goto(`${base}?reset&as=${as}`);
+    await page.goto(`${base}?reset&as=${as}${query}`);
     await page.waitForSelector(".guide:not(.is-off)");
-    for (let k = 0; k < step; k++) await page.keyboard.press("ArrowRight");
+    if (chapter) await page.click(`.guide-list [data-c="${chapter}"]`);
+    if (step === undefined) { /* the first panel */ } else if (!chapter) await page.keyboard.press("Enter"); // a feature
+    for (let k = 0; k < (chapter ? step : 0); k++) await page.keyboard.press("ArrowRight");
     await page.waitForTimeout(700); // the spotlight eases for 280 ms, smooth scrolling a little longer
     await page.screenshot({ path: path.join(OUT, name) });
     await ctx.close();
     console.log("wrote", name);
   }
   try {
-    await shot("guide-calendar-1440-light.png", { w: 1440, h: 900, theme: "light", step: 1 });
-    await shot("guide-header-1440-dark.png", { w: 1440, h: 900, theme: "dark", step: 4 });
-    await shot("guide-welcome-1440-dark.png", { w: 1440, h: 900, theme: "dark", step: 0, as: "blair" });
-    await shot("guide-tabs-390-light.png", { w: 390, h: 844, theme: "light", step: 3 });
-    await shot("guide-add-390-dark.png", { w: 390, h: 844, theme: "dark", step: 2 });
+    await shot("guide-list-1440-light.png", { w: 1440, h: 900, theme: "light" });
+    await shot("guide-calendar-1440-light.png", { w: 1440, h: 900, theme: "light", chapter: "calendar", step: 0 });
+    await shot("guide-new-1440-dark.png", { w: 1440, h: 900, theme: "dark", query: "&seen=1", step: 0 });
+    await shot("guide-todo-390-light.png", { w: 390, h: 844, theme: "light", chapter: "records", step: 2 });
+    await shot("guide-list-390-dark.png", { w: 390, h: 844, theme: "dark" });
   } finally {
     await browser.close();
     server.close();
