@@ -29,11 +29,9 @@ const chat = {
 
 const cal = createCalendar({ owners, me, nameOf, chat });
 cal.load();
-// phones: the event and day sheets lock the page behind them and close on a pull down (calendar.js already closes
-// them on a tap outside, so that part is left off here)
-sheetDialogs("dialog.dlg", { tapOutside: false });
+sheetDialogs(); // the page behind the event and day windows holds still; a press outside or a pull down closes them
 window.demoCal = cal; // for screenshots: demoCal.openEditor(…), demoCal.setView("month")
 
-// header: light / dark and EN | KO from the design system (the calendar itself stays English, as on the source site)
+// header: light / dark and EN | KO from the design system; the calendar follows the language
 initTheme({ button: document.getElementById("theme-btn") });
 wireLangButton();

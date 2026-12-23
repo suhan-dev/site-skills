@@ -3,6 +3,7 @@
 // real ones, from placeholder events built around "now" (the demo week always has every case on screen).
 //   ?mode=preview  Google not connected (striped official schedule, read only)
 //   ?mode=error    connected but the service account has no access (red banner, Try again)
+//   ?slow=900      every answer takes that many ms: what the page shows before Google has answered
 import { addDays, dow, ymd, parse } from "../site/js/cal-util.js";
 import { calToday } from "../site/js/cal-layout.js";
 
@@ -46,7 +47,7 @@ for (let w = -4; w <= 5; w++) {
   if (w === 2) events.push(ev({ title: "Field trip", start: d(7 * w + 4), end: d(7 * w + 5), allDay: true, owner: "team" }));
 }
 
-// the official schedule (placeholder): what "Add official schedule" adds, and the striped preview
+// the official schedule (placeholder): it goes in by itself with the first /api/status, and it is the striped preview
 const first = ymd(parse(ws).y, parse(ws).m + 2, 1);
 const seedList = [
   { id: "seed1", title: "Kickoff", start: d(9), allDay: true },
@@ -55,6 +56,7 @@ const seedList = [
   { id: "seed4", title: "Last day", start: first, allDay: true },
 ].map((e) => ev({ ...e, owner: "official", colorId: "11", author: "" }));
 let seeded = false;
+const seed = () => { if (seeded) return false; seeded = true; events.push(...seedList); return true; }; // once, as lib/seed.js autoSeed
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -63,17 +65,20 @@ const real = window.fetch.bind(window);
 window.fetch = async (input, init = {}) => {
   const u = new URL(typeof input === "string" ? input : input.url, location.href);
   if (!u.pathname.startsWith("/api/")) return real(input, init);
-  await wait(120);
+  await wait(+(q.get("slow") || 120));
   const method = (init.method || "GET").toUpperCase();
   const body = init.body ? JSON.parse(init.body) : null;
   if (u.pathname === "/api/status") {
     if (MODE === "preview") return json({ configured: false, now: Date.now() });
     if (MODE === "error") return json({ configured: true, ok: false, code: "google-403", error: "The service account has no access to this calendar." });
-    return json({ configured: true, ok: true, calendarName: "Example Lab", calendarId: "demo-calendar", timeZone: "Asia/Seoul", seeded });
+    return json({ configured: true, ok: true, calendarName: "Example Lab", calendarId: "demo-calendar", timeZone: "Asia/Seoul", ...(seed() ? { seed: { added: seedList.length } } : {}) });
   }
   if (u.pathname === "/api/seed") {
-    if (method === "POST") { seeded = true; for (const s of seedList) if (!events.some((e) => e.id === s.id)) events.push(s); return json({ added: seedList.length, restored: 0, kept: 0, skipped: 0 }); }
     return json({ events: seedList });
+  }
+  if (u.pathname.startsWith("/api/events") && MODE !== "live") {
+    return MODE === "preview" ? json({ error: "not-configured", message: "Google Calendar is not connected yet." }, 503)
+      : json({ error: "google-403", message: "The service account has no access to this calendar." }, 502);
   }
   if (u.pathname === "/api/events" && method === "GET") {
     const from = u.searchParams.get("from"), to = u.searchParams.get("to");

@@ -201,7 +201,16 @@ g = await post({ error: "server_error", state: nonce });
 ok(g.text.includes(TRY), "another error from Google asks to try again");
 g = await call("/__auth/google");
 eq([g.status, g.res.headers.get("Location")], [303, ORIGIN + "/"], "a GET on the sign-in return address only goes back to the start");
-g = await signIn(await idToken({ nonce }));
+{
+  const real = env.DB.batch, warn = console.warn;
+  env.DB.batch = async () => { throw new Error("D1_ERROR: made up"); };
+  console.warn = () => {};
+  g = await signIn(await idToken({ nonce }));
+  console.warn = warn;
+  env.DB.batch = real;
+  ok(g.status === 503 && g.text.includes(TRY) && !g.text.includes(TEAM) && !jar.has("site_sid"), "a member whom the database can't answer for is asked to try again, not told they are not on the team");
+}
+g = await signIn(await idToken({ nonce: nonceNow() }));
 eq([g.status, g.res.headers.get("Location")], [303, "/"], "a listed account signs in and goes on");
 const sid = jar.get("site_sid");
 const sc = g.res.headers.getSetCookie().find((c) => c.startsWith("site_sid="));

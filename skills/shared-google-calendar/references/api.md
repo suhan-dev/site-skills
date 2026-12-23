@@ -14,7 +14,7 @@ Put the sign-in gate (google-signin-team-gate skill) in front of them; the calen
 | `PATCH /api/events/:id` (or `PUT`) | `EventInput` | `{ event: Event }`; on a recurring event, only that occurrence |
 | `DELETE /api/events/:id` | – | `{ deleted: id }`; deleting twice answers the same (Google's 410 is success) |
 | `GET /api/seed` | – | `{ events: [Event] }`: the official schedule, also the striped preview |
-| `POST /api/seed` | `{ who }` | `{ added, restored, kept, skipped }` |
+| `POST /api/seed` | `{}` | `{ added, restored, kept, skipped, left }`: a deliberate restore, see "The official schedule" |
 
 `from` and `to` are calendar dates in the team's zone; the range is `from 00:00` up to the end of `to`. An event is in
 the answer when any part of it overlaps the range (Google's `timeMin` / `timeMax`, `singleEvents=true`, so recurring
@@ -58,15 +58,17 @@ Calendar itself. Google's all-day end date is exclusive; the server converts it 
 
 ## Status
 
+Every answer also carries `now` (epoch ms).
+
 | Situation | Answer | Page |
 |---|---|---|
 | variables missing | `{ configured: false }` | preview mode: orange "Not connected", banner, striped seed events, read only |
-| connected | `{ configured: true, ok: true, calendarName, calendarId, timeZone, seeded, serviceAccount }` | live mode |
+| connected | `{ configured: true, ok: true, calendarName, calendarId, timeZone, serviceAccount, seed? }` | the card gets the calendar's name; the events decide that the page is live |
 | connected but failing | `{ configured: true, ok: false, code, error }` | error mode: red banner with the hint, card with Try again |
-| API unreachable (404, network) | page sets `{ configured: false, noApi: true }` | preview mode, banner "Couldn't reach the events API." |
+| API unreachable (404, network) | page sets `{ configured: false, noApi: true }` | banner "Couldn't reach the calendar."; the kept events when there are any, read only |
 
-`seeded` is true when the first official event exists by its fixed id, or when a hand-made event of the same kind is
-on that day. While it is false, the Google Calendar card shows **Add official schedule**.
+`seed` is there only when this very request put official dates into the calendar (or could not put in all of them at
+once): `{ added, restored, kept, skipped, left }`. The page then reads the events once more.
 
 ## Errors
 
@@ -88,21 +90,76 @@ Every error answer is `{ error: <code>, message: <sentence> }`. The page maps kn
 401 and 403 from Google become 502 on purpose: it is our server, not the visitor, that is not allowed. The page reloads
 only on its **own** 401 `{ error: "auth" }` (the sign-in expired).
 
-## Seed (Add official schedule)
+## The official schedule
 
 `lib/seed.js` lists the program's fixed dates as all-day events with fixed ids (`seed20270105` …; Google ids allow
-only `a–v` and `0–9`). `POST /api/seed` is safe to press any number of times:
+only `a–v` and `0–9`). It goes into the calendar by itself: `/api/status` calls `autoSeed()`, so the first visit after a
+deploy with a new list puts it in, once for everybody.
 
-1. List every event in the program's range once.
-2. For each official event: if a **hand-made event of the same kind** covers that date (`match` regex on the title,
-   e.g. "Kickoff (hand-made)" on the kickoff day) → `skipped`.
-3. Else insert it with its fixed id → `added`. Google answers 409 if the id exists:
-   the existing one is `cancelled` (someone deleted it; Google keeps deleted ids) → PATCH `status: confirmed` → `restored`;
-   otherwise → `kept`.
+1. `seedVersion()` is a short fingerprint of the list. When this isolate knows that this version is in, nothing is
+   asked. Else one row in D1 says so (`site_meta`, key `official_seed`; the table makes itself). Without the binding
+   `DB` each new isolate looks once in the calendar instead.
+2. A new version: `applySeed()` lists every event in the program's range once, and for each official event
+   - its id is there → `kept`. It stays as it is, also when the team moved or renamed it;
+   - a **hand-made event of the same kind** covers that date (`match` regex on the title, e.g. "Kickoff (hand-made)" on
+     the kickoff day) → `skipped`;
+   - else it is inserted with its fixed id → `added`. Google answers 409 when the id exists but is not in the list: the
+     team deleted it (Google keeps deleted ids) or moved it away → `kept`. **A deleted date stays deleted.**
+3. At most `MOST_AT_ONCE` (30) go in with one request, because on the free plan a Function may make 50 requests to other
+   servers. The rest are `left` and go in at the next visits; only then is the version written down.
 
-## Polling
+A failure here is a line in the log. The status answers all the same.
 
-The page reads `/api/status` on a full load, then `/api/events` twice per load: the range on screen (+1 day) and
-today → +120 days for "Upcoming". It reloads quietly every 60 s while the tab is visible and the event sheet is closed,
-and when the window regains focus after more than 15 s. One request runs at a time; a load asked for meanwhile runs
-right after (`busy` / `again`). The service account's token is cached per isolate until 2 minutes before it expires.
+A date that is taken off the list, or changed, is not removed from the calendar: the id holds the date, so a new date is
+a new event, and the old one is deleted by hand.
+
+`POST /api/seed` does the same at once and also brings deleted official events back (PATCH `status: confirmed` →
+`restored`). No page has a button for it. For a deliberate restore, in the console of a signed-in page:
+`fetch("/api/seed", { method: "POST" })`.
+
+## Loading, keeping, polling
+
+- **Side by side.** On a full load `/api/status` and `/api/events` are asked for together. The events decide what is
+  drawn; the status fills the card, and says what is wrong when the events cannot be read.
+- **One window.** `/api/events` is asked for from today − 45 days to today + 125 days. The grid and Upcoming (120 days
+  ahead) both come from that answer, so ‹ › inside it draws at once. A grid outside it is a second request beside the
+  first, for its own days + 1.
+- **Kept.** The last good answer stands in `localStorage` (`<PREF_PREFIX>kept`: `{ v, at, from, to, events, cal }`). At
+  the next opening it is drawn first, read only, when it is at most 14 days old and holds today. An answer over 400,000
+  characters is not kept. `forgetKept()` removes every key that begins with that name: call it on sign-out. The page
+  does so itself on a 401 `auth`, and it drops the copy when the calendar turns out not to be connected or not readable.
+- **A save shows at once.** The event as Google returned it goes into what is loaded, then the calendar is read again.
+  An event of a recurring series waits for that read.
+- **Polling.** The page reloads quietly every 60 s while the tab is visible and the event sheet is closed, and when the
+  window regains focus after more than 15 s. A quiet load asks for the events only. One load runs at a time; one asked
+  for meanwhile runs right after (`busy` / `again`).
+- **When a read fails**, offline or because Google has a bad minute, what is loaded stays, read only, under the red banner,
+  however often it fails, and the page is live again with the next answer. Only when Google says that the site may not
+  read the calendar any more (401, 403, 404, a wrong key) does it leave the screen, and the kept copy with it.
+- **New event before the first answer** of a visit, while the kept copy shows: the window opens as soon as the answer is there.
+
+The service account's token is cached per isolate until 2 minutes before it expires. What all this costs on the free plan:
+[cloudflare-free-plan](../../cloudflare-free-plan/references/measuring.md).
+
+## For other features of the site
+
+On the server, exported from `functions/api/events/index.js`:
+
+| Function | What it does |
+|---|---|
+| `addEvent(env, body, member, later)` | adds an `EventInput` for a member and returns the `Event`. `later(promise)` (`waitUntil`) is for work after the answer: telling the others (`lib/news.js`) |
+| `hasEvent(env, id)` | is that event still in the calendar? `false` when it was deleted |
+
+In the page, from `createCalendar()`:
+
+| Name | What it does |
+|---|---|
+| option `polls: () => polls` | group-poll's `createPolls()` result, or null. Its open polls (`polls().lines()`) stand first in Upcoming, three at most |
+| option `onEvents(state)` | called after every render, for a status line elsewhere on the page |
+| `load({ quiet })`, `render()`, `renderSide()` | read again; draw again; draw the right column again |
+| `focus(date, id)` | shows that day's week with the event open (a tapped notification); without the event, the day's list |
+| `openEditor(event, defaults)`, `setView("week" \| "month", day)` | open the sheet; change the view |
+| `eventsOn(day)` | the timed events that touch a day, midnight to midnight: `[{ t0, t1, title, color }]`, in minutes |
+| `onCalendar(day, id)` | is that event on the calendar? Also `true` for a day that is not loaded |
+| `added(event)` | shows an event that another feature has just made, then reads the calendar again |
+| `state` | what is loaded; read it, do not write to it |

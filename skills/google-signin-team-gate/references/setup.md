@@ -95,7 +95,17 @@ The code makes its three tables on first use (`auth_accounts`, `auth_sessions`, 
 Then **Deployments** → the latest production deployment → **⋯** → **Retry deployment**. Variables and bindings apply
 only from the next deployment.
 
-## 6. Check it
+## 6. Fail closed
+
+**Workers & Pages** → your Pages project → **Settings** → **Runtime** → **Fail open / closed** → **Fail closed**.
+
+The sign-in gate is a Function (`functions/_middleware.js`). Cloudflare's free plan runs Functions 100,000 times a day, for
+all sites of the account together. When they are used up, a project on "Fail open" serves its static files without running
+Functions: the site's private files would be open to everybody. On "Fail closed" everybody gets an error page until
+00:00 UTC. Cloudflare's page: [Functions routing](https://developers.cloudflare.com/pages/functions/routing/) (read
+2026-12-24). All limits: [cloudflare-free-plan](../../cloudflare-free-plan/references/limits.md).
+
+## 7. Check it
 
 1. Open the site in a private window: the poster with one "Sign in with Google" pill. Nothing else of the site.
 2. `curl -s -o /dev/null -w "%{http_code}\n" https://{{PAGES_PROJECT}}.pages.dev/api/me` → `401`.
@@ -103,11 +113,12 @@ only from the next deployment.
 4. Each member signs in once. They land where they started, and `/api/me` in the address bar shows
    `{"auth":"google","member":"alex",…}`, never an address.
 5. Sign in with an account that is not on the list: one red line, "This site is for the {{SITE_NAME}} team only."
-6. Sign out (the header's sign-out link goes to `/__logout`): back on the sign-in page.
+6. Sign out (at the foot of the bell's sheet; the link goes to `/__logout`): back on the sign-in page.
 7. Send the site link to yourself in KakaoTalk and open it there: "Open in Safari" (or "Open in browser" on Android).
 8. Optional, in the D1 console (**D1** → `{{D1_NAME}}` → **Console**):
    `SELECT email, datetime(expires_at/1000,'unixepoch') FROM auth_sessions;` shows one row per signed-in browser and no
    token, only its hash (the primary key).
+9. Settings → **Runtime** says **Fail closed**.
 
 ## Adding or removing a person
 
@@ -146,6 +157,8 @@ only from the next deployment.
 | Site: "Sign-in isn't set up yet: GOOGLE_CLIENT_ID and the D1 binding DB." (503) | One of them is missing in this environment (Production vs Preview), or no redeploy since. | Step 4 and 5, then Retry deployment. |
 | Site: "This site is for the {{SITE_NAME}} team only." | The address is not on `ALLOWED_EMAILS` (typo, wrong member id format), the account is outside `GOOGLE_HD`, Google says the address is not verified, or the address is pinned to another Google account. | Check the list; check `GOOGLE_HD`; see "A member changes Google account". |
 | Site: "Couldn't sign in. Try again." | The token did not check out: `GOOGLE_CLIENT_ID` is not this client's id, more than 10 minutes passed on Google's page, or the sign-in started in another browser or tab whose nonce has gone. | Check the id (Text, no spaces). Try again from the sign-in page. Real-time logs (Pages project → **Functions**) show `auth …` lines. |
+| Every member is on the sign-in page again, and signing in says "Couldn't sign in. Try again." | The account's D1 rows of the day are used up: sessions cannot be read or made. | It works again after 00:00 UTC. Find what used them up: [measuring.md](../../cloudflare-free-plan/references/measuring.md). |
+| Cloudflare's error page instead of the site | The account's requests of the day are used up, and the project is on Fail closed. | The same. Do not switch to Fail open. |
 | Back on the sign-in page after choosing the account, no message | You pressed Cancel at Google. | Nothing to fix. |
 | Signed out after a while on one device only | That browser cleared its cookies, or 180 days passed. | Sign in again. |
 

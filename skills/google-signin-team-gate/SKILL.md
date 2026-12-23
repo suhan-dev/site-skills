@@ -43,7 +43,7 @@ Do not use it when:
 | `assets/functions/api/me.js` | `GET /api/me` → `{ auth, member, seen }` (no address); `POST /api/me { seen }`. |
 | `assets/site/assets/poster.svg`, `poster-tall.svg` | Placeholder sign-in backgrounds (landscape, portrait). Replace them. |
 | `assets/.dev.vars.example` | The local variables, all empty. |
-| `assets/tools/test-auth.mjs` | 111 offline checks: allow-list, every token check, the gate, cookies, sessions over time, `/api/me`, local preview. Fake Google key, D1 on `node:sqlite`. |
+| `assets/tools/test-auth.mjs` | 112 offline checks: allow-list, every token check, the gate, cookies, sessions over time, `/api/me`, local preview. Fake Google key, D1 on `node:sqlite`. |
 | `assets/demo/serve.mjs` | The real gate in Node with a mock Google and D1 in memory: try the whole flow at `http://localhost:8124`. |
 | `assets/demo/test-flow.mjs` | 32 browser checks of the flow against the demo (sign in, refusal, cancel, sign out, deep link, KakaoTalk, not set up). |
 | `assets/demo/shoot.mjs`, `shrink_png.py` | The screenshots (with a KakaoTalk user agent), kept under 1 MB. |
@@ -67,15 +67,21 @@ Do not use it when:
      `/icons/*.png` are already public);
    - kakao-link-preview: `import { ogTags } from "../lib/og-tags.js"` and set `HEAD_EXTRA` as the comment shows.
    The team chat, the shared calendar and `/api/me` need nothing: they read `context.data.user`.
-5. **Run the tests:** `node tools/test-auth.mjs` (Node 22.13+) → `111 checks passed`. With team-chat installed,
+5. **Run the tests:** `node tools/test-auth.mjs` (Node 22.13+) → `112 checks passed`. With team-chat installed,
    `node tools/test-chat.mjs` also runs its section 10 through this gate.
 6. **Set up Google and Cloudflare** by hand, from [references/setup.md](references/setup.md): Cloud project, Google Auth
    Platform (Internal or External), a Web client with the redirect URI `https://<site>/__auth/google`,
    `GOOGLE_CLIENT_ID` (Text), `ALLOWED_EMAILS` (Secret), `GOOGLE_HD` (Text, optional), the D1 binding `DB`, then
    Retry deployment. The user types the addresses into Cloudflare themselves; never ask for them in chat.
+   In the same visit the user sets the project to **Fail closed**: Settings → Runtime → Fail open / closed. The gate is a
+   Function, and on "Fail open" the site's files are served without it once the free requests of the day are used up.
+   Ask again until it is done.
 7. **Check the live site** (setup.md, "Check it"): signed-out 200 with one pill, `/api/me` 401, each member signs in,
    a stranger gets one line, Sign out works, KakaoTalk shows "Open in Safari".
-8. **Wire the header's sign-out** to `/__logout`, and read who is here from `GET /api/me`.
+8. **Wire sign-out** to `/__logout`, and read who is here from `GET /api/me`. With ios-webapp-push, Sign out is at the
+   foot of the bell's sheet and has that address already; pass `onSignOut` to `createPush()`, so that the browser forgets
+   what it keeps for the member (the calendar's `forgetKept`) before the page leaves. A site without the bell keeps the
+   name pill of `team-site-design-system` with a small menu; give its Sign out the same two things.
 
 ## Rules
 
@@ -84,6 +90,8 @@ Do not use it when:
 - **No client secret.** The flow does not use it; do not download or store it.
 - **Never weaken a check to make a demo work.** Use `DEV_MEMBER` (localhost only) or the demo's mock Google.
 - **Never set `DEV_MEMBER` in Cloudflare.**
+- **Pages stands on "Fail closed".** The gate protects nothing when it does not run
+  ([references/security.md](references/security.md), section 8).
 - **Every path is closed unless listed.** Add to `PUBLIC` only files a crawler or a cookie-less browser fetch must reach
   and that hold nothing private. Machine paths go in `MACHINE` with their own constant-time secret check.
 - **Pages never see an address.** Use `data.user.member` in functions and `/api/me` in pages.
@@ -99,6 +107,7 @@ Do not use it when:
 | `ALLOWED_EMAILS` | Cloudflare, **Secret** | `address=member` per person, commas or new lines | `alex@example.edu=alex, blair@example.edu=blair, casey@example.edu=casey` |
 | `GOOGLE_HD` | Cloudflare, Text (optional) | the one Workspace domain allowed; empty = any Google account on the list | `example.edu` (`{{GOOGLE_HD}}`) |
 | `DB` | Cloudflare, D1 binding | sessions, pinned accounts, "seen" | in-memory SQLite |
+| Fail open / closed | Cloudflare, Settings → Runtime | **Fail closed**: no file without the gate, also when the requests of the day are used up | not needed |
 | `DEV_MEMBER` | `.dev.vars` only | sign in as this member on localhost, no Google | `alex` |
 | `{{SITE_NAME}}`, `{{SITE_SHORT_NAME}}` | `_middleware.js` | refusal line, title; Home Screen name | `Example Lab`, `Lab` |
 | `GATE_BG`, `GATE_BG_TALL` | `_middleware.js` | sign-in background, landscape and portrait | `/assets/poster.svg`, `/assets/poster-tall.svg` |
@@ -108,12 +117,13 @@ Do not use it when:
 ## Self-check before shipping
 
 ```bash
-node assets/tools/test-auth.mjs          # 111 checks passed (offline, Node 22.13+)
+node assets/tools/test-auth.mjs          # 112 checks passed (offline, Node 22.13+)
 node assets/demo/test-flow.mjs           # 32 checks passed (Playwright, the real gate + mock Google)
 node assets/demo/serve.mjs 8124          # try it: sign in as alex, blair or casey; dana is refused
 node assets/demo/shoot.mjs               # the five screenshots, each under 1 MB
 ```
 
+- Pages is set to **Fail closed** (Settings → Runtime; the user has looked).
 - Signed out: `/` is 200 with the pill; `/api/me` is 401 JSON; `/js/app.js` is 401; `/assets/og.jpg` and the posters are 200.
 - The sign-in page has no `<input type=password>` and no `accounts.google.com/gsi/client` script.
 - The `site_sid` cookie is HttpOnly, SameSite=Lax, Secure on https, 180 days; D1 holds only its hash.
@@ -122,13 +132,13 @@ node assets/demo/shoot.mjs               # the five screenshots, each under 1 MB
 - 320, 375, 390, 1024 and 1440 px: the pill is centred, nothing scrolls.
 - `bash tools/privacy-scan.sh` and `node tools/check-skills.mjs` print only ✓ for this folder.
 
-All of the above were run on this skill as shipped: 111 + 32 checks pass, and team-chat's `test-chat.mjs` (97 checks)
-passes through this gate.
+All of the above were run on this skill as shipped: 112 + 32 checks pass, and team-chat's `test-chat.mjs` passes through
+this gate (100 checks, 5 of them through it).
 
 ## References
 
-- [references/setup.md](references/setup.md): Google Cloud and Cloudflare click by click, D1, adding and removing people, local runs, common errors.
+- [references/setup.md](references/setup.md): Google Cloud and Cloudflare click by click, D1, Fail closed, adding and removing people, local runs, common errors.
 - [references/design.md](references/design.md): the sign-in screen: layout per width, background layers, the pill and its states, messages, KakaoTalk, the hand-off to the intro.
-- [references/security.md](references/security.md): the flow, every check and what it stops, cookies, the gate order, D1 tables, what it does not do.
+- [references/security.md](references/security.md): the flow, every check and what it stops, cookies, the gate order, D1 tables, when the gate does not run, what it does not do.
 - [references/decisions.md](references/decisions.md): password → Google, GIS button → own pill, and the rules that came from use.
 - [team-site-design-system/references/mobile.md](../team-site-design-system/references/mobile.md): the phone rules this skill follows (zoom, where scrolling is locked, sheets, keyboard, safe areas), with the code and the reason for each.

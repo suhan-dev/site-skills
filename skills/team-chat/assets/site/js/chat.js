@@ -18,6 +18,7 @@ import { $, $$, api, GCOLORS, getPref, setPref, dLong, TIMEZONE } from "./chat-u
 import { lockPage, unlockPage, pullToClose } from "./sheet.js"; // the design system's phone sheets
 import { t, LANG } from "./i18n.js";
 import "./chat-strings.js"; // adds the chat.* strings to both tables
+import { createLine } from "./chat-live.js"; // the optional live line; without one on the server it does nothing
 
 const API = "/api/messages";
 const SEEN = "site_chat_seen"; // the newest message id this browser has seen in the open chat
@@ -26,7 +27,8 @@ const PHONE = "(max-width: 760px)"; // a sheet from the bottom
 const TOUCH = "(hover: none) and (pointer: coarse)";
 const SKIP = "script,style,svg,textarea,input,select,button,.katex-mathml,.selpop,.th-pn,.th-mtoc,.refs-jump,[data-chat-skip]";
 const BLOCK = "p,li,h1,h2,h3,h4,h5,h6,td,th,dd,dt,figcaption,blockquote,pre,summary,div,section,article,header";
-const POLL_OPEN = 4000, POLL_SHUT = 45000, POLL_OFF = 300000;
+const POLL_OPEN = 4000, POLL_SHUT = 45000, POLL_OFF = 300000; // how often to ask for news: chat open, closed, no server
+const LINE_OPEN = 60000, LINE_SHUT = 300000; // while the live line is up what is new comes by itself; asking is only a safety net
 
 const norm = (s) => String(s || "").replace(/\s+/g, " ");
 const mm = (q) => matchMedia(q).matches;
@@ -154,6 +156,7 @@ export function createChat({ team, openEvent } = {}) {
   document.body.appendChild(pop);
 
   /* ---------- state ---------- */
+  const gone = new Set(); // ids of deleted messages
   let msgs = [], byId = new Map(), rev = 0, me = "", filter = "all", isOpen = false, off = false, timer = 0;
   let pending = null; // the quoted passage for the next message
   let eventCtx = null; // an event the chat was opened from: { page, title }
@@ -169,7 +172,7 @@ export function createChat({ team, openEvent } = {}) {
     return set;
   };
 
-  /* ---------- words (EN / KO; the header button stays English) ---------- */
+  /* ---------- words (EN / KO) ---------- */
   function paintWords() {
     box.setAttribute("aria-label", t("chat.title"));
     $(".chat-ttl", box).textContent = t("chat.title");
@@ -189,22 +192,23 @@ export function createChat({ team, openEvent } = {}) {
     $$("mark.cm-mark").forEach((m) => (m.title = t("chat.markTitle")));
   }
   paintWords();
-  window.addEventListener("site:lang", () => { paintWords(); if (isOpen) render(); });
+  window.addEventListener("site:lang", () => { paintWords(); unread(); if (isOpen) render(); });
 
   /* ---------- talking to the server ---------- */
   function merge(arr) {
     let fresh = 0;
     for (const m of arr || []) {
-      if (m.deleted) { if (byId.has(m.id)) { byId.delete(m.id); fresh++; } continue; }
+      if (m.deleted) { gone.add(m.id); if (byId.has(m.id)) { byId.delete(m.id); fresh++; } continue; }
+      if (gone.has(m.id)) continue; // an answer from before it was deleted
       if (!byId.has(m.id)) fresh++;
       byId.set(m.id, m);
     }
     msgs = [...byId.values()].sort((a, b) => a.id - b.id);
     return fresh;
   }
-  let busy = false;
+  let busy = false, once = false; // once: ask once more when the answer is here
   async function load() {
-    if (busy) return;
+    if (busy) { once = true; return; }
     busy = true;
     try {
       const d = await api(API + (rev ? "?since=" + rev : ""), { cache: "no-store" });
@@ -215,18 +219,33 @@ export function createChat({ team, openEvent } = {}) {
       if (off) { off = false; st.hidden = true; }
       if (first && getPref(SEEN) == null) setPref(SEEN, String(maxId())); // a first visit starts with nothing unread
       if (fresh || first) { if (isOpen) render(); marks(); }
+      line.want(!!d.live);
     } catch (e) {
       if (e.status === 503 || e.status === 404 || !e.status) { off = true; st.textContent = t("chat.off"); st.hidden = false; }
     } finally {
       busy = false;
       unread();
       schedule();
+      if (once) { once = false; load(); }
     }
   }
+  // The live line: what changed, the moment it did. Changes are numbered without gaps, so a missing number means that something
+  // was missed: then ask. Also each time the line comes up, for what happened while it was not.
+  const line = createLine({
+    onChat(d) {
+      const next = d.rev === rev + 1;
+      const fresh = merge(d.messages);
+      if (next) rev = d.rev;
+      if (fresh) { if (isOpen) render(); marks(); }
+      unread();
+      if (d.rev > rev) load(); else schedule();
+    },
+    onUp: (up) => (up ? load() : schedule()),
+  });
   const maxId = () => msgs.reduce((a, m) => Math.max(a, m.id), 0);
   function schedule() {
     clearTimeout(timer);
-    timer = setTimeout(() => { if (document.visibilityState === "visible") load(); else schedule(); }, off ? POLL_OFF : isOpen ? POLL_OPEN : POLL_SHUT);
+    timer = setTimeout(() => { if (document.visibilityState === "visible") load(); else schedule(); }, off ? POLL_OFF : line.up() ? (isOpen ? LINE_OPEN : LINE_SHUT) : isOpen ? POLL_OPEN : POLL_SHUT);
   }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") load(); });
 
@@ -235,7 +254,7 @@ export function createChat({ team, openEvent } = {}) {
     const seen = +(getPref(SEEN) || 0);
     const n = msgs.filter((m) => m.id > seen && m.member !== me).length;
     if (dot) dot.hidden = !n;
-    btn.setAttribute("aria-label", n ? `Team chat, ${n} new` : "Team chat");
+    btn.setAttribute("aria-label", n ? t("chat.unread", { n }) : t("chat"));
   }
 
   /* ---------- drawing the list ---------- */

@@ -53,7 +53,7 @@ Why this flow (OpenID Connect implicit, `id_token` posted back):
 | 11 | The address's first `sub` is pinned in D1; a different `sub` later is refused | `startSession` | a new Google account that reuses a member's address |
 | 12 | On every later request: the session hash exists, is not expired, and its address is **still** on the list | `currentUser` | removed members (signed out on their next request) |
 
-Failures 8–11 show "This site is for the {{SITE_NAME}} team only."; failures 1–7 show "Couldn't sign in. Try again.";
+Failures 8–11 show "This site is for the {{SITE_NAME}} team only."; failures 1–7, and a database that does not answer (503), show "Couldn't sign in. Try again.";
 Cancel at Google (`error=access_denied`) shows nothing. All three answer with the sign-in page (403 for the first two).
 
 ## 3. Google's keys
@@ -122,7 +122,22 @@ Times are milliseconds. Expired sessions are deleted whenever someone signs in. 
 addresses. A per-isolate cache remembers a token's address for at most 60 s (500 entries), so a page and its files do
 not each ask D1; the allow-list is still read on every request, and Sign out clears the entry.
 
-## 8. What it does not do
+## 8. When the gate does not run
+
+The gate is a Function, `functions/_middleware.js`. All of the above holds only while Cloudflare runs it.
+
+- **The requests of the day are used up** (100,000 on the free plan, all sites of the account together). The Pages
+  setting "Fail open / closed" decides what comes next. **Fail open**: the static files are served without Functions, so
+  every page, script, `data/*.json` and picture of the site is open to everybody who has the address. **Fail closed**: an
+  error page for everybody until 00:00 UTC. The site must stand on Fail closed: Settings → Runtime
+  ([setup.md](setup.md), step 6). Cloudflare's page:
+  [Functions routing](https://developers.cloudflare.com/pages/functions/routing/) (read 2026-12-24). The API and D1 are
+  not open in either case, since they are reached only through Functions.
+- **Paths left out in a `_routes.json`.** A path under `exclude` runs no Function, so it has no gate. Only files that may
+  be public belong there, such as vendored libraries.
+- **The database does not answer.** The gate runs, finds no session and shows the sign-in page. Nothing opens.
+
+## 9. What it does not do
 
 - No roles. Everyone on the list sees and does the same. Add a check on `data.user.member` in a function if one page
   needs an owner only.

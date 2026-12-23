@@ -33,6 +33,7 @@ const zoned = (dt) => {
     .formatToParts(t).map((x) => [x.type, x.value]));
   return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
 };
+export const zonedISO = (ymd, hm = "00:00") => `${ymd}T${hm}:00+09:00`; // TZ has no summer time
 export function fromGoogle(e) {
   const allDay = !!(e.start && e.start.date);
   let start, end, startTime = "", endTime = "";

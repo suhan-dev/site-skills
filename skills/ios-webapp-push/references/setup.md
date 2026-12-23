@@ -7,6 +7,7 @@ What you need first:
   tab shows events.
 - The sign-in gate (`google-signin-team-gate`), so a device belongs to a member. Without it, see "Without the sign-in
   gate" at the end.
+- `store.js` from the skill `cloudflare-free-plan`, which makes the tables.
 - An iPhone with iOS 16.4 or later for the real test.
 
 There is **no secret to create or paste** for this skill. The VAPID key pair and the tick secret are made inside D1 the
@@ -19,34 +20,54 @@ left-hand menu; the order of the steps does not change.
 ## A. Put the code in the site
 
 1. Copy from `assets/`:
-   - `lib/push.js`, `lib/webpush.js` → `lib/`
+   - `lib/push.js`, `lib/webpush.js`, `lib/due.js`, `lib/news.js` → `lib/`, and beside them `store.js` from
+     `cloudflare-free-plan/assets/lib/` (unless it is there already)
    - `functions/api/push/index.js`, `tick.js` → `functions/api/push/`
    - `site/sw.js`, `site/manifest.webmanifest` → the site root (served at `/sw.js` and `/manifest.webmanifest`)
-   - `site/js/push.js`, `site/js/push-strings.js` → `site/js/` (next to the design system's `i18n.js`)
+   - `site/js/push.js`, `site/js/push-strings.js` → `site/js/` (next to the design system's `i18n.js`, `theme.js` and
+     `sheet.js`)
    - `site/css/push.css` → `site/css/`
 2. Fill `{{SITE_ORIGIN}}` (`lib/push.js`, `push-cron/worker.js`), `{{SITE_NAME}}` (manifest, `sw.js`) and
    `{{SITE_SHORT_NAME}}` (manifest, `head.html`, the `appName` you pass to `createPush`).
 3. Paste `site/head.html` into the `<head>` of `index.html` **and** of the sign-in page.
 4. Paste `site/push-dialogs.html`: the bell first in the header's `.bar-right`, the two dialogs at the end of `<body>`.
+   The third switch, "Polls and team news" (`data-pref="notifyTeam"`), is for a site with a tool that has news, such as
+   group-poll, and the fourth, "Chat messages" (`data-pref="notifyChat"`), for one with team-chat: otherwise leave the
+   row out. The foot of the sheet (`#push-me`) holds the member's name, **Site guide**
+   and **Sign out**: leave out of it what the site has not got (without the sign-in gate the name and the link). Site
+   guide stays hidden until the guide shows it.
 5. Make the icons (`app-icon.md`) and put them in `site/icons/`.
 6. Wire the other skills:
    - **Sign-in gate** (`functions/_middleware.js`): uncomment `import { tickAllowed } from "../lib/push.js";` and add
      `"/api/push/tick": { header: "X-Push-Tick", allowed: tickAllowed }` to `MACHINE`. Its `PUBLIC` list already opens
      `/manifest.webmanifest`, `/sw.js` and `/icons/*.png`; keep them there.
-   - **Calendar** (`functions/api/events/index.js` of `shared-google-calendar`): in `onRequestPost`, uncomment the
-     `notifyCreated` import and call, and `waitUntil` in the parameters. The calendar already stores the author's
-     member id in `extendedProperties.shared.author`, which is how the author is skipped.
+   - **Calendar, polls and chat** (`shared-google-calendar`, `group-poll`, `team-chat`): copy this skill's `lib/news.js`
+     over the one they brought, which sends nothing. That is all: new, changed and deleted events, new polls and chat
+     messages now reach the others. The calendar stores the author's member id in `extendedProperties.shared.author`,
+     which is how the author is skipped.
+   - **Reminders of a poll** (`group-poll`), and whatever else comes due by itself: a line in `lib/due.js`, as its header
+     shows ([server.md](server.md#team-news)). That line needs `lib/site.js` from `cloudflare-free-plan`.
+   - **A tapped notification** leads to an address of the site: `/?event=…&date=…#calendar`, `/?poll=…#calendar` or
+     `/?chat=…`. `openFromAddress()` in step 7 and the start of the page both have to open it: `cal.focus(date, id)`,
+     `polls.show(id)`, `chat.open()`.
    - **`/api/me`** (sign-in gate): `ONCE` must contain `"install"`. The page passes `seen` from `GET /api/me` to
      `createPush()`.
+   - **Site guide** (`first-visit-spotlight-guide`): `createGuide({ …, menuItem: "#push-guide" })` shows the button at the
+     foot of the sheet and opens the tour from it.
 7. Start it in the page's script, after the member is known:
    ```js
    import { createPush } from "./push.js";
-   const push = createPush({ appName: "{{SITE_SHORT_NAME}}", member: me.member, seen: me.seen,
-     onOpen: (url) => openFromAddress(url) });             // a tapped notification while the site is open
+   import { forgetKept } from "./cal-util.js";              // the calendar's kept answer
+   const push = createPush({ appName: "{{SITE_SHORT_NAME}}", member: me.member, name: nameOf(me.member), seen: me.seen,
+     onOpen: (url) => openFromAddress(url),                // a tapped notification while the site is open
+     onSignOut: forgetKept });                             // and whatever else the site keeps for a member
    const after = () => { if (!push.welcome()) setTimeout(() => push.offerInstall(showGuide), 500); };
    document.documentElement.classList.contains("intro-off") ? after() : addEventListener("intro:done", after, { once: true });
+   sheetDialogs();                                         // sheet.js, once the dialogs are in the page
+   wireLangButton();                                       // i18n.js, after every feature has added its words
    ```
-8. Run `node assets/tests/test-push.mjs` (Node 22.13 or later). It must end with `checks passed`.
+   `nameOf()` is your own look-up of the shown name in `team.json`.
+8. Run `node assets/tests/test-push.mjs` (Node 22.13 or later) in the skill's folder. It must end with `70 checks passed`.
 9. Deploy (push the branch, merge, let Pages build).
 
 ## B. D1: the database the notifications live in
@@ -62,7 +83,8 @@ Skip step 1 if the site already has a D1 database bound as `DB` (the sign-in gat
 4. Check: open the site → the bell → the status line must **not** say "Notifications aren't set up on the server
    yet." (On a computer it says "Notifications are off on this device.")
 
-The tables (`push_meta`, `push_subs`, `push_seen`, `push_jobs`) are created on first use.
+The tables (`push_meta`, `push_subs`, `push_seen`, `push_jobs`) are created on first use. A site that had an earlier
+version of this skill keeps its devices: the new columns are added by themselves, and the switches that it did not have start as on.
 
 ## C. The cron Worker: the minute clock
 
@@ -99,6 +121,8 @@ with wrangler.
 4. Test: add an event in Google Calendar starting in about 35 minutes. Within a minute: **New event**. About 30
    minutes before it starts: **In 30 minutes**. Tap one: the app opens on that day with the event open.
 5. Add an event on the site yourself: you get nothing (the author is skipped); a teammate gets "New event".
+6. With group-poll: ask for a time. The others get "Find a time" at once, you get nothing.
+7. Switch the page to KO on one device: the next notification there is Korean, on the others it stays as it was.
 
 ## E. Common failures
 
@@ -112,12 +136,16 @@ with wrangler.
 | New events arrive, reminders do not | The event is all-day (no reminder by design), or starts in less than 24 minutes. | Use a timed event at least 31 minutes ahead. |
 | Nothing for events that were already there | By design: the first tick only records what exists, so a deploy never floods anyone. | Add a new event. |
 | The Home Screen icon is a grey letter, or the app opens in Safari's frame | `/manifest.webmanifest` or `/icons/…` needs a sign-in. | Keep them in the gate's `PUBLIC` list (A.6). Remove the app and add it again. |
+| `lib/store.js` cannot be resolved when the site is built | It belongs to the skill `cloudflare-free-plan` and was not copied. | A.1. |
+| Notifications come in English though the page is in Korean | The device was saved by an earlier version of this skill, which kept no language; such a device counts as English until its language changes. | Press EN \| KO twice on that device. |
+| Google Calendar's own additions arrive, but nothing at once: no polls, no chat, no changes | `lib/news.js` is still the empty one of the calendar, group-poll or team-chat. | A.6. |
+| No news of polls (or of the chat), but events arrive | The switch is off on this device. | Turn it on. |
 | A member who left the team still gets notifications | — | Remove them from `ALLOWED_EMAILS` and redeploy; the next tick forgets their devices. |
 
 ## F. Turning it off, and keys
 
 - **Off for everyone:** remove the Worker's cron trigger. Devices stay registered; nothing is sent.
-- **One device:** the member turns both switches off, or removes the app from the Home Screen (the push service then
+- **One device:** the member turns every switch off, or removes the app from the Home Screen (the push service then
   answers 410 and the device is forgotten).
 - **Rotating keys:** the tick secret can be rotated any time: `DELETE FROM push_meta WHERE k = 'tick_secret';` in the
   D1 console (both sides make and read a new one). Rotate the VAPID keys only if they leaked: delete the `vapid` row
@@ -129,10 +157,12 @@ with wrangler.
 |---|---|
 | The server logic, offline | `node assets/tests/test-push.mjs` (fake clock, fake Google, fake Apple push service, D1 on `node:sqlite`) |
 | The screens, no server | serve the repository root, open `/skills/ios-webapp-push/assets/demo/?ua=ios` (see the demo's header for all switches) |
+| The words of both languages | `node assets/demo/test-words.mjs` |
 | Your site with a local D1 | `npx wrangler pages dev dist --d1 DB={{D1_NAME}}`, then `curl -X POST -H "X-Push-Tick: <the value from the local D1>" http://localhost:8788/api/push/tick` to run one tick by hand |
 
 ## Without the sign-in gate
 
 In `lib/push.js` replace `import { allowedMembers } from "./auth.js";` with `const allowedMembers = () => null;`.
-Devices then belong to no member (`who` is whatever the page sends), nobody is pruned, and the tick needs your own gate
+Devices then belong to no member (`who` is whatever the page sends), nobody is pruned, news for named members reaches only
+devices whose page sent that name, and the tick needs your own gate
 to let `POST /api/push/tick` through with the `X-Push-Tick` header checked by `tickAllowed`.

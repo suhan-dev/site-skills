@@ -1,14 +1,16 @@
 // The words of the bell sheet and the "Add to Home Screen" pop-up, in English and Korean. push.js merges them into the
-// design system's tables (i18n.js D.en / D.ko) with the app's Home Screen name filled in.
+// design system's tables (i18n.js D.en / D.ko) with the app's Home Screen name filled in; "bell", "close" and "logout" are
+// there already. A function, unlike the other features' tables, because the name comes from the site.
 // Keep the button and menu names exactly as iOS shows them ("Share", "Add to Home Screen", "Open as Web App", "Add");
 // in Korean use the Korean iOS labels (공유, 홈 화면에 추가, 웹 앱으로 열기, 추가).
 
 export function pushStrings(app) {
   const en = {
-    "push.title": "App & notifications", "push.h": "App & notifications", "push.menu": "App & notifications",
-    "push.new": "New events", "push.newSub": "When someone adds an event",
+    "push.new": "New events", "push.newSub": "When someone adds, moves or deletes an event",
     "push.before": "30 minutes before", "push.beforeSub": "Before each timed event",
-    "push.on": "Turn on notifications", "push.safari": "Open in Safari", "close": "Close",
+    "push.team": "Polls and team news", "push.teamSub": "When somebody looks for a time",
+    "push.chat": "Chat messages", "push.chatSub": "When someone writes in the team chat",
+    "push.on": "Turn on notifications", "push.safari": "Open in Safari", "guide.open": "Site guide",
     "push.iosH": "On iPhone", "push.iosReq": "iOS 16.4 or later",
     "push.s1": "Open this site in <b>Safari</b>.",
     "push.s1k": "KakaoTalk can't add apps to the Home Screen. Open this page in Safari first.",
@@ -37,10 +39,11 @@ export function pushStrings(app) {
     "install.later": "Not now", "install.ok": "Got it",
   };
   const ko = {
-    "push.title": "App & notifications", "push.h": "앱 · 알림", "push.menu": "앱 · 알림",
-    "push.new": "새 일정", "push.newSub": "누군가 일정을 추가하면",
+    "push.new": "새 일정", "push.newSub": "누군가 일정을 추가하거나 바꾸거나 지우면",
     "push.before": "30분 전", "push.beforeSub": "시각이 정해진 일정마다",
-    "push.on": "알림 켜기", "push.safari": "Safari로 열기", "close": "닫기",
+    "push.team": "투표와 팀 소식", "push.teamSub": "누군가 일정 투표를 올리면",
+    "push.chat": "채팅 메시지", "push.chatSub": "누군가 팀 채팅에 글을 쓰면",
+    "push.on": "알림 켜기", "push.safari": "Safari로 열기", "guide.open": "사이트 안내",
     "push.iosH": "iPhone에서", "push.iosReq": "iOS 16.4 이상",
     "push.s1": "<b>Safari</b>에서 이 사이트를 엽니다.",
     "push.s1k": "카카오톡 안에서는 홈 화면에 추가할 수 없습니다. 먼저 Safari로 엽니다.",
@@ -49,15 +52,15 @@ export function pushStrings(app) {
     "push.s3": `홈 화면에서 <b>${app}</b> 앱을 엽니다.`,
     "push.s4": "종 모양 → <b>알림 켜기</b> → <b>허용</b>을 누릅니다.",
     "push.stInstall": "홈 화면에 앱을 추가하면 알림을 받을 수 있습니다.",
-    "push.stKakao": "앱을 설치하려면 이 페이지를 Safari로 여세요.",
+    "push.stKakao": "앱을 설치하려면 이 페이지를 Safari로 열어야 합니다.",
     "push.stOldIos": "알림은 iOS 16.4 이상에서 받을 수 있습니다.",
     "push.stNoSupport": "이 브라우저는 알림을 보여 주지 못합니다.",
     "push.stServer": "서버에 알림이 아직 설정되지 않았습니다.",
-    "push.stDeniedIos": `이 앱의 알림이 꺼져 있습니다. 설정 → 알림 → ${app}에서 켜세요.`,
+    "push.stDeniedIos": `이 앱의 알림이 꺼져 있습니다. 설정 → 알림 → ${app}에서 켤 수 있습니다.`,
     "push.stDenied": "브라우저 설정에서 이 사이트의 알림이 막혀 있습니다.",
     "push.stOff": "이 기기에서는 알림이 꺼져 있습니다.",
     "push.stOn": "이 기기에서 알림을 받습니다.",
-    "push.stChecking": "확인하는 중…", "push.stSaving": "저장하는 중…", "push.stErr": "저장하지 못했습니다. 다시 시도하세요.",
+    "push.stChecking": "확인하는 중…", "push.stSaving": "저장하는 중…", "push.stErr": "저장하지 못했습니다. 다시 시도하시기 바랍니다.",
     "install.h": `홈 화면에 ${app} 추가`,
     "install.sub": "앱으로 추가하면 알림을 받을 수 있습니다.",
     "install.s1": "<b class=\"g-share\">공유</b>를 누릅니다. 보이지 않으면 먼저 <b>⋯</b>를 누릅니다.",

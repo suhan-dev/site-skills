@@ -13,21 +13,22 @@ its own rules on top.
 
 The calendar looks like Apple Calendar on a white (or `#1c1c1e`) page. It uses hairlines, not boxes. Week view is the
 default. Every event takes its owner's colour: a light tint of that colour as the fill, darker text in the same hue,
-and a 3 px solid edge on the left. Today is a filled accent circle around the date. There is no weekend shading. On a
-phone the whole calendar is one screen: the header, one head row, and the grid down to the bottom edge.
+and a 3 px solid edge on the left. Today is a filled accent circle around the date. There is no weekend shading. The whole
+calendar is one screen: the header, one head row, and the grid down to the bottom of the window, on a computer with the
+right column beside it. Only the hours scroll.
 
 ## 2. Breakpoints
 
 | Width | Layout |
 |---|---|
-| ≥ 1101 | Two columns: the calendar (`minmax(0,1fr)`) and a 312 px right column, gap 28. The right column is sticky at `top:72px`. |
-| 761–1100 | One column. The right column moves under the calendar as a grid of cards (`repeat(auto-fill,minmax(260px,1fr))`). |
-| ≤ 760 | Phone. One head row, no sync note and no New event button. Month events become colour bars. The sheet is a bottom sheet. The swipe gesture is on. |
+| ≥ 1101 | Two columns: the calendar (`minmax(0,1fr)`) and a 312 px right column, gap 28. One screen: `.main` has 20 px padding at the top and the bottom, the footer is off on this tab, and the right column is sticky at `top:72px`, at most `100vh − 92px` high, with a scroll of its own (no scrollbar drawn) when a list is longer. |
+| 761–1100 | One column. The right column moves under the calendar as a grid of cards (`repeat(auto-fill,minmax(260px,1fr))`), so the page scrolls down to it. |
+| ≤ 760 | Phone. One head row, no sync note and no New event button. Month events become colour bars. The sheet is a bottom sheet. The swipe gesture is on. `.main` has 8 px padding at the top. |
 | ≤ 460 | Only the header changes (design system). The calendar is the same as at 760. |
 | ≤ 374 | Head gap 6, title 19 px. |
 | ≤ 340 | Title 17 px. Prev/next buttons 26 wide. Segment buttons 12 px with 7 px side padding. "Starts" and "Ends" go back above their fields. |
 | `pointer:coarse` and ≤ 760 | Chrome's date and time picker icons are hidden (a tap anywhere on the field opens the picker). |
-| `hover:hover` and `pointer:fine` | The week body uses `overscroll-behavior:contain`, so the mouse wheel scrolls the hours without scrolling the page. |
+| `hover:hover` | Every hover style. On a touch screen a pressed control would stay shaded. |
 
 JS uses the same 760 px line: `matchMedia("(max-width: 760px)")`. When the width crosses it (rotation, resize), the
 grid is drawn again for the other width with the same dates.
@@ -38,36 +39,38 @@ grid is drawn again for the other width with the same dates.
 
 ```
 ┌ header (sticky glass, 52) ─────────────────────────────────────────────────────────────────────────┐
-│ Example Lab    Calendar  Research log  References                              (•) Alex   ☾       │
+│ Example Lab    Calendar  Research log  References                         bell  EN  ☾  chat  map  │
 └────────────────────────────────────────────────────────────────────────────────────────────────────┘
-  Nov 22 – 28, 2026   (‹ Today ›)  (Week|Month)                        ● Synced 2:20 PM   [+ New event]
-  ─────────────────────────────────────────────────────────────────────────── ┬  Upcoming
-        Sun 22  Mon 23  Tue 24  Wed (25)  Thu 26  Fri 27  Sat 28               │  ─────────────────
-  all-day        ▌Equipment…  ▌Report due      ▌Workshop ───────────────────   │  MON  ● Weekly sync
-  ─────┼───────┼───────┼───────┼────────┼───────┼───────┼───────              │   23    09:00–10:00 · Room 101
-  08:00│       │▌Weekly│       │▌Stand-up│       │       │                     │  …
-  09:00│       │ sync  │       │        │       │       │                      │  Calendars  Click to hide
-  10:00│       │▌Des…▌Data     │        │       │       │                      │  ● Team ● Official ● Alex
-   …   │       │       │       │ ━━━━━━━━ now line (2 px accent, 10 px dot)    │  ● Blair ● Casey
-  00:00│ ───────────── midnight line (1 px --sep2) ───────────────────────     │  Google Calendar
-  06:00│       │       │       │        │▌Late  │       │                      │  Connected to Example Lab…
-  ─────────────────────────────────────────────────────────────────────────── ┴  (Open in Google Calendar ↗)
+  Nov 22 – 28, 2026  ● Synced 2:20 PM          (‹ Today ›) (Week|Month) [+ New event]     Upcoming
+  ─────────────────────────────────────────────────────────────────────────────────────   23  ● Weekly sync
+        Sun 22  Mon 23  Tue 24  Wed (25)  Thu 26  Fri 27  Sat 28                          Nov   Mon · 09:00–10:00 · Room 101
+  all-day        ▌Equipment…  ▌Report due      ▌Workshop ───────────────────              24  ● Report due
+  ─────┼───────┼───────┼───────┼────────┼───────┼───────┼───────                          Nov   Tue · All day
+  08:00│       │▌Weekly│       │▌Stand-up│       │       │                                 …
+  09:00│       │ sync  │       │        │       │       │                                 ─────────────────
+  10:00│       │▌Des…▌Data     │        │       │       │                                 Calendars  Click to hide
+   …   │       │       │       │ ━━━━━━━━ now line (1.5 px accent, 8 px dot)              ● Team ● Official ● Alex
+  00:00│ ───────────── midnight line (1 px --sep2) ───────────────────────                ● Blair ● Casey
+  06:00│       │       │       │        │▌Late  │       │                                 ─────────────────
+  ─────────────────────────────────────────────────────────────────────────────────────   Google Calendar  …
+                                   20 px to the bottom edge of the window
 ```
 
-The grid's height runs from where it starts to 28 px above the window's bottom edge (see §5, `fit()`).
+The title and "Upcoming" stand on the same first line. The grid's height runs from where it starts to 20 px above the
+window's bottom edge (see §5, `fit()`).
 
 ### 1024 (761–1100), month view
 
 ```
-  November 2026  (‹ Today ›) (Week|Month)                     ● Synced 2:20 PM  [+ New event]
+  November 2026  ● Synced 2:20 PM                    (‹ Today ›) (Week|Month) [+ New event]
   ────────────────────────────────────────────────────────────────────────────────────────────
                 Sun      Mon      Tue      Wed      Thu      Fri      Sat     (right-aligned)
   ┌────────┬────────┬────────┬────────┬────────┬────────┬────────┐
-  │      1 │      2 │      3 │      4 │      5 │      6 │      7 │  dates at top right, 26 px
+  │  Nov 1 │      2 │      3 │      4 │      5 │      6 │      7 │  dates at top right, 24 px
   │        │•09:00 W│        │        │        │        │        │  timed: dot · time · title
   │        │        │▌Report…│        │▌Workshop─────────────────│  all-day: tinted bar
-  ├────────┼────────┼────────┼────────┼────────┼────────┼────────┤  each week ≥ 118 px, the weeks
-  │  …     │        │        │  (25)  │        │        │ +2 more│  share the window's height
+  ├────────┼────────┼────────┼────────┼────────┼────────┼────────┤  the weeks share the height equally;
+  │  …     │        │        │  (25)  │        │        │ +2 more│  each shows the lines that fit, 1 to 5
   └────────┴────────┴────────┴────────┴────────┴────────┴────────┘
   Upcoming            │ Calendars           │ Google Calendar        ← cards, auto-fill ≥ 260 px
 ```
@@ -76,8 +79,8 @@ The grid's height runs from where it starts to 28 px above the window's bottom e
 
 ```
 ┌──────────────────────────────────────┐
-│ Example Lab            (•)  ☾        │  header row 1 (44 px targets)
-│ Calendar  Research log  References   │  header row 2 (tabs 38 px)
+│ Example Lab        bell EN ☾ chat map│  header row 1 (44 px targets)
+│ Calendar  Research log  References   │  header row 2 (tabs 30 px, 44 px targets)
 ├──────────────────────────────────────┤
 │ November        (‹ [25] ›)(Week|Mon) │  one head row, min 44 px; Today = page glyph with the date
 │ ──────────────────────────────────── │
@@ -100,8 +103,8 @@ week.
 ```
 │ November        (‹ [25] ›)(Week|Mon) │
 │   S    M    T    W    T    F    S    │
-│   1    2    3    4    5    6    7    │  dates 26 px, cells ≥ 88 px
-│  ▬▬▬  ▬▬▬                            │  each event = 5 px colour bar, 3 px gap
+│   1    2    3    4    5    6    7    │  dates 24 px, the weeks share the height
+│  ▬▬▬  ▬▬▬                            │  each event = 5 px colour bar, 3 px gap, three at most
 │       ▬▬▬                  +2        │  "+n" centred at the bottom
 ```
 
@@ -111,7 +114,7 @@ A tap anywhere in a day opens that day's week.
 
 ```
 │░░░░░░░░░ dimmed page, 6 px blur ░░░░░│
-╭──────────────────────────────────────╮  radius 18 18 0 0
+╭──────────────────────────────────────╮  radius 16 16 0 0
 │ New event                        (×) │
 │ Title  [ e.g. Design review        ] │  16 px text: iOS does not zoom
 │ Calendar (●Team)(●Official)(●Alex)…  │
@@ -127,22 +130,26 @@ A tap anywhere in a day opens that day's week.
 
 ## 4. Head row
 
+The title and the sync note stand at the left, the controls at the right. So ‹ › and Week | Month keep their place under
+the pointer, however long the title is.
+
 | Part | Desktop | Phone (≤ 760) |
 |---|---|---|
-| `.cal-head` | flex, wrap, `gap:8px 14px`, margin-bottom 14 | no wrap, gap 8, margin-bottom 8, min-height 44 |
-| `.cal-title` | 26 / 700 / line-height 1.2 / letter-spacing −.025em, `min-width:8.4em` (the pill does not jump when the title changes length) | 20 px, `flex:1 1 auto`, one line with ellipsis. 19 at ≤ 374, 17 at ≤ 340 |
-| Title text | week "Nov 22 – 28, 2026", across months "Nov 29 – Dec 5, 2026", across years "Dec 27, 2026 – Jan 2, 2027"; month "November 2026" | the month only ("November", "Nov – Dec"), plus the year when it is not this year |
-| `.cal-nav` pill | `‹ Today ›` in one track: padding 2, radius 999, `--fill`. Buttons 28 high, 12 px side padding, 13 px text, no fill; hover `--fill`. ‹ › are 30 wide with 16 px icons, stroke 2.3 | buttons 30 high, 11 px padding. Today becomes a 34-wide button holding a calendar-page glyph (`.tdy`): 18 × 18, 1.5 px border, 3.5 px top border, radius 4.5, today's day number in 700 9.5 px |
-| `.cal-view` segmented | Week / Month: track like the pill; buttons 28 high, min-width 62, 13 px / 500, `--ink2`. Selected: `--seg-on` knob, `--ink`, 600, shadow `0 1px 3px rgba(0,0,0,.1), 0 0 0 .5px rgba(0,0,0,.04)`. Background and colour change in .15 s | buttons 30 high, min-width 0, 10 px padding |
-| `.cal-end` | margin-left auto, gap 12: the sync note and **New event** (`.btn.primary` with a + icon). Wraps to a second line, still on the right, when the column is too narrow | hidden |
+| `.cal-head` | flex, wrap, `gap:8px 16px`, margin-bottom 12. When one line is too narrow, `.cal-ctl` goes to a second one, still at the right | no wrap, gap 8, margin-bottom 8, min-height 44 |
+| `.cal-hd` | `flex:1 1 200px`, on one baseline, gap 12: the title, then the sync note. The note gives way first (`flex:0 99 auto`, ellipsis) | the title alone |
+| `.cal-title` | 22 / 700 / line-height 28 px / letter-spacing −.022em, one line with ellipsis | 20 px. 19 at ≤ 374, 17 at ≤ 340 |
+| Title text | week "Nov 22 – 28, 2026", month "November 2026" (all forms in §15) | the month only ("November", "Nov – Dec"), plus the year when it is not this year |
+| `.cal-ctl` | margin-left auto, gap 8: the pill, the segmented control, with group-poll **Find a time**, and **New event** (`.btn.primary`, 28 high, with a 13 px + icon) | the pill and the segmented control |
+| `.cal-nav` pill | `‹ Today ›` in one track: padding 2, radius 999, `--fill`. Buttons 24 high, 10 px side padding, 12.5 px text, no fill; pressed `--fill2`. ‹ › are 26 wide with 13 px icons, stroke 2.4; their title says what they move by ("Next · Week") | buttons 30 high, 11 px padding, ‹ › 30 wide (26 at ≤ 340). Today becomes a 34-wide button holding a calendar-page glyph (`.tdy`): 18 × 18, 1.5 px border, 3.5 px top border, radius 4.5, today's day number in 700 9.5 px |
+| `.cal-view` segmented | Week / Month: track like the pill; buttons 24 high, min-width 56, 10 px padding, 12.5 px / 500, `--ink2`, hover `--ink`. Selected: `--seg-on` knob, `--ink`, the same weight, shadow `0 1px 3px rgba(0,0,0,.1), 0 0 0 .5px rgba(0,0,0,.04)`. Background and colour change in .15 s | buttons 30 high, min-width 0, 10 px padding |
 | 44 px tap area | – | every pill and segment button gets an invisible `::after` 44 px tall, centred, so the row stays 30 px high to the eye |
 
-The sync note (`.sync`) is a 7 px dot and 12 px `--ink3` text with tabular numbers:
+The sync note (`.sync`) is a 6 px dot, gap 6, and 12 px `--ink3` text with tabular numbers:
 
 | State | Dot | Text |
 |---|---|---|
-| first load | `--ink4` | Loading |
-| a request is running | dot pulses (opacity 1 → .3 → 1, 1 s, ease-in-out, infinite) | Syncing |
+| before the first request | `--ink4` | Loading |
+| the first request, or Try again, is running | dot pulses (opacity 1 → .3 → 1, 1 s, ease-in-out, infinite) | Syncing |
 | live | `--ok` | Synced 2:20 PM (tooltip: refreshes every minute and on return) |
 | not connected | `--warn` | Not connected |
 | error | `--bad` | Calendar error |
@@ -154,11 +161,11 @@ The sync note (`.sync`) is a 7 px dot and 12 px `--ink3` text with tabular numbe
 | Part | Value |
 |---|---|
 | Hour height | `HOUR_PX = 46` (`--wv-h`). 24 rows = 1104 px |
-| Gutter | `--wv-gut` 56 (phone 36) |
+| Gutter | `--wv-gut` 52 (phone 36) |
 | Columns | `var(--wv-gut) repeat(7, minmax(0,1fr))`. Every column is the same width; the week always fits the width |
-| Body height (desktop) | `max(440px, calc(100vh − var(--cal-top) − 28px))` |
-| Body height (phone) | `max(320px, calc(100dvh − var(--cal-top) − 1px))`, with a `100vh` fallback first |
-| Scroll | the body scrolls the hours (`overflow:auto`, thin scrollbar). The day header and all-day row stick to its top (`.wv-top`, z 4, `--paper`). The gutter sticks to the left (z 2) |
+| Height of the calendar (`--cal-h`, week and month) | `max(400px, calc(100dvh − var(--cal-top) − var(--cal-bot)))`. `--cal-bot`, the room kept under the grid: 21 px at ≥ 1101 (20 px of padding, 1 px of reserve), 45 px below that |
+| Height on a phone | `max(320px, calc(100dvh − var(--cal-top) − 1px))`. Both have a `100vh` fallback first |
+| Scroll | the body scrolls the hours (`overflow:auto`, thin scrollbar) and stops dead at its ends (`overscroll-behavior:none`). It carries `data-on` (`still.js`): on a touch screen, a finger that starts at an end of the hours moves the page. The day header and all-day row stick to its top (`.wv-top`, z 4, `--paper`). The gutter sticks to the left (z 2) |
 | Hour lines | the column's background draws a 1 px `--sep` line at the bottom of every hour: `repeating-linear-gradient(to bottom, transparent 0 calc(var(--wv-h) − 1px), var(--sep) … var(--wv-h))` |
 | Column divider | `border-left:.5px solid var(--sep)` |
 | Grid top and bottom | `.5px solid var(--sep2)` (phones: no bottom line in week view) |
@@ -166,15 +173,17 @@ The sync note (`.sync`) is a 7 px dot and 12 px `--ink3` text with tabular numbe
 | Hour labels | 10.5 / 500 `--ink4`, right 8, centred on the line (`translateY(−50%)`). From DAY0 + 1 h to DAY0 − 1 h ("08:00" … "06:00"); the top edge is 07:00 and has no label. Midnight label `.mid`: `--ink3`, 600. Phone: 9.5 px, right 4 |
 | "all-day" gutter word | 10.5 / 500 `--ink4`, padding `6px 8px 0 0`. Phone 9 px, `7px 3px 0 0` |
 
-`fit()` measures where the grid starts (from the top of `frame`, the scrolling element) and writes it to `--cal-top`.
-It runs after every render, on window resize, and when the head, banner or site header changes size
-(`ResizeObserver`). So the grid always ends at the bottom of the window, whatever the head wraps to. With no measure
-yet, the fallbacks are 170 px (desktop) and 160 px (phone).
+`fit()` measures where the grid starts (from the top of `frame`, the element the page starts in), rounds it up to a whole
+pixel and writes it to `--cal-top`. Rounded down, the page would be a pixel too tall and scroll. It runs after every
+render, on window resize, and when the head, the banner, the poll line or the site header changes size
+(`ResizeObserver`). So the grid always ends at the bottom of the window, whatever the head wraps to. In month view it also
+draws again when the number of event lines that fit has changed. With no measure yet, the fallbacks are 150 px (desktop)
+and 160 px (phone).
 
 ### Day header (`.wv-dh`)
 
-- Desktop: weekday (11.5 / 600, letter-spacing .01em, `--ink3`) and date (`.wv-dn`: 28 × 28 circle, radius 14,
-  17 / 600, −.02em, `--ink`, tabular) on one baseline, gap 6, padding `9px 4px 8px`.
+- Desktop: weekday (11.5 / 500, `--ink3`) and date (`.wv-dn`: 26 px high, at least 26 wide, radius 13, 16 / 500, −.02em,
+  `--ink`, tabular) on one baseline, gap 5, padding `7px 4px 6px`.
 - Phone: the weekday's first letter (11 px, line-height 14) over the date (15 px, 26 × 26), gap 1, padding `6px 0`.
 - Today: the weekday turns `--accent`; the date sits in a filled `--accent` circle with `--on-accent` text.
 - Hover: the date gets a `--fill` circle (today keeps its accent).
@@ -184,10 +193,10 @@ yet, the fallbacks are 170 px (desktop) and 160 px (phone).
 
 - `.wv-col.today` and `.wv-allcell.today` get `color-mix(in srgb, var(--accent) var(--today), transparent)` (5 % light,
   3 % dark).
-- The now line: 2 px `--accent` from 1 px left of the column to its right edge, z 3, with a 10 px accent dot at its left
-  end (left −5, top −6).
+- The now line: 1.5 px `--accent` from 1 px left of the column to its right edge, z 3, with an 8 px accent dot at its left
+  end (left −4, top −5).
 - The now label in the gutter: accent pill (radius 5, padding `1px 4px`, 600, `--on-accent`) with "14:20". The hour
-  label within 14 minutes of it fades out (`opacity 0`, .2 s) so the two never overlap.
+  label less than 21 minutes away from it fades out (`opacity 0`, .2 s) so the two never overlap.
 - `updateNow()` runs every 30 s. When the calendar day changes at 07:00, it redraws the whole grid.
 
 ### Timed blocks (`.wv-ev`)
@@ -220,9 +229,9 @@ yet, the fallbacks are 170 px (desktop) and 160 px (phone).
 - Holds all-day events and anything that does not fit one calendar day (for example 06:00–08:00, which crosses 07:00,
   or 18:00 → 10:00 the next day).
 - Lanes: rows `minmax(21px, auto)` (phone 19), gap 3, padding `4px 0 5px`. Empty row: 30 px high.
-- At most `MAX_LANES = 3` lanes. The rest is counted per day and shown as "+2 more" (11.5 / 600 `--ink3`, radius 5;
-  phone "+2" centred, 11 px, with the full words in `aria-label`). When any day has more, the lanes get 22 px of bottom
-  padding (phone) so "+n" has its own line.
+- At most `MAX_LANES = 3` lanes. The rest is counted per day and shown as "+2 more" (11 / 600 / line-height 14 `--ink3`,
+  radius 5; phone "+2" centred, with the full words in `aria-label`). When any day has more, the lanes get 22 px of
+  bottom padding (phone) so "+n" has its own line.
 - Bars: see §6 (the same `.ev.allday` and `.ev.timed` pieces as the month).
 - A click on an empty all-day cell starts a new all-day event on that date.
 
@@ -236,21 +245,23 @@ yet, the fallbacks are 170 px (desktop) and 160 px (phone).
 ### Tap on an empty slot
 
 Row `i` (0–23) from the pointer's y. Its hour is `(i + DAY0/60) % 24`. Rows after midnight belong to the next date. The
-editor opens with that hour to the hour after (the 23:00 row ends at 00:00 the next date). Before Google is connected,
-the tap opens the one-day list instead.
+editor opens with that hour to the hour after (the 23:00 row ends at 00:00 the next date). While the calendar is read only
+(not connected, an error, or still the kept answer), the tap opens the one-day list instead.
 
 ## 6. Month view
 
 | Part | Value |
 |---|---|
-| Weekday row (`.dow`) | 11.5 / 600 `--ink3`, right-aligned, padding `9px 10px 7px`, `.5px --sep2` under it |
-| Week row (`.week`) | min-height 118 (phone 88), `.5px --sep` between weeks. The weeks share the window's height: the grid is `min-height: max(520px, calc(100vh − var(--cal-top) − 28px))` and each week is `flex: 1 0 auto` |
-| Day cell (`.day`) | `.5px --sep` on the right, padding `5px 6px` (phone 3), right-aligned. Hover: `--fill` at 60 % (.12 s) |
-| Date (`.dn`) | 26 × 26 pill, radius 13, 13 / 500, tabular. The 1st shows "Dec 1". Days from other months: `--ink4` at opacity .7 |
-| Today | the date in a filled `--accent` circle, `--on-accent`, 600 |
-| Selected day (`.day.sel`) | `inset 0 0 0 2px var(--accent)` |
-| Lanes | over the cells, `margin-top:34px` (phone 32), rows `minmax(21px, auto)`, gap 3, bottom padding 24 for "+n more". The lanes let clicks through to the day; bars take their own clicks |
-| "+n more" | bottom 4, left and right 6, 11.5 / 600 `--ink3`, hover `--fill` |
+| Weekday row (`.dow`) | 11.5 / 500 `--ink3`, right-aligned, padding `7px 9px 6px`, `.5px --sep2` under it |
+| Week row (`.week`) | the grid is at least `--cal-h` high (§5), and its weeks share that height equally (`flex:1 1 0`), `.5px --sep` between them. None is lower than the date, one event line and "+n more": 71 px (phone 73) |
+| Event lines in a week | wider than 760: as many as the row has room for, `monthLanes(height, weeks) = floor((height / weeks − 47) / 24)`, at least 1, at most 5 (30 px for the date, 24 a line, 17 for "+n more"). Phone: `MAX_LANES = 3` |
+| Day cell (`.day`) | `.5px --sep` on the right, padding `4px 5px` (phone 3), right-aligned. Hover: `--fill` at 60 % (.12 s) |
+| Date (`.dn`) | 24 px high pill, padding `0 4px`, radius 12, 13 / 500, tabular. The 1st shows "Dec 1". Days from other months: `--ink4` at opacity .7 |
+| Today | the date in a filled `--accent` circle (at least 24 wide), `--on-accent`, 600 |
+| Lanes | over the cells, `margin-top:30px` (phone 32), rows `minmax(21px, auto)`, gap 3, bottom padding 20 for "+n more". The lanes let clicks through to the day; bars take their own clicks |
+| "+n more" | bottom 3, left and right 5, 11 / 600 / line-height 14 `--ink3`, hover `--fill` |
+
+`.day.sel` (`inset 0 0 0 2px var(--accent)`) is a style for a page that marks a day; `calendar.js` never sets it.
 
 Event pieces (`.ev`), shared with the week's all-day row:
 
@@ -262,8 +273,8 @@ Event pieces (`.ev`), shared with the week's all-day row:
   in the week before); `.cont-r` loses its right radius and right margin.
 - **Timed event in a cell** (`.ev.timed`): no fill, `--ink` text, a 7 px `--c` dot, then the start time (11 px
   `--ink3`, tabular), then the title. Hover `--fill`.
-- **Preview** (Google not connected): 135° stripes, `transparent 0 5px, color-mix(--paper 55%, transparent) 5px 10px`,
-  over the event. The same stripes on week blocks.
+- **Preview** (Google not connected): 135° stripes, `transparent 0 5px, color-mix(--paper 55%, transparent) 5px 10px)`,
+  over the event. The same stripes on week blocks. The kept answer of the last visit has no stripes: its events are real.
 
 Phone month: every event is a thin colour bar with no words, so nothing breaks or overflows. Bars are 5 px high, radius
 3, margin `0 3px`, gap 3. Timed events are solid `--c`; all-day bars are `--c` at 70 % over `--paper`. Bars ignore taps;
@@ -271,31 +282,36 @@ a tap anywhere in the day opens that day's week. "+n" is 11 px, centred at the b
 
 ## 7. Right column
 
-Three cards, each `padding:14px 0 0` with a `.5px --sep2` line on top (no boxes), gap 26.
+Three cards, gap 18, each `padding:14px 0 0` with a `.5px --sep2` line on top (no boxes). The first has neither line nor
+padding, so its title stands on the calendar's own first line.
 
-**Upcoming.** The next 7 visible events from today, sorted by date, then all-day first, then time.
+**Upcoming.** The next 7 visible events from today, at most 120 days ahead, sorted by date, then all-day first, then time.
+With group-poll the open polls come first, three at most, and the list keeps its 7 lines.
 
-- Row button: grid `42px minmax(0,1fr)`, gap 10, padding `7px 8px`, radius 10, hover `--fill`. The list has `margin 0 −8px`
+- Row button: grid `28px minmax(0,1fr)`, gap 10, padding `6px 8px`, radius 8, hover `--fill`. The list has `margin 0 −8px`
   so the text lines up with the card title.
-- Date stamp: the weekday 10.5 / 600 uppercase `--ink3` (.02em) under a 20 / 600 day number (`--ink`, −.02em, tabular).
-- Title: 13.5 / 500, line-height 1.4, after a 7 px owner dot.
-- Meta: 12 px `--ink3`, line-height 1.45, indented 14 to line up with the title: "09:00–10:00 · Room 101", or
-  "Nov 27 → Nov 28", or "All day".
+- Date stamp, left-aligned: the day number (17 / 600, line-height 19, `--ink`, −.02em, tabular) over the month (11 / 500,
+  line-height 14, `--ink3`): "22 / Dec".
+- Title: 13 / 500, line-height 19, −.008em, after a 7 px owner dot.
+- Meta: 12 px `--ink3`, line-height 14, indented 14 to line up with the title. It begins with the weekday:
+  "Mon · 09:00–10:00 · Room 101", "Thu · Nov 26 → Nov 28", "Tue · All day".
 - Empty: "Nothing scheduled." 13 px `--ink3`.
 
-**Calendars** (legend, title with "Click to hide" in 12 px `--ink4`). Each owner is a 28 px row (phone 44): a 9 px dot
-and 13 / 500 text, gap 7, rows `gap:2px 14px`. Hidden: `--ink4` text and a hollow dot (`inset 0 0 0 1.5px --c`),
-`aria-pressed=false`. The choice is kept per browser (`PREF_PREFIX + "hidden"`).
+**Calendars** (legend, title with "Click to hide" in 12 px `--ink4`). Each owner is a 24 px row (phone 44): a 9 px dot
+and 13 / 500 text, gap 6, rows `gap:2px 14px` (phone no row gap). Hidden: `--ink4` text and a hollow dot
+(`inset 0 0 0 1.5px --c`), `aria-pressed=false`. The choice is kept per browser (`PREF_PREFIX + "hidden"`).
 
 **Google Calendar.** Title with a 16 px calendar-page glyph drawn in CSS (1.5 px `--ink3` outline, 5 px solid top).
 
 | State | Body |
 |---|---|
-| live | "Connected to **Example Lab**. Changes here go straight to Google Calendar…", then **Open in Google Calendar ↗** (`.btn.ghost.small`) and, while `seeded` is false, **Add official schedule** (`.btn.primary.small`; "Adding…" while it runs, "Failed: …" on error) |
+| live, or first load with a kept answer | "Connected to **Example Lab**. Changes here go straight to Google Calendar…", then **Open in Google Calendar ↗** (`.btn.ghost.small`). Until the status answers, the name is the one from the last visit |
+| first load, nothing kept | "Checking the connection…" in `.muted` |
 | preview | "Not connected yet." in `.muted` |
 | error | the mapped error sentence and **Try again** (`.btn.ghost.small`) |
 
-Text 13 px `--ink2`, line-height 1.5; ids in `--mono` 11.5 px `--ink3`.
+Text 12.5 px `--ink3`, line-height 1.45, the calendar's name in `--ink` 600; ids in `--mono` 11.5 px `--ink3`. The
+official schedule goes in by itself, so there is no button for it.
 
 ## 8. Banner
 
@@ -304,59 +320,65 @@ Text 13 px `--ink2`, line-height 1.5; ids in `--mono` 11.5 px `--ink3`.
 | Mode | Rule | Text |
 |---|---|---|
 | preview | `--warn` | "Google Calendar isn't connected yet. Striped events are a preview of the official schedule." |
-| API unreachable | `--warn` | "Couldn't reach the events API." |
+| nothing answers, nothing kept | `--warn` | "Couldn't reach the calendar." |
+| opened offline, with a kept answer | `--bad` | "Couldn't reach the calendar." The kept events stay, read only |
 | error | `--bad` | **Couldn't connect to Google Calendar.** + the mapped sentence |
 | live | hidden | – |
 
-A tap that would add an event while not connected shakes the banner instead: `translateX(0 → −6 → 6 → 0)`, 300 ms.
+**New event** pressed while the calendar is read only shakes the banner instead: `translateX(0 → −6 → 6 → 0)`, 300 ms.
 
 ## 9. Event sheet
 
-Desktop: a centred dialog (`.dlg`), 620 px wide (`min(620px, 100vw − 32px)`; other dialogs are 560), radius 20,
-`--card`, `--shadow`, padding `20px 22px`, rows gap 14. The backdrop is `rgba(0,0,0,.28)` with a 6 px blur. It opens
+Desktop: a centred dialog (`.dlg`), 620 px wide (`min(620px, 100vw − 32px)`; other dialogs are 560), radius 14,
+`--card`, `--shadow`, padding `18px 20px`, rows gap 12. The backdrop is `rgba(0,0,0,.28)` with a 6 px blur. It opens
 with `dlg-in` (.22 s `cubic-bezier(.2,.8,.2,1)`, from opacity 0, 8 px lower, scale .98).
 
-Phone: a bottom sheet. Full width, radius `18px 18px 0 0`, max-height `calc(100dvh − 32px)`, scrolls inside
-(`overscroll-behavior:contain`), padding `18px 16px max(20px, --sab + 10px)` (room for the home indicator, also in the
-Home Screen app). The page behind does not move while it is open; a tap outside or a pull down closes it (`sheet.js`).
-It slides up with `dlg-sheet` (.32 s, same easing, from `translateY(100%)`). Inputs are 16 px so iOS does not zoom in on
-focus.
+Phone: a bottom sheet. Full width, radius `16px 16px 0 0`, max-height `calc(100dvh − 32px)`, scrolls inside
+(`overscroll-behavior:none`), padding `18px 16px max(20px, --sab + 10px)` (room for the home indicator, also in the Home
+Screen app). It slides up with `dlg-sheet` (.32 s, same easing, from `translateY(100%)`). Inputs are 16 px so iOS does
+not zoom in on focus.
+
+The page behind does not move while it is open, at any width (`sheetDialogs()` of `sheet.js`).
 
 Fields, top to bottom:
 
-1. **Title** (`.fld`, 38 px high, phone 44; radius 10; `--fill`; focus `--card` with a 1 px accent ring and a 4 px
+1. **Title** (`.fld`, 32 px high, phone 44; radius 8; `--fill`; focus `--card` with a 1 px accent ring and a 4 px
    accent glow at 22 %). Required, max 300. Focused when the sheet opens.
-2. **Calendar** owner pills (`.seg`): 30 px high, radius 999, `--fill`, a 9 px `--c` dot, 13 / 500 `--ink2`. Chosen:
-   owner tint over `--card`, `--ink`, 600, `inset 0 0 0 1.5px --c`. Focus: 3 px accent outline at 55 %. Phone gap
+2. **Calendar** owner pills (`.seg`): 26 px high, radius 999, `--fill`, an 8 px `--c` dot, 12.5 / 500 `--ink2`, gap 6.
+   Chosen: owner tint over `--card`, `--ink`, `inset 0 0 0 1.5px --c`. Focus: 3 px accent outline at 55 %. Phone gap
    `10px 8px` and 44 px tap areas. The new event's owner is the signed-in member.
-3. **All day** (`.chk`, 16 px box; phone 18 px, 15 px text, 44 px row).
+3. **All day** (`.chk`, 15 px box, 13 px text; phone 18 px, 15 px text, 44 px row).
 4. **Starts → Ends** (`.dt-row`).
    - Desktop: one row, `date | time | → | date | time` (`1fr 1fr auto 1fr 1fr`, gap 8). A time gets as much room as a
-     date, so "02:00 PM" keeps its AM/PM next to Chrome's clock icon. The arrow is `--ink4`, padding-bottom 9.
+     date, so "02:00 PM" keeps its AM/PM next to Chrome's clock icon. The arrow is `--ink4`, 14 px, in the middle of the
+     fields' 32 px.
    - Phone: two rows, "Starts" then "Ends". Each row is the word (15 px `--ink`, 3.4 em wide), the date, and the time
      (`1.75fr 1fr`). Inputs have 10 px vertical padding.
    - ≤ 340: the words go back above the fields (12 / 500 `--ink3`), columns `1.25fr 1fr`.
-   - All day: the times are hidden (desktop keeps their space with `visibility:hidden`; phone gives the date the whole
-     row).
+   - All day: the times are gone, and each date takes their column too (phone: the whole row).
    - Inputs have no built-in minimum width (`min-width:0`, `appearance:none`), because iOS Safari keeps one and spills
-     into the next column. The value is left-aligned.
+     into the next column. The value is left-aligned and in the middle of the field. Safari on a Mac draws it as a row of
+     small fields with paddings of their own; there the input centres that row and the paddings are taken off.
    - Changing the start date to after the end date moves the end date with it.
    - Defaults for a new event: today, 14:00–15:00. From a slot: that hour to the next. From a day: that date.
-5. **Location** (max 500) and **Notes** (textarea, 4 rows, max 8000, `resize:vertical`, line-height 1.55).
+5. **Location** (max 500) and **Notes** (textarea, 4 rows, max 8000, `resize:vertical`, line-height 1.5).
 6. **Note line** (12.5 px `--ink3`): "Added by Blair · Edited by Alex · Recurring event: changes apply to this one only."
    Hidden when empty.
 7. **Error line** (13 px `--bad`, `role=alert`). Hidden when empty.
-8. **Actions** (`.dlg-act`, gap 8, margin-top 4; phone 8):
-   - **Delete** (`.btn.danger`: `--bad` text on a 10 % `--bad` fill, hover 16 %). The first click arms it: solid
+8. **Actions** (`.dlg-act`, gap 8, margin-top 4; phone 8). Buttons 28 px high, 13 px; phone 40 px, 15 px:
+   - **Delete** (`.btn.danger`: `--bad` text on a 10 % `--bad` fill, pressed 24 %). The first click arms it: solid
      `--bad`, white text, "Click again to delete". The second click deletes. Opening the sheet again disarms it.
    - **Google Calendar ↗** (`.btn.ghost`, the event's `htmlLink`, new tab).
    - **Comment** (optional, only when the page passes a `chat` from the team-chat skill, and only for an existing
-     event): `.btn.ghost` with a 16 px speech-bubble icon, the word, and the number of comments in `--ink3` when there
+     event): `.btn.ghost` with a 13 px speech-bubble icon, the word, and the number of comments in `--ink3` when there
      are some. The words selected in the title or notes (or else the whole title) become the quote; the sheet closes,
      then the chat opens. Phone: the bubble and number only, padding `0 14px`, so it shares the first line.
    - spacer, **Cancel** (`.btn.ghost`), **Save** (`.btn.primary`; disabled and "Saving…" while saving).
    - Phone: Delete, Google Calendar and Comment share the first line; Cancel and Save share the last line, each half
      wide. A new event has only Cancel and Save.
+
+With group-poll the sheet of a new event also has a **Find a time** button (`#ev-poll`) after the title, for phones, whose
+head row is full.
 
 Validation, in the page before sending (the server checks again):
 
@@ -368,16 +390,22 @@ Validation, in the page before sending (the server checks again):
 | same day, end time ≤ start time | "The end time is before the start." |
 | the server refused | "Couldn't save: <mapped sentence>" |
 
-Read only (Google not connected): the title says "Event", every field is disabled, Save and Delete are hidden, and the
-note says "Read only until Google Calendar is connected."
+A save shows at once: the event as Google returned it goes into what is loaded, and then the calendar is read again. So
+does a delete. A recurring series waits for that read.
 
-A click on the backdrop closes the sheet. So do the × button and Cancel. Escape closes it (native `<dialog>`).
+Read only (not connected, an error, or still the kept answer): the title says "Event", every field is disabled, Save and
+Delete are hidden, and the note says "Read only until Google Calendar is connected." An event opened from the kept answer
+can be edited as soon as the calendar has answered.
+
+The sheet closes with ×, Cancel, Escape (native `<dialog>`), a press that begins and ends outside it, and on a phone a
+pull down. Once something is typed, the press outside only puts the keyboard away and the pull does nothing
+(`data-keep`, set on the form's first `input`).
 
 ## 10. One-day list
 
-`.dlg.day-dlg`: the long date as its title ("Wednesday, November 25, 2026"), the day's events as Upcoming rows (sorted
-by time; all-day first), and **New event on this day** (hidden when read only). It lists the calendar day, 07:00 to
-07:00. It opens from "+n more", a day header, and from a tap anywhere before Google is connected.
+`.dlg.day-dlg`: the long date as its title ("Wed, Nov 25"), the day's events as Upcoming rows (sorted by time; all-day
+first), and **New event on this day** (hidden when read only). It lists the calendar day, 07:00 to 07:00. It opens from
+"+n more", a day header, an overlap block on a phone, and from a tap on a day while the calendar is read only.
 
 ## 11. Motion
 
@@ -388,8 +416,9 @@ by time; all-day first), and **New event on this day** (hidden when read only). 
 | Bottom sheet slides up (phone) | 320 ms | same | none |
 | Sync dot pulse | 1 s loop | ease-in-out | stops at opacity .6 |
 | Banner shake | 300 ms | linear | – |
-| Segment and button colours | 150 ms | ease | – |
-| Day cell hover | 120 ms | ease | – |
+| Segment colours | 150 ms | ease | – |
+| A pressed button is shaded at once; the shade fades when it is let go | 500 ms | ease-out | – |
+| Day cell hover (`hover:hover` only) | 120 ms | ease | – |
 | Hour label fade near the now label | 200 ms | ease | – |
 
 ## 12. Phones: input rules
@@ -399,6 +428,8 @@ by time; all-day first), and **New event on this day** (hidden when read only). 
   pinch zoom. The grid has `touch-action:pan-y`, so a sideways drag never pans or zooms it.
 - **Swipe.** One finger, quicker than 700 ms, more than 56 px sideways, and `|dx| > 1.8 × |dy|`. Left = next, right =
   previous. A vertical scroll of the hours never changes the week.
+- **Nothing springs.** The hours stop dead at both ends (`overscroll-behavior:none`), and so does the page (`still.js`).
+  When the hours stand at an end, the next pull moves the page (`data-on`).
 - **Keyboard (desktop).** ← and → go to the previous and next week or month, unless focus is in a field or a dialog.
 - **44 px.** Every control is at least 44 px to tap. The small pill buttons keep their look and get an invisible 44 px
   `::after`.
@@ -408,23 +439,43 @@ by time; all-day first), and **New event on this day** (hidden when read only). 
 
 | State | Where it shows |
 |---|---|
-| loading (first) | sync "Loading", empty grid lines, Upcoming empty |
-| syncing | the sync dot pulses while a load shows "Loading" (the first load, Retry). A quiet reload (polling, coming back to the tab) changes nothing on screen until its result arrives |
+| first load, nothing kept | sync "Syncing" with a pulsing dot, empty grid lines, "Nothing scheduled." in Upcoming, "Checking the connection…" on the card |
+| first load, kept answer | the events of the last visit at once, plain, read only; sync "Syncing"; the card as on the last visit |
+| a quiet load (polling, coming back to the tab, ‹ ›) | nothing changes on screen until its result arrives |
 | live | green dot "Synced 2:20 PM", events in owner colours |
-| empty week | grid lines only; "Nothing scheduled." in Upcoming |
-| not configured | orange dot, warn banner, striped official schedule, read only, a tap shakes the banner |
-| API unreachable (offline, 404) | same as not configured, banner "Couldn't reach the events API." |
-| error (403/404/key) | red dot, bad banner with the hint, Google Calendar card with Try again |
-| hover | blocks +8 % and lifted; cells `--fill` 60 %; rows `--fill` |
+| empty week | grid lines only; "Nothing scheduled." in Upcoming when nothing is ahead |
+| not configured | orange dot, warn banner, striped official schedule, read only, a tap on a slot opens the day's list |
+| nothing answers at the first load | with a kept answer: red dot, bad banner "Couldn't reach the calendar.", the kept events, read only. Without one: orange dot, warn banner, an empty grid |
+| error (403/404/key) | red dot, bad banner with the hint, striped official schedule, Google Calendar card with Try again |
+| hover (`hover:hover` only) | blocks +8 % and lifted; cells `--fill` 60 %; rows `--fill` |
 | focus | design-system ring (3 px accent at 55 %, offset 1); a focused block also lifts like hover |
-| selected | segmented knob; owner pill ring; `.day.sel` 2 px accent inset |
+| selected | segmented knob; owner pill ring |
 | disabled | Save while saving (opacity .4); fields when read only |
 | today | accent date circle, accent weekday, 5 % / 3 % column tint, now line and label |
 | past | no special look (Google keeps them; they stay readable) |
 | hidden owner | legend row `--ink4` with a hollow dot; its events are left out everywhere |
 | armed delete | solid `--bad` "Click again to delete" |
-| more than 3 lanes | "+n more" (desktop), "+n" (phone) |
+| typed, not saved | a press outside or a pull down leaves the sheet open |
+| more events than lines | "+n more" (desktop), "+n" (phone) |
 
 ## 14. Print
 
-The right column and the sync note / New event are hidden; the grid prints as drawn.
+The right column, the controls and the sync note are hidden; the title and the grid print as drawn.
+
+## 15. Words in two languages
+
+Every word stands in `cal-strings.js`, in English and Korean with the same keys. The markup carries `data-i18n` keys; what
+`calendar.js` draws is drawn again on `site:lang`. The words quoted in this file are the English ones. Event times are
+24-hour in both languages; only the sync note's time follows the language.
+
+| | English | Korean |
+|---|---|---|
+| week title | "Nov 22 – 28, 2026", across months "Nov 29 – Dec 5, 2026", across years "Dec 27, 2026 – Jan 2, 2027" | "2026년 11월 22 – 28일", "2026년 11월 29일 – 12월 5일", "2026년 12월 27일 – 2027년 1월 2일" |
+| month title | "November 2026" | "2026년 11월" |
+| phone title | "November", "Nov – Dec"; not this year: "January 2027" | "11월", "11월 – 12월"; "2027년 1월" |
+| date in a line, the 1st in the month | "Dec 22", "Dec 1" | "12.22", "12.01" |
+| day list, tooltip of a day header | "Tue, Dec 22" | "12월 22일 (화)" |
+| date stamp | "22 / Dec" | "22 / 12월" |
+| sync note | "Synced 2:20 PM" | "동기화 오후 2:20" |
+
+A label in `team.json` may be a text, or `{ "en": "Team", "ko": "팀" }`.

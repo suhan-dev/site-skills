@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Calendar · Example Lab</title>
+<script>
+(function(d,t){try{t=localStorage.getItem("site_theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";try{localStorage.setItem("site_theme",t)}catch(e){}}d.setAttribute("data-theme",t);var m=[].slice.call(document.querySelectorAll('meta[name="theme-color"]')),c;m.forEach(function(x){if((x.media||"").indexOf(t)>0)c=x.content});if(c)m.forEach(function(x){x.content=c;x.removeAttribute("media")});try{if(localStorage.getItem("site_lang")==="ko")d.lang="ko"}catch(e){}})(document.documentElement);
+try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone===true)&&/iPhone|iPod/.test(navigator.userAgent)&&Math.max(screen.width,screen.height)>=812)document.documentElement.style.setProperty("--home","34px")}catch(e){}
+</script>
+<script src="../../../team-site-design-system/assets/still.js"></script>
 <!-- Demo only: ?now=2026-11-25T14:20:00+09:00 freezes the clock (stable screenshots). Runs before any module. -->
 <script>
 (function(){var s=new URLSearchParams(location.search).get("now");if(!s)return;var D=Date,delta=D.parse(s)-D.now();
@@ -15,38 +20,40 @@ F.prototype=D.prototype;F.now=function(){return D.now()+delta};F.parse=D.parse;F
 function s(){m.setAttribute("content",q.matches?b+",maximum-scale=1,user-scalable=no":b)}s();if(q.addEventListener)q.addEventListener("change",s);
 document.addEventListener("gesturestart",function(e){if(q.matches)e.preventDefault()},{passive:false})})();
 </script>
-<!-- the demo's filled settings replace site/js/cal-config.js (whose zone is still the {{TIMEZONE}} placeholder) -->
-<script type="importmap">{"imports":{"../site/js/cal-config.js":"./cal-config.js"}}</script>
+<!-- the demo's filled settings replace site/js/cal-config.js (whose zone is still the {{TIMEZONE}} placeholder); in a site the
+     design system's i18n.js stands beside the calendar's files -->
+<script type="importmap">{"imports":{"../site/js/cal-config.js":"./cal-config.js","../site/js/i18n.js":"../../../team-site-design-system/assets/i18n.js"}}</script>
 <link rel="stylesheet" href="../../../team-site-design-system/assets/tokens.css">
 <link rel="stylesheet" href="../../../team-site-design-system/assets/components.css">
 <link rel="stylesheet" href="../site/css/calendar.css">
 </head>
 <body>
 <div id="app" class="app">
-  <header class="bar" data-lang-fixed>
+  <header class="bar">
     <div class="bar-in">
       <button class="brand" type="button"><span>Example Lab</span></button>
-      <nav class="tabs" role="tablist" aria-label="Sections">
-        <a role="tab" href="#calendar" aria-selected="true">Calendar</a>
-        <a role="tab" href="#records" aria-selected="false">Research log</a>
-        <a role="tab" href="#refs" aria-selected="false">References</a>
+      <nav class="tabs" role="tablist" data-i18n-aria="nav" aria-label="Sections">
+        <a role="tab" href="#calendar" aria-selected="true" data-i18n="tab.calendar">Calendar</a>
+        <a role="tab" href="#records" aria-selected="false" data-i18n="tab.records">Research log</a>
+        <a role="tab" href="#refs" aria-selected="false" data-i18n="tab.refs">References</a>
       </nav>
-      <!-- bell · name · language · theme · chat · sign-out (team-site-design-system) -->
       <div class="bar-right">
-        <button class="icon-btn" type="button" title="App &amp; notifications" aria-label="App &amp; notifications">
+        <button class="icon-btn" type="button" id="push-btn" data-i18n-title="bell" data-i18n-aria="bell" title="App &amp; notifications" aria-label="App &amp; notifications">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6c-2.95 0-5.1 2.3-5.1 5.25v3.6l-1.55 2.7c-.24.42.06.95.55.95h12.2c.49 0 .79-.53.55-.95l-1.55-2.7v-3.6C17.1 5.9 14.95 3.6 12 3.6z"/><path d="M9.75 18.6a2.3 2.3 0 0 0 4.5 0"/></svg>
         </button>
-        <button class="me set" type="button" id="me-btn" style="--c:var(--gc-7)"><span class="me-dot"></span><span id="me-name">Alex</span></button>
-        <button class="lang-btn" type="button" id="lang-btn">EN</button>
-        <button class="icon-btn theme-btn" type="button" id="theme-btn" title="Light or dark" aria-label="Light or dark" aria-pressed="false">
+        <button class="lang-btn" type="button" id="lang-btn" title="Switch to Korean" aria-label="Language: English. Switch to Korean">EN</button>
+        <button class="icon-btn theme-btn" type="button" id="theme-btn" data-i18n-title="theme" data-i18n-aria="theme" title="Light or dark" aria-label="Light or dark" aria-pressed="false">
           <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 14.6A8.5 8.5 0 0 1 9.4 3.6a8.5 8.5 0 1 0 11 11z"/></svg>
           <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
         </button>
-        <button class="icon-btn chat-btn" type="button" id="chat-btn" title="Team chat" aria-label="Team chat" aria-expanded="false">
+        <button class="icon-btn chat-btn" type="button" id="chat-btn" data-i18n-title="chat" data-i18n-aria="chat" title="Team chat" aria-label="Team chat" aria-expanded="false" aria-controls="chat">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.2c-4.7 0-8.3 3-8.3 6.9 0 2.2 1.2 4.1 3 5.4-.1 1.3-.7 2.5-1.6 3.4 1.9 0 3.6-.7 4.8-1.8.7.2 1.4.2 2.1.2 4.7 0 8.3-3 8.3-7.2S16.7 4.2 12 4.2z"/></svg>
           <i class="chat-dot" hidden></i>
         </button>
-        <a class="icon-btn out-btn" href="#" title="Sign out" aria-label="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16.5 14.5 12 10 7.5M14.5 12H4"/></svg></a>
+        <a class="icon-btn" id="catchup-btn" href="#catchup" data-i18n-title="catchup" data-i18n-aria="catchup" title="Catch up" aria-label="Catch up">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 6.7 9.2 4.4l5.6 2.3 5.4-2.3v12.9l-5.4 2.3-5.6-2.3-5.4 2.3zM9.2 4.4v12.9M14.8 6.7v12.9"/></svg>
+          <i class="btn-dot" hidden></i>
+        </a>
       </div>
     </div>
   </header>
@@ -55,19 +62,23 @@ document.addEventListener("gesturestart",function(e){if(q.matches)e.preventDefau
     <section class="tab-pane" id="pane-calendar" data-pane="calendar">
       <div class="cal-layout">
         <div class="cal-main">
+          <!-- the title on the left; the controls keep their place on the right, whatever the title says (week or month) -->
           <div class="cal-head">
-            <h2 class="cal-title" id="cal-title">–</h2>
-            <div class="cal-nav">
-              <button class="btn ghost sq" type="button" id="cal-prev" title="Previous" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg></button>
-              <button class="btn ghost" type="button" id="cal-today" title="Today" aria-label="Today"><span>Today</span><i class="tdy" aria-hidden="true"></i></button>
-              <button class="btn ghost sq" type="button" id="cal-next" title="Next" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
+            <div class="cal-hd">
+              <h2 class="cal-title" id="cal-title">–</h2>
+              <span class="sync" id="sync"><i></i><span data-i18n="sync.loading">Loading</span></span>
             </div>
-            <div class="cal-view" id="cal-view" role="group" aria-label="Calendar view">
-              <button type="button" data-view="week" aria-pressed="true">Week</button><button type="button" data-view="month" aria-pressed="false">Month</button>
-            </div>
-            <div class="cal-end">
-              <span class="sync" id="sync"><i></i><span>Loading</span></span>
-              <button class="btn primary" type="button" id="cal-add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New event</span></button>
+            <div class="cal-ctl">
+              <div class="cal-nav">
+                <button class="btn ghost sq" type="button" id="cal-prev" title="Previous" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg></button>
+                <button class="btn ghost" type="button" id="cal-today" data-i18n-title="cal.today" data-i18n-aria="cal.today" title="Today" aria-label="Today"><span data-i18n="cal.today">Today</span><i class="tdy" aria-hidden="true"></i></button>
+                <button class="btn ghost sq" type="button" id="cal-next" title="Next" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
+              </div>
+              <div class="cal-view" id="cal-view" role="group" data-i18n-aria="cal.view" aria-label="Calendar view">
+                <button type="button" data-view="week" aria-pressed="true" data-i18n="cal.week">Week</button><button type="button" data-view="month" aria-pressed="false" data-i18n="cal.month">Month</button>
+              </div>
+              <!-- with the group-poll skill: <button class="btn ghost" type="button" id="cal-poll" data-i18n="poll.find">Find a time</button> -->
+              <button class="btn primary" type="button" id="cal-add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="cal.add">New event</span></button>
             </div>
           </div>
           <div class="banner" id="cal-banner" hidden></div>
@@ -75,11 +86,11 @@ document.addEventListener("gesturestart",function(e){if(q.matches)e.preventDefau
         </div>
         <aside class="cal-side">
           <div class="card">
-            <h3 class="card-h">Upcoming</h3>
+            <h3 class="card-h" data-i18n="side.upcoming">Upcoming</h3>
             <ol class="up-list" id="up-list"></ol>
           </div>
           <div class="card">
-            <h3 class="card-h"><span>Calendars</span> <small>Click to hide</small></h3>
+            <h3 class="card-h"><span data-i18n="side.owners">Calendars</span> <small data-i18n="side.ownersHint">Click to hide</small></h3>
             <div class="legend" id="legend"></div>
           </div>
           <div class="card gcal-card" id="gcal-card"></div>
@@ -92,39 +103,39 @@ document.addEventListener("gesturestart",function(e){if(q.matches)e.preventDefau
 <dialog class="dlg" id="ev-dlg" aria-labelledby="ev-dlg-h">
   <form class="dlg-in" id="ev-form" method="dialog" novalidate>
     <div class="dlg-top">
-      <h2 id="ev-dlg-h">New event</h2>
-      <button class="icon-btn" type="button" data-close title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+      <h2 id="ev-dlg-h" data-i18n="ev.new">New event</h2>
+      <button class="icon-btn" type="button" data-close data-i18n-title="cal.close" data-i18n-aria="cal.close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
     </div>
-    <label class="fld"><span>Title</span><input name="title" required maxlength="300" placeholder="e.g. Design review" autocomplete="off"></label>
-    <div class="fld"><span>Calendar</span><div class="seg" id="owner-seg"></div></div>
-    <label class="chk"><input type="checkbox" name="allDay"> <span>All day</span></label>
+    <label class="fld"><span data-i18n="ev.title">Title</span><input name="title" required maxlength="300" data-i18n-ph="ev.titlePh" placeholder="e.g. Design review" autocomplete="off"></label>
+    <div class="fld"><span data-i18n="ev.owner">Calendar</span><div class="seg" id="owner-seg"></div></div>
+    <label class="chk"><input type="checkbox" name="allDay"> <span data-i18n="cal.allday">All day</span></label>
     <div class="dt-row">
-      <label class="fld"><span>Starts</span><input type="date" name="start" required></label>
-      <label class="fld t"><span>&nbsp;</span><input type="time" name="startTime" step="300" aria-label="Start time"></label>
-      <span class="dt-arrow" aria-hidden="true">→</span>
-      <label class="fld"><span>Ends</span><input type="date" name="end" required></label>
-      <label class="fld t"><span>&nbsp;</span><input type="time" name="endTime" step="300" aria-label="End time"></label>
+      <label class="fld"><span data-i18n="ev.start">Starts</span><input type="date" name="start" required></label>
+      <label class="fld t"><span>&nbsp;</span><input type="time" name="startTime" step="300" data-i18n-aria="ev.startTime" aria-label="Start time"></label>
+      <span class="dt-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      <label class="fld"><span data-i18n="ev.end">Ends</span><input type="date" name="end" required></label>
+      <label class="fld t"><span>&nbsp;</span><input type="time" name="endTime" step="300" data-i18n-aria="ev.endTime" aria-label="End time"></label>
     </div>
-    <label class="fld"><span>Location</span><input name="location" maxlength="500" placeholder="e.g. Room 101 · Zoom" autocomplete="off"></label>
-    <label class="fld"><span>Notes</span><textarea name="memo" rows="4" maxlength="8000" placeholder="Links, things to bring…"></textarea></label>
+    <label class="fld"><span data-i18n="ev.loc">Location</span><input name="location" maxlength="500" data-i18n-ph="ev.locPh" placeholder="e.g. Room 101 · Zoom" autocomplete="off"></label>
+    <label class="fld"><span data-i18n="ev.memo">Notes</span><textarea name="memo" rows="4" maxlength="8000" data-i18n-ph="ev.memoPh" placeholder="Links, things to bring…"></textarea></label>
     <p class="dlg-note" id="ev-note"></p>
     <p class="dlg-err" id="ev-err" role="alert"></p>
     <div class="dlg-act">
-      <button class="btn danger" type="button" id="ev-del" hidden>Delete</button>
+      <button class="btn danger" type="button" id="ev-del" data-i18n="ev.delete" hidden>Delete</button>
       <a class="btn ghost" id="ev-glink" target="_blank" rel="noopener" hidden><span>Google Calendar</span><span class="ext" aria-hidden="true">↗</span></a>
-      <button class="btn ghost" type="button" id="ev-comment" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.2c-4.7 0-8.3 3-8.3 6.9 0 2.2 1.2 4.1 3 5.4-.1 1.3-.7 2.5-1.6 3.4 1.9 0 3.6-.7 4.8-1.8.7.2 1.4.2 2.1.2 4.7 0 8.3-3 8.3-7.2S16.7 4.2 12 4.2z"/></svg><span class="lbl">Comment</span><span class="n"></span></button>
+      <button class="btn ghost" type="button" id="ev-comment" data-i18n-title="ev.commentTip" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.2c-4.7 0-8.3 3-8.3 6.9 0 2.2 1.2 4.1 3 5.4-.1 1.3-.7 2.5-1.6 3.4 1.9 0 3.6-.7 4.8-1.8.7.2 1.4.2 2.1.2 4.7 0 8.3-3 8.3-7.2S16.7 4.2 12 4.2z"/></svg><span class="lbl" data-i18n="ev.comment">Comment</span><span class="n"></span></button>
       <span class="cal-spacer"></span>
-      <button class="btn ghost" type="button" data-close>Cancel</button>
-      <button class="btn primary" type="submit" id="ev-save">Save</button>
+      <button class="btn ghost" type="button" data-close data-i18n="ev.cancel">Cancel</button>
+      <button class="btn primary" type="submit" id="ev-save" data-i18n="ev.save">Save</button>
     </div>
   </form>
 </dialog>
 
 <dialog class="dlg day-dlg" id="day-dlg" aria-labelledby="day-dlg-h">
   <div class="dlg-in">
-    <div class="dlg-top"><h2 id="day-dlg-h"></h2><button class="icon-btn" type="button" data-close title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
+    <div class="dlg-top"><h2 id="day-dlg-h"></h2><button class="icon-btn" type="button" data-close data-i18n-title="cal.close" data-i18n-aria="cal.close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
     <ol class="up-list" id="day-list"></ol>
-    <div class="dlg-act"><span class="cal-spacer"></span><button class="btn primary" type="button" id="day-add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New event on this day</span></button></div>
+    <div class="dlg-act"><span class="cal-spacer"></span><button class="btn primary" type="button" id="day-add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="day.add">New event on this day</span></button></div>
   </div>
 </dialog>
 

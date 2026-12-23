@@ -43,12 +43,12 @@ both 280 ms `cubic-bezier(.2,.8,.2,1)`; with reduced motion, no transition. Clos
 
 ## 2. Header button
 
-- `.chat-btn`: the standard 32 px icon button (44 px on phones) with a 19 px speech bubble (stroke 1.7).
-- Open: `aria-expanded=true`, `--ink` on `--fill`.
+- `.chat-btn`: the standard 30 px icon button (44 px on phones) with an 18 px speech bubble (stroke 1.6).
+- Open: `aria-expanded=true`, the bubble in `--accent`.
 - Unread: `.chat-dot`, 8 px, `--accent`, with a 2 px `--paper` ring, at `top: calc(50% - 11px); left: calc(50% + 5px)`.
   Unread = messages from others with an id above the one saved in `site_chat_seen`. A first visit starts with nothing
-  unread. The label becomes "Team chat, 3 new".
-- Order on the right of the header: bell · name · language · theme · **chat** · sign-out.
+  unread. The label becomes "Team chat, 3 new" (팀 채팅, 새 메시지 3개).
+- Order on the right of the header: bell · language · light and dark · **chat** · Catch up.
 
 ## 3. Panel head
 
@@ -69,7 +69,7 @@ chat was opened from). It follows tab, chapter and week changes.
 
 | Part | Value |
 |---|---|
-| List padding | 6 20 14 px (phones 4 16 12 px), scrolls on its own, `overscroll-behavior: contain` |
+| List padding | 6 20 14 px (phones 4 16 12 px), scrolls on its own and stops dead at its ends (`overscroll-behavior: none`) |
 | Day label | Scrolls with its messages (not sticky: a label pinned to the top sat over the message under it). 11.5 px 600 +.02em `--ink4`, padding 12 0 6 px, no background. "Today", "Yesterday", else "Mon, Dec 22" / "12월 22일 (월)" |
 | Item | 9 px above, 10 px below; a `.5px --sep` hairline between items |
 | Name line | 12.5 px: 7 px dot in the member colour (`--gc-N`), name 600 `--ink` (your own: `--accent`), time `--ink4` tabular |
@@ -119,5 +119,6 @@ outside a `[data-chat-page]` root.
 
 ## 8. Words
 
-All strings are in `chat-strings.js` (EN and KO). The header button's label stays English. Dates and times use the
-team's time zone (`TIMEZONE`), not the browser's.
+All words are in `chat-strings.js`, English and Korean with the same keys, and follow the header's EN | KO button; the
+header button's own word is `chat` in `i18n.js`. Dates ("Mon, Dec 22" · "12월 22일 (월)") and times use the team's time zone
+(`TIMEZONE`), not the browser's. Korean: noun phrases on controls (보내기, 삭제 확인), 합니다 in sentences.
