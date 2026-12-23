@@ -50,7 +50,41 @@
   }
 }
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;background:var(--paper);touch-action:manipulation} /* no double-tap zoom */
+html{-webkit-text-size-adjust:100%;background:var(--paper);touch-action:manipulation;-webkit-tap-highlight-color:transparent} /* no double-tap zoom; a press is shaded by the page itself */
+/* The page never moves sideways: tables, formulas and tab rows scroll inside their own box. clip, not hidden: hidden makes
+   a scroll container, and a sticky header inside it comes loose. */
+html,body{overflow-x:clip}
+/* Nothing springs. An inner list or sheet stops at its ends too: overscroll-behavior:none on every scroll area, never
+   contain (that one still springs). What scrolls sideways only says overscroll-behavior-x, or a wheel over a wide table
+   would no longer move the page. */
+html,body{overscroll-behavior:none}
+/* set by still.js: a list that has nothing to scroll hands the wheel on to the page (data-fits); an area with data-on that
+   stands at its end lets the next pull move the page */
+[data-fits]:not(body){overscroll-behavior-y:auto!important}
+@media (pointer:coarse){[data-on=go]{overscroll-behavior-y:auto!important}}
+/* touch devices: <body> scrolls, the window does not (why: still.js, which sets the class). html stays hidden, or body's
+   overflow would go to the window again. position: what a script places at "top: … + scrollY" moves with the text. */
+html.still{height:100%;overflow:hidden}
+html.still body{position:relative;height:100%;overflow:hidden auto}
+/* a page that fits has nothing to scroll (still.js): not the empty room under its last line either */
+html.fits:not(.still),html.fits.still body{overflow-y:hidden}
+@media print{html.still,html.still body{height:auto;overflow:visible}}
+/* a dialog or a sheet is open: the page behind it is held (sheet.js lockPage also stops the finger). Not <body> on a
+   computer, or the sticky header would come loose. */
+html.locked{overflow:hidden}
+html.still.locked body{overflow:hidden}
+/* a scrollbar that takes room (a Mac with a mouse, Windows) keeps it on every tab and behind every window. Without this a tab
+   that fits, opened after a long one, moves the whole site sideways by half a scrollbar, and back again. */
+html:not(.still),html.still body{scrollbar-gutter:stable}
+@supports not (scrollbar-gutter:stable){
+  html:not(.still):not(.locked){overflow-y:scroll}
+  html.locked.sbar body{padding-right:var(--sbar)}
+}
+/* the installed app while something dims the page (theme.js paintStatusBar): the system takes the colour of the strip with
+   the clock from these; .app, which holds the page, keeps its own colour under the dim layer */
+html.dimmed,html.dimmed body{background:var(--strip)}
+html.dimmed .app{background:var(--paper)}
+.strip-edge{position:fixed;inset:0 0 auto;width:100%;height:4px;margin:0;padding:0;border:0;background:var(--strip);pointer-events:none}
 /* room under a bottom sheet's last row: the safe area, or in the iPhone Home Screen app the home indicator (--home, set
    by the pre-paint script because env() stays 0 there without viewport-fit=cover) */
 :root{--sab:max(env(safe-area-inset-bottom,0px),var(--home,0px))}
@@ -59,10 +93,13 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);f
 /* CJK text breaks between words, never inside one; long tokens (URLs) may still wrap */
 body{word-break:keep-all;overflow-wrap:break-word}
 a{color:var(--accent);text-decoration:none}
-a:hover{text-decoration:underline;text-underline-offset:2px}
+@media (hover:hover){a:hover{text-decoration:underline;text-underline-offset:2px}} /* every hover rule sits in hover:hover: on a phone a pressed control would stay shaded */
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0;letter-spacing:inherit}
 input,textarea,select{font:inherit;color:inherit;letter-spacing:inherit}
 :focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:1px}
+/* a press: what is held dims and comes back when the finger lifts. :where keeps this weaker than a control's own rule */
+:where(a,button,summary){transition:opacity .25s}
+:where(a,button,summary):active{opacity:.55;transition:none}
 [hidden]{display:none!important}
 svg{display:block}
 .ext{display:inline-block;margin-left:3px;font-size:.86em;opacity:.6;text-decoration:none}
