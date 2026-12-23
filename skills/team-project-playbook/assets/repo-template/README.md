@@ -6,19 +6,25 @@ Repository of our team ({{MEMBER_NAMES}}) for **{{PROJECT_TITLE}}**.
 - Team site: {{SITE_ORIGIN}}. Each member signs in with their own Google account; only the team gets in.
 - All team work lives in this one repository and on that one site.
 - Everything written in this repository (docs, logs, notes, commit messages) is in **English**.
-- Using an AI assistant? Its rules are in [CLAUDE.md](CLAUDE.md) ([AGENTS.md](AGENTS.md) points there).
+- Using an AI assistant? It starts at [AGENTS.md](AGENTS.md), whatever its name ([CLAUDE.md](CLAUDE.md) and [GEMINI.md](GEMINI.md) point there).
+- What comes next: [HANDOFF.md](HANDOFF.md). What is in work on every branch: `python3 tools/rules.py plans`.
 
 ## Folders
 
 ```
 logs/        weekly logs — weekNN_MMDD/team.md · <member-id>.md        → site "Research log"
 research/    topic folders — <topic>/README.md (current consensus) · notes/
-references/  paper list (papers.csv) · links · paper notes (no PDFs)   → site "References"
-theory/      background chapters, one per file                         → site "Theory"
-code/        calculations and simulations, with the figures they make
+references/  paper list (papers.csv) · links · notes/year-firstauthor-keyword.md (no PDFs)   → site "References"
+theory/      background chapters, one per file (sections.json · <part>/<label>-slug.md · <part>/figures/)   → site "Theory"
+code/        calculations and simulations, with the figures they make (common/ · <topic>/ · results/)
 report/      final report and slides
-site/ functions/ lib/ build.py tools/   the website — only the site owner edits these
+site/        site frame (HTML · CSS · JS) → build.py → dist/ (not committed)
+functions/   Pages Functions (sign-in gate, calendar, notifications) · lib/ the code they share · tools/ local checks
+AGENTS.md    where every AI assistant starts · rules/ one file per topic, and one per member (rules/people/)
+HANDOFF.md   what comes next · handoff/ one plan per piece of work, on its branch
 ```
+
+Member ids (file names) come from `site/data/team.json`.
 
 ## How to upload (for team members)
 

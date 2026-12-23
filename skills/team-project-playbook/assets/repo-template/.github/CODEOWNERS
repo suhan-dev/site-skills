@@ -1,7 +1,11 @@
-# Site files are owned by the site owner. Rules: CLAUDE.md §2.
+# Site files and rules are owned by the site owner. A member's own rules/people/<id>.md is not. Rules: AGENTS.md
 /site/        @{{OWNER_LOGIN}}
 /functions/   @{{OWNER_LOGIN}}
 /lib/         @{{OWNER_LOGIN}}
 /build.py     @{{OWNER_LOGIN}}
 /tools/       @{{OWNER_LOGIN}}
 /.github/     @{{OWNER_LOGIN}}
+/AGENTS.md    @{{OWNER_LOGIN}}
+/CLAUDE.md    @{{OWNER_LOGIN}}
+/GEMINI.md    @{{OWNER_LOGIN}}
+/rules/*.md   @{{OWNER_LOGIN}}

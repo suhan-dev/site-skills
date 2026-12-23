@@ -29,7 +29,7 @@ detail), `assets/` (code to copy, a demo with placeholder data) and `screenshots
 <table>
 <tr>
 <td>1</td>
-<td><a href="skills/team-project-playbook/SKILL.md"><b>Team project playbook</b></a><br><code>team-project-playbook</code><br>The working rules: one repo, English records, weekly logs that lock, branch → PR, Claude sessions with clear roles. Every decision with its reason.</td>
+<td><a href="skills/team-project-playbook/SKILL.md"><b>Team project playbook</b></a><br><code>team-project-playbook</code><br>The working rules: one entry page for every AI assistant, each rule with who said it and for whom it holds, a plan in the handoff before every change, one repo, weekly logs that lock, branch → PR. Every decision with its reason.</td>
 <td></td>
 </tr>
 <tr>

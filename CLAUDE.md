@@ -18,7 +18,7 @@ There are two kinds of jobs here. Find out which one the user wants.
 4. When a step needs a console (Google Cloud, Cloudflare), give the user the exact clicks from that skill's
    `references/setup.md` and wait. **Never ask the user to paste a secret into chat.** Secrets go straight into
    Cloudflare's Variables and Secrets (type Secret) by the user's own hand.
-5. Keep the user's repo following `team-project-playbook` (English docs, never push to `main`, records lock).
+5. Keep the user's repo following `team-project-playbook` (its `AGENTS.md` first, a plan before every change, English docs, never push to `main`, records lock).
 
 ## Job B: change this library
 

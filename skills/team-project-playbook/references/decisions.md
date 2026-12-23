@@ -13,7 +13,7 @@ at the time; it is the most likely reason, written down so the rule is not dropp
   repo, and the site is built from it. One site address for everything.
 - **Why.** The owner wanted a single place for all team work, shared with teammates by one link. One repo means one
   history, one search, one place to link; a second place always ends up out of date.
-- **Enforced by.** The README's first lines; `CLAUDE.md` §1 ("the only repository"); the site builds its Research log,
+- **Enforced by.** The README's first lines; the head of `rules/site.md`; the site builds its Research log,
   References and Theory tabs straight from the repo folders, so content outside the repo does not show up anywhere.
 
 ### D2. Only the site lead edits the site
@@ -24,14 +24,14 @@ at the time; it is the most likely reason, written down so the rule is not dropp
 - **Why.** With teammates and several sessions all uploading, the owner wanted one owner for the site so its look
   stays consistent and nothing is overwritten. Two sessions editing the same stylesheet at once is the failure this
   prevents.
-- **Enforced by.** `CLAUDE.md` §2; `.github/CODEOWNERS` naming the owner for those paths; a branch ruleset with
+- **Enforced by.** `rules/site.md` and `rules/members.md`; `.github/CODEOWNERS` naming the owner for those paths; a branch ruleset with
   "Require review from Code Owners" (private repos need GitHub Pro for this).
 
 ### D3. Research content is open to every session
 - **Decision.** `logs/`, `research/`, `references/`, `code/`, `report/` may be written by any session, following the
   records rules.
 - **Why.** Research must not queue behind the site lead.
-- **Enforced by.** `CLAUDE.md` §2 second bullet; the record-lock check covers the one thing that must not happen there.
+- **Enforced by.** `rules/members.md`; the record-lock check covers the one thing that must not happen there.
 
 ### D4. Folder map: chronological logs apart from topic conclusions
 - **Decision.** `logs/` is the diary (what we did each week); `research/stepN-…/README.md` holds the current team
@@ -39,7 +39,7 @@ at the time; it is the most likely reason, written down so the rule is not dropp
 - **Why.** Following Noble 2009 ("A Quick Guide to Organizing Computational Biology Projects") and Wilson et al. 2017
   ("Good Enough Practices in Scientific Computing"): a diary is never rewritten, conclusions are. Mixing them makes both
   useless.
-- **Enforced by.** The folder map in `CLAUDE.md` §4 and the README; the site shows them as separate tabs.
+- **Enforced by.** The folder map in the README; the site shows them as separate tabs.
 
 ### D5. Names that never change
 - **Decision.** Member ids are lowercase and permanent (`logs/weekNN_MMDD/<id>.md`). Notes are named
@@ -58,7 +58,7 @@ at the time; it is the most likely reason, written down so the rule is not dropp
 - **Why.** The field's papers, tools and terms are English; a translated term is ambiguous and hard to search
   *(inferred)*. English files are also what LLM tools and outside readers read best. Short sentences help the members who
   read English as a second language.
-- **Enforced by.** `CLAUDE.md` §1 and `AGENTS.md`; the first folder rename PR moved every Korean folder name to English.
+- **Enforced by.** `rules/records.md`; the first folder rename PR moved every Korean folder name to English.
 
 ### D7. Site UI English by default, with a KO toggle
 - **Decision.** The site is English by default. EN | KO in the header changes every word of the interface: header,
@@ -109,13 +109,13 @@ at the time; it is the most likely reason, written down so the rule is not dropp
 ### D12. Each person edits only their own file
 - **Decision.** `logs/weekNN_MMDD/<id>.md` belongs to that member; `team.md` belongs to the week's scribe.
 - **Why.** No merge conflicts, and every line has an author.
-- **Enforced by.** `CLAUDE.md` §3; the site's edit links go only to your own file.
+- **Enforced by.** `rules/records.md`; the site's edit links go only to your own file.
 
 ### D13. Mark guesses; compute numbers
 - **Decision.** Reference descriptions end with `(verified)` or `(unverified)`. Numbers in text come from scripts in
   `code/`; assumed parameters go into the step's assumptions table with a reason.
 - **Why.** AI-written summaries sounded certain whether or not they were; hand-computed numbers drifted from the code.
-- **Enforced by.** `CLAUDE.md` §3; reviewers (and Claude) reject a number with no script behind it.
+- **Enforced by.** `rules/research.md`; reviewers (and Claude) reject a number with no script behind it.
 
 ### D14. No PDFs
 - **Decision.** Never commit paper or notice PDFs. Put DOI links in `references/papers.csv`.
@@ -131,7 +131,7 @@ at the time; it is the most likely reason, written down so the rule is not dropp
   environment variables or are generated inside the database on first use. Nothing secret is ever typed into the repo,
   a chat, a log or a screenshot.
 - **Why.** The repo is shared with teammates and tools; the site is reachable by link.
-- **Enforced by.** `.gitignore` (`.dev.vars*`, `.env*`, `*.key.json`, `service-account*.json`); `CLAUDE.md` §3; a
+- **Enforced by.** `.gitignore` (`.dev.vars*`, `.env*`, `*.key.json`, `service-account*.json`); `AGENTS.md` section 2; a
   privacy scan before pushes.
 
 ### D16. No personal information on the site
@@ -139,7 +139,7 @@ at the time; it is the most likely reason, written down so the rule is not dropp
   identifies people by member id; `/api/me` returns the id, never the address. Notification text never includes notes,
   places or addresses.
 - **Why.** Anyone with the link can see the site; notifications show on lock screens.
-- **Enforced by.** `CLAUDE.md` §3; the server code never sends addresses to the page.
+- **Enforced by.** `AGENTS.md` section 2; the server code never sends addresses to the page.
 
 ---
 
@@ -251,7 +251,55 @@ at the time; it is the most likely reason, written down so the rule is not dropp
 - **Enforced by.** Project memory.
 
 ### D30. Decisions are saved the day they are made
-- **Decision.** A decision goes into the repo docs (rules in `CLAUDE.md`, behaviour in `site/README.md`) and into the
+- **Decision.** A decision goes into the repo docs (rules in `rules/`, behaviour in `site/README.md`) and into the
   project memory with the date and the reason, in the same turn it is made.
 - **Why.** Threads end; a new thread that has to re-ask the owner wastes their time.
 - **Enforced by.** Habit, and the memory files being one per subject.
+
+---
+
+## Rules and handoff
+
+### D31. One entry page for every assistant
+- **Decision.** `AGENTS.md` is the one real page. `CLAUDE.md` holds the line `@AGENTS.md`, `GEMINI.md` the line `@./AGENTS.md`, and nothing else stands in them. The entry stays
+  under 120 lines: for whom you work, the plan, what nobody may do, what goes first when rules collide, and a table from "what you are about to do" to the one file to read.
+- **Why.** Before, there was a long page for one assistant and a short version of it for the others. The two drifted apart, and the long one had grown so far that its rules were missed. Codex
+  and Copilot read `AGENTS.md` by themselves; Claude Code and Gemini CLI take a file in through an `@` line. Claude Code reads `AGENTS.md` by itself only where there is no `CLAUDE.md`,
+  and a sentence such as "read AGENTS.md" in it is not followed reliably, so it has to be the import (each tool's documentation, December 2026: look again when you set this up).
+- **Enforced by.** `tools/rules.py check`: size of the entry, and the two pointer files hold only their line.
+
+### D32. Who said a rule and for whom it holds are two facts
+- **Decision.** Every rule stands in one place, first sentence first, with five fields: For, From, Record, Files, Check. Its letter shows who said it: `U` universal, a member's own
+  letter, `Q` not known. Universal means that the team agreed, or that the competition, the law, privacy or the repository itself asks for it, and the rule names which. A member's rule holds in work
+  that member orders; the member who keeps the site can set a rule for everybody who changes it, and then For says `everyone`.
+- **Why.** The owner wanted their own rules, the teammates' rules and universal ones told apart. In a repo that assistants write in, a rule without a
+  speaker looks like law after a week, although an assistant wrote it down once because it seemed sensible. Such a rule is marked and asked about, never guessed.
+- **Enforced by.** `tools/rules.py check`: letter and speaker agree, a universal rule names its basis, a member's file holds only that member's rules for their own work.
+
+### D33. The files you name decide which rules you read
+- **Decision.** Each rule says for which files it holds. Whoever writes a plan names the files, and gets every rule that holds for them and for the person who ordered the work, from all pages at once.
+- **Why.** Nobody reads sixty rules before a small change, and an assistant cannot know which one it has missed. A table of topics helps somebody who has no shell; the script leaves nothing out.
+- **Enforced by.** `tools/rules.py plan` and `for`; the check refuses a rule whose files do not exist any more.
+
+### D34. The plan stands in the handoff before the first change
+- **Decision.** One small file for each piece of work, `handoff/MMDD_<member>_<topic>.md`: who ordered it, which assistant, the steps, the files, the branch, and "Stopped at". It is the first commit of the branch,
+  pushed at once, and its ticks go up with the work. The pull request that finishes the work takes it out. `HANDOFF.md` on `main` holds only what comes next and what waits on whom, one row a line.
+- **Why.** A session can end without a warning, at a usage limit or with its computer. Then the plan is all the next one has. One file for each piece of work, because several sessions that write into the same page
+  collide at every merge; and a script that reads the plans of all branches, because a plan on a branch that nobody opens helps nobody.
+- **Enforced by.** `tools/rules.py pr`: an assistant's pull request without a plan fails, and so does one that changes a file its plan does not name. A person who edits by hand only gets a hint.
+
+### D35. When rules collide, say so
+- **Decision.** Universal rules first, then rules for everybody about these files, then what your person asks for now, then their own standing rules, then skills and habits. An assistant that is asked for something
+  that breaks one of the first two says which rule and who said it, before it does anything. Whoever said a rule can change it. If rules of two members collide, these two decide, and that part waits.
+- **Why.** Without an order each assistant picks one of the two rules by itself, and nobody hears of it.
+- **Enforced by.** `AGENTS.md` section 3. No script can see it: ask a new session what it would do.
+
+### Moving old rules
+
+For a repo that has rules in many places already:
+
+1. Read every place first: the page of each assistant, the README files, the handoff, the comments of the checks. Look up who said what in the chats and in the history, with the date.
+2. Rules go into `rules/`, how-to stays in the guide of its folder, and the folder map goes into the README.
+3. Where two places contradict each other and the same person said both, the newer one holds. Everything else that is unclear becomes a numbered question with a proposal, in the team's language.
+   Until it is answered the old rule holds, marked `Q` or with a `?`.
+4. `python3 tools/rules.py lost origin/main <the old pages>` prints every old sentence that stands nowhere now. Each one is either said in other words somewhere (say where), or somebody dropped it (say who).

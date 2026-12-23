@@ -50,8 +50,27 @@ Paste-ready role texts: [`../assets/session-roles.md`](../assets/session-roles.m
 7. **Never copy a secret through chat.** Secrets are typed by the owner into the host's dashboard, or generated inside the
    database on first use.
 
+## The plan keeps sessions apart
+
+Roles say who usually does what. They do not say what is being done right now, and a new session, a teammate's Codex or a second computer does not know the roles at all. So every piece of
+work has a plan in the repo ([decisions.md](decisions.md), D34):
+
+1. `python3 tools/rules.py plan --topic … --title … --tool … --files …` on a new branch. It writes `handoff/MMDD_<member>_<topic>.md`, shows the plans of all other branches, warns when one
+   of them names the same files, and prints the rules that hold.
+2. Fill it in, commit it alone, push it. Pushing a branch without a pull request starts no check, so it costs nothing.
+3. Tick each step when it ends, and push the tick with the work. If the plan changes, change the steps.
+4. When you stop, for whatever reason: "Stopped at". When all is done: the last pull request takes the file out.
+
+A session that takes over reads that one file, not the chat of the one before. Of two plans that need the same file the older one goes first. A plan that did not move for two days is shown as old:
+ask its member before you go on with it.
+
+Whose session you are decides which personal rules hold: `git config team.member <id>` in every clone, and `rules/people/<id>.md` for what that person said. A session never writes a rule for a
+person it does not work for.
+
 ## Failure modes these rules prevent
 
 - Several threads answering the owner directly: context split, answers disagreed.
 - Site changes from more than one thread at once: conflicting CSS, lost fixes.
-- Rules agreed only in chat: forgotten a week later. Write them into `CLAUDE.md` and memory the same turn.
+- Rules agreed only in chat: forgotten a week later. Write them into `rules/`, with who said them, and into memory the same turn.
+- Two sessions doing the same work, or a session cut off in the middle with nobody knowing how far it got: the plan.
+- An assistant treating its own old note as the owner's wish: the letter and the field "From".
