@@ -4,15 +4,14 @@
 //
 // A week runs 7 days from its first day. Once its last day has passed in the team's time zone, it is closed: a lock in
 // its tab, a "Closed" line, and no edit links (the record-lock check on GitHub refuses edits too).
-import { $, esc, todayIn, diffDays, addDays, md, dShort, dLong, dow, GCOLORS, keepPairs, sideStrip } from "./rec-util.js";
-import { t } from "./rec-strings.js";
+import { $, esc, todayIn, diffDays, addDays, md, dow, GCOLORS, keepPairs, sideStrip } from "./rec-util.js";
+import { t, dShort, dLong, dayName } from "./rec-strings.js";
 import { renderMd, isBlank } from "./md.js";
 
-const DOW_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-
 // Templates for a new file (GitHub's new-file page opens with them). Change them to the team's own headings;
-// keep them in the team's documentation language.
-const TEAM_TPL = (w) => `# Week ${w.no} · ${md(w.date)} (${DOW_LONG[dow(w.date)].slice(0, 3)}) —
+// keep them in the team's documentation language: they do not follow the EN | KO button.
+const TPL_DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const TEAM_TPL = (w) => `# Week ${w.no} · ${md(w.date)} (${TPL_DOW[dow(w.date)]}) —
 
 - Scribe:
 - Attendees:
@@ -69,6 +68,7 @@ export function createRecords(ctx) {
   let data = null;
   let cur = 0;
   let person = null;
+  let seq = 0; // the newest drawing of a week: an older one that is still waiting for its math gives up
 
   const today = () => todayIn(data && data.timeZone);
   // closed once the week's last day has passed (team time): the same rule as tools/check_record_lock.py and weeks.py
@@ -103,12 +103,12 @@ export function createRecords(ctx) {
       const now = td >= w.date && diffDays(w.date, td) < 7;
       const has = w.exists && (w.team && !isBlank(w.team.md) || Object.values(w.people || {}).some((p) => p && !isBlank(p.md)));
       const locked = isLocked(w);
-      return `<button type="button" role="tab" data-week="${i}" aria-selected="${i === cur}" class="${w.exists ? "" : "empty"} ${now ? "now" : ""} ${locked ? "locked" : ""}" title="${esc(t("wk.tip", { n: w.no, a: dLong(w.date), b: dLong(w.end) }))}${locked ? " · " + esc(t("rec.locked")) : ""}">
+      return `<button type="button" role="tab" data-week="${i}" aria-selected="${i === cur}" class="${w.exists ? "" : "empty"} ${now ? "now" : ""} ${locked ? "locked" : ""}" title="${esc(t("rec.tip", { n: w.no, a: dLong(w.date), b: dLong(w.end) }))}${locked ? " · " + esc(t("rec.locked")) : ""}">
         <b>${locked ? LOCK : ""}${esc(t("rec.week", { n: w.no }))}${has ? `<span class="dot" title="${esc(t("rec.hasLog"))}"></span>` : ""}</b><small>${esc(dShort(w.date))} – ${esc(dShort(w.end))}${now ? ` · <em>${esc(t("rec.thisWeek"))}</em>` : ""}</small></button>`;
     }).join("");
     const rows = data.weeks.map((w) => `<tr class="${isLocked(w) ? "locked" : ""}${td >= w.date && !isLocked(w) ? " now" : ""}"><td>${esc(t("rec.week", { n: w.no }))}</td><td>${esc(dLong(w.date))} – ${esc(dLong(w.end))}</td><td>${esc(t("rec.closesAt", { d: dLong(addDays(w.end, 1)) }))}</td><td>${isLocked(w) ? `${LOCK}${esc(t("rec.locked"))}` : td >= w.date ? esc(t("rec.thisWeek")) : ""}</td></tr>`).join("");
     const w0 = data.weeks[0];
-    const rule = w0 ? t("rec.tableP", { a: DOW_LONG[dow(w0.date)], b: DOW_LONG[dow(w0.end)], tz: esc(data.timeZone || "") }) : "";
+    const rule = w0 ? t("rec.tableP", { a: dayName(w0.date), b: dayName(w0.end), tz: esc(data.timeZone || "") }) : "";
     $("#week-table").innerHTML = `<summary>${esc(t("rec.tableSum"))}</summary><p>${rule}</p><table><thead><tr><th>${esc(t("rec.thWeek"))}</th><th>${esc(t("rec.thDates"))}</th><th>${esc(t("rec.thCloses"))}</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
     sideStrip($("#week-tabs"), $(`#week-tabs [data-week="${cur}"]`));
   }
@@ -128,6 +128,7 @@ export function createRecords(ctx) {
   }
 
   async function renderWeek() {
+    const my = ++seq;
     const w = data.weeks[cur];
     const body = $("#week-body");
     if (!w) { body.innerHTML = `<div class="empty-box">${esc(data.error ? t("rec.loadFail", { m: data.error }) : t("rec.none"))}</div>`; return; }
@@ -171,6 +172,7 @@ export function createRecords(ctx) {
       extra = `<div class="card wk-extra"><h3 class="card-h">${esc(t("rec.other"))}</h3><ul>${w.extra.map((x) => `<li><a href="${gh("blob", x.path)}" target="_blank" rel="noopener">${esc(x.name)}</a></li>`).join("")}</ul></div>`;
     }
 
+    if (my !== seq) return;
     body.innerHTML = `
       <div class="wk-top"><div><div class="meta">${esc(dLong(w.date))} – ${esc(dLong(w.end))} · ${esc(w.dir)}/</div><h2>${esc(t("rec.week", { n: w.no }))}${title}</h2></div>
         ${w.exists ? `<a class="btn ghost small" href="${gh("tree", w.dir)}" target="_blank" rel="noopener">${esc(t("rec.folder"))}${EXT}</a>` : ""}</div>
@@ -212,7 +214,7 @@ export function createRecords(ctx) {
     }
   });
 
-  // another language chosen in the header (design system i18n.js): draw again with its words
+  // the header's EN | KO button (design system i18n.js): the same week, member and place on the page, in the other words
   window.addEventListener("site:lang", () => { if (data && show.done) { renderTabs(); renderWeek(); } });
 
   return { show, ensure };

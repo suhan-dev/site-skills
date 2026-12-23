@@ -51,7 +51,7 @@ function measure() {
   if (!html.classList.contains("intro-on")) return;
   secTop = sec.offsetTop;
   const room = sec.offsetHeight - stage.offsetHeight;
-  const docEnd = html.scrollHeight - innerHeight - secTop;
+  const docEnd = document.scrollingElement.scrollHeight - innerHeight - secTop;
   runPx = Math.max(1, Math.min(room, docEnd));
   const want = Math.round(stage.offsetHeight * RUNLEN);
   if (Math.abs(room - want) > 2) console.warn(`Intro: .ix height gives ${room}px of run, intro-story.js wants ${want}px.`);

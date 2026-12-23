@@ -7,11 +7,11 @@ No secrets and no console besides GitHub. About 10 minutes. You need admin right
 | From `assets/` | To the repository |
 |---|---|
 | `.github/workflows/record-lock.yml` | `.github/workflows/record-lock.yml` |
-| `tools/check_record_lock.py`, `tools/test_records.py` | `tools/` |
+| `tools/check_record_lock.py`, `tools/test_records.py`, `tools/test-records.mjs` | `tools/` |
 | `weeks.py` | `tools/weeks.py` |
 | `build_records.py` | next to `build.py` (repository root) |
 | `logs/README.md` | `logs/README.md` (fill the placeholders, paste the week table) |
-| `site/js/records.js`, `rec-util.js`, `rec-strings.js`, `md.js` | `site/js/` |
+| `site/js/records.js`, `rec-util.js`, `rec-strings.js`, `md.js` | `site/js/` (beside the design system's `i18n.js` and `theme.js`, which `rec-strings.js` needs) |
 | `site/css/records.css` | `site/css/` |
 
 Add to `site/data/team.json` (the shape from team-site-setup):

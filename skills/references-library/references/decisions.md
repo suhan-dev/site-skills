@@ -51,7 +51,10 @@ this skill.
 | Before (source) | After (skill) | Why |
 |---|---|---|
 | `(unverified)` showed as "Inferred" | Shows as "Unverified" | The mark should say what the file says. `(inferred)` still reads as a guess. |
-| Marks also in the team's own language, hard-coded | English marks only; add your words to `TAG_RE` and `tagOf` | Keeps the parser and the lint in step (they share one pattern; a test checks it). |
+| Marks also in the team's own language, hard-coded | The file holds English marks only, `(verified)` and `(unverified)`; the page shows them in the reader's language | Keeps the parser and the lint in step (they share one pattern; a test checks it), and the file has one spelling. |
+| English words only, with a function to hand in another table | English and Korean side by side in `refs-strings.js`, added to `i18n.js` | One button in the header changes the whole site; a missing word is seen in review and by the test. |
+| The place on the page moved when the language changed | The row at the reading line is held | Korean and English texts have different heights. |
+| The chosen filter, jump and contents entry in a heavier weight | The same weight with a .35 px stroke | A heavier word is wider, so the words beside it moved. |
 | Two advisors' names hard-coded and shown bold | `highlight: { names, label }` | Every team has different people to point out, or none. |
 | Overview and Tasks always drawn | Optional: no `problem.json` (or `overviewUrl: null`) leaves them out, with their contents and jump entries | Not every team has a brief worth a page. |
 | Project-specific eyebrow and titles in the code | `eyebrow` and `title` in `problem.json`; section words in `refs-strings.js` | Nothing about one project in the code. |

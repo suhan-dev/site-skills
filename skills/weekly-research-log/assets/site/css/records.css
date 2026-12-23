@@ -7,13 +7,13 @@
 .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:24px}
 
 /* ---------- week strip: one tab per week, an underline under the chosen one ---------- */
-.week-tabs{display:flex;gap:0;overflow-x:auto;margin-bottom:14px;border-bottom:.5px solid var(--sep2);scrollbar-width:none}
+.week-tabs{display:flex;gap:0;overflow-x:auto;overscroll-behavior-x:none;margin-bottom:14px;border-bottom:.5px solid var(--sep2);scrollbar-width:none}
 .week-tabs::-webkit-scrollbar{display:none}
 .week-tabs button{position:relative;flex:1 0 auto;display:grid;gap:0;justify-items:center;padding:6px 12px 9px;color:var(--ink3);text-align:center;transition:box-shadow .15s}
 .week-tabs button b{font-size:13px;font-weight:600;color:var(--ink2);display:flex;align-items:center;letter-spacing:-.01em}
 .week-tabs button small{font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .week-tabs button small em{font-style:normal;color:var(--accent);font-weight:600}
-.week-tabs button:hover b{color:var(--ink)}
+@media (hover:hover){.week-tabs button:hover b{color:var(--ink)}}
 .week-tabs button.empty b{color:var(--ink3);font-weight:500}
 .week-tabs button[aria-selected=true]{box-shadow:inset 0 -2px 0 var(--ink)}
 .week-tabs button[aria-selected=true] b{color:var(--ink)}
@@ -35,14 +35,15 @@
 .doc-card>header h3{margin:0;font-size:15px;font-weight:600;letter-spacing:-.015em}
 .doc-card>header .sp{flex:1}
 .doc-card>header a,.person-tabs>a{font-size:12.5px;font-weight:500;text-decoration:none;color:var(--accent);padding:4px 8px;border-radius:7px}
-.doc-card>header a:hover,.person-tabs>a:hover{background:var(--fill)}
+@media (hover:hover){.doc-card>header a:hover,.person-tabs>a:hover{background:var(--fill)}}
 .doc-card .doc{padding:0 0 12px}
-/* one tab per member: a dot in their colour and the name; the chosen one darker and bolder, an empty log fainter */
+/* one tab per member: a dot in their colour and the name; the chosen one darker with a thin stroke (a heavier weight would
+   move its neighbours), an empty log fainter */
 .person-tabs{display:flex;align-items:center;gap:2px 14px;flex-wrap:wrap;padding:8px 0;border-bottom:.5px solid var(--sep)}
 .person-tabs button{display:inline-flex;align-items:center;gap:7px;height:30px;font-size:13.5px;font-weight:500;color:var(--ink3)}
 .person-tabs button::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
-.person-tabs button:hover{color:var(--ink)}
-.person-tabs button[aria-selected=true]{color:var(--ink);font-weight:600}
+@media (hover:hover){.person-tabs button:hover{color:var(--ink)}}
+.person-tabs button[aria-selected=true]{color:var(--ink);-webkit-text-stroke:.35px currentColor}
 .person-tabs button.empty{color:var(--ink4)}
 .person-tabs .sp{flex:1}
 .empty-box{padding:22px 0;color:var(--ink3);font-size:13.5px}
@@ -60,7 +61,7 @@
 .wk-state.locked{color:var(--ink3)}
 .wk-table{margin:0 0 4px;font-size:13px;color:var(--ink2)}
 .wk-table summary{cursor:pointer;color:var(--ink3);font-size:12.5px;width:max-content;padding:2px 4px;border-radius:6px}
-.wk-table summary:hover{color:var(--ink)}
+@media (hover:hover){.wk-table summary:hover{color:var(--ink)}}
 .wk-table p{margin:8px 0}
 .wk-table table{border-collapse:collapse;min-width:min(620px,100%);font-variant-numeric:tabular-nums}
 .wk-table td,.wk-table th{padding:6px 14px 6px 0;border-bottom:.5px solid var(--sep);text-align:left;font-size:12.5px}

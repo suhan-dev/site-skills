@@ -15,7 +15,7 @@ const refs = createRefs({
   team,
   refsUrl: "./data/refs.json",
   overviewUrl: "./site/data/problem.json",
-  highlight: { names: ["B. Hart", "C. Lin"], label: "our advisors" }, // made-up names
+  highlight: { names: ["B. Hart", "C. Lin"], label: { en: "our advisors", ko: "지도 교수" } }, // made-up names
 });
 await refs.show();
 if (q.get("q")) { const i = document.getElementById("paper-q"); i.value = q.get("q"); i.dispatchEvent(new Event("input", { bubbles: true })); }

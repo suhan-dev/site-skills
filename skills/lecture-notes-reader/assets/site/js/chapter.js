@@ -12,6 +12,7 @@
 //               caption instead, without its own "Figure L.n."; the alt text stays on the image for screen readers.
 //   links       relative links to other chapters (../oscillations/o1-damped-oscillators.md#anchor) stay inside the site.
 //               A link to a chapter that is not published yet shows as plain gray text (.soon) until it is.
+import { t } from "./theory-strings.js";
 import { renderMd, resolve, encPath } from "./md.js";
 
 const enc = encodeURIComponent;
@@ -233,7 +234,7 @@ function resolveRefs(root, { eqs, figs, data, s, label, mode }) {
     if (!href) {
       const bad = doc.createElement("span");
       bad.className = "xref bad";
-      bad.title = "Unknown reference: " + key;
+      bad.title = key; // for the author: check_chapters.mjs names it too
       bad.textContent = "(??)";
       a.replaceWith(bad);
       continue;
@@ -298,7 +299,8 @@ export async function renderChapter(data, s, c, { mode = "tab" } = {}) {
   for (const a of root.querySelectorAll(`a[href="${NOT_YET}"]`)) {
     const sp = document.createElement("span");
     sp.className = "soon";
-    sp.title = "Not published yet";
+    sp.title = t("th.soon");
+    sp.dataset.i18nTitle = "th.soon";
     sp.append(...a.childNodes);
     a.replaceWith(sp);
   }

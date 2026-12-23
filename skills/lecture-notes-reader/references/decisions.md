@@ -81,3 +81,6 @@ Mined from the source site's git history (all in November 2026) and its specs. "
 - `repo`, `branch`, `root` and `base` travel in `theory.json` instead of a separate team file, so the reader makes one
   request. Without a repository, links to non-chapter files become `#` instead of a broken GitHub address.
 - The dark `theme-color` is the dark paper (`#1c1c1e`) instead of black.
+- Both pages read in English or Korean. First the tab was drawn again after a switch; now the words change in place,
+  because rendering a long chapter again takes time and moves the line one is reading.
+- What is chosen no longer turns bolder (600 → a thin stroke), and the lists stop dead at their ends instead of springing.

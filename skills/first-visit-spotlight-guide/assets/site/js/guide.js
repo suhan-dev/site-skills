@@ -4,7 +4,8 @@
 // - It starts by itself once per member (picked(id)), a moment after the member is known, never for the ids in noAuto.
 //   "Seen" is kept in this browser (localStorage) and, when the site has the sign-in gate, on the server for the member
 //   (GET /api/me seen.guide, POST /api/me { seen: "guide" }), so a second device or a cleared browser doesn't show it again.
-// - It reopens from a "Site guide" item in the member's menu (menuItem).
+// - It reopens from "Site guide" (menuItem): at the foot of the bell's sheet (ios-webapp-push), or in the member's name menu.
+// - Its words follow the header's EN | KO button (guide-strings.js).
 // - Read-only: the page under it can't be clicked, scrolled by the user or focused (inert), so nothing is changed by
 //   accident. Esc, Skip and Done all end it and all count as seen.
 // - Keys: → and Enter go on, ← goes back, Esc skips; Tab stays inside the panel.
@@ -15,8 +16,9 @@
 //   at:    the elements to spotlight (the visible ones are joined into one hole);
 //   alt:   a visible container to spotlight when none of them shows (e.g. a button hidden on phones);
 //   tight: spotlight the words, not the whole box (a header tab that is 52 px tall);
-//   title, text: strings, or functions ({ name, phone }) → string.
+//   title, text: { en, ko }, each a string or a function ({ name, phone }) → string. One language: just the string.
 //   No `at`, or nothing visible: no hole, and the panel is centred.
+import { t, say } from "./guide-strings.js";
 
 const PHONE = "(max-width: 760px)";
 const EASE = 280; // spotlight and panel movement between steps, ms
@@ -60,19 +62,18 @@ export function createGuide({
   app = "#app", // the page under the guide: made inert while it is open
   bar = ".bar", // the sticky header: a target below it is never spotlit under it
   home = null, // { pane, hash }: if that pane is hidden, switch to it (location.replace(hash)) while the tour runs
-  returnFocus = "#me-btn", // focus goes here when the guide ends
-  menuItem = null, // a button (or selector) that opens the guide again, e.g. "Site guide" in the name menu
+  returnFocus = "#push-btn,#me-btn", // focus goes here when the guide ends: where it can be found again
+  menuItem = null, // a button (or selector) that opens the guide again, "Site guide"; it may stand hidden until there is a guide
   blocked = () => document.documentElement.classList.contains("intro-on") || !!document.querySelector("dialog[open]"),
   key = (id) => `site_guide_v1_${id}`,
   delay = 400, // after the member is known
-  words = { skip: "Skip", back: "Back", next: "Next", done: "Done", step: (n, of) => `Step ${n} of ${of}` },
 } = {}) {
   let root = null, hole, panel, hEl, pEl, dots, srStep, skipB, backB, nextB;
   let active = false, i = 0, raf = 0, t0 = 0, timer = 0;
   let from = null, cur = null, pFrom = null, pCur = null, memo = null;
   const NO_AUTO = new Set(noAuto);
   const ctx = () => { const m = me(); return { name: m ? m.name || m.id : "", phone: phone() }; };
-  const val = (v) => (typeof v === "function" ? v(ctx()) : v);
+
 
   /** The step's target: its rectangle (viewport px) and whether it sits in the header. */
   function target(s) {
@@ -98,7 +99,7 @@ export function createGuide({
     root.setAttribute("aria-modal", "true");
     root.setAttribute("aria-labelledby", "guide-h");
     root.setAttribute("aria-describedby", "guide-p");
-    root.setAttribute("data-lang-fixed", "");
+
     root.innerHTML = `<div class="guide-hole none" aria-hidden="true"></div>
       <section class="guide-panel">
         <div class="guide-top"><h2 class="guide-h" id="guide-h"></h2><button type="button" class="guide-skip"></button></div>
@@ -118,8 +119,6 @@ export function createGuide({
     skipB = $(".guide-skip", root);
     backB = $(".guide-back", root);
     nextB = $(".guide-next", root);
-    skipB.textContent = words.skip;
-    backB.textContent = words.back;
     skipB.addEventListener("click", () => stop());
     backB.addEventListener("click", () => { if (i > 0) go(i - 1); });
     nextB.addEventListener("click", () => (i < steps.length - 1 ? go(i + 1) : stop()));
@@ -131,15 +130,23 @@ export function createGuide({
     document.body.appendChild(root);
   }
 
+  /** The words of the step that is shown. */
+  function speak() {
+    const s = steps[i], who = ctx();
+    hEl.textContent = say(s.title, who);
+    pEl.textContent = say(s.text, who);
+    srStep.textContent = t("guide.step", { n: i + 1, of: steps.length });
+    skipB.textContent = t("guide.skip");
+    backB.textContent = t("guide.back");
+    nextB.textContent = t(i === steps.length - 1 ? "guide.done" : "guide.next");
+  }
+
   function go(n) {
     i = n;
     const s = steps[n];
-    hEl.textContent = val(s.title);
-    pEl.textContent = val(s.text);
-    srStep.textContent = words.step(n + 1, steps.length);
+    speak();
     dots.forEach((d, k) => d.classList.toggle("on", k === n));
     backB.disabled = n === 0;
-    nextB.textContent = n === steps.length - 1 ? words.done : words.next;
     from = cur && { ...cur };
     pFrom = pCur && { ...pCur };
     t0 = performance.now();
@@ -294,8 +301,11 @@ export function createGuide({
     timer = setTimeout(start, delay);
   }
 
+  window.addEventListener("site:lang", () => { if (active) speak(); });
+
   const item = menuItem && $(menuItem);
   if (item) {
+    item.hidden = false;
     item.addEventListener("click", () => {
       const d = item.closest("dialog");
       if (d && d.open) d.close();

@@ -9,6 +9,14 @@
 //              opens there. Without one it goes back to where this chapter was last read, here or in the Theory tab
 //              (chapter.js keepPlace, per chapter).
 //   parts      the part is named above the title, and previous / next say so when they cross into another part.
+//   words      EN | KO in the top line, the same saved choice as the main site. They change in place (theory-strings.js word()):
+//              the chapter is not drawn again, so the reader stays at the line.
+// from the design system (team-site-design-system): the page held behind an open sheet, the colour of the strip with the clock
+// in the installed app, and the words
+import { lockPage, unlockPage } from "./sheet.js";
+import { paintStatusBar, LANG_KEY } from "./theme.js";
+import { LANG, setLang, wireLangButton } from "./i18n.js";
+import { t, word } from "./theory-strings.js";
 import { renderChapter, readerUrl, tabUrl, labelOf, findChapter, allChapters, fitWide, sectionAt, readPlace, keepPlace, placeEl } from "./chapter.js";
 
 const $ = (s) => document.querySelector(s);
@@ -23,8 +31,7 @@ const SITE = (document.querySelector('meta[name="application-name"]') || {}).con
 const HOME = "/#theory"; // the Theory tab of the main page
 
 /* ---------- light / dark (same key and attribute as the main site) ---------- */
-const prefersDark = matchMedia("(prefers-color-scheme: dark)");
-const isDark = () => (root.dataset.theme ? root.dataset.theme === "dark" : prefersDark.matches);
+const isDark = () => root.dataset.theme === "dark"; // the script in <head> always sets it (theme.js PREPAINT)
 const paintTheme = () => $("#rd-theme").setAttribute("aria-pressed", String(isDark()));
 $("#rd-theme").addEventListener("click", () => {
   root.dataset.theme = isDark() ? "light" : "dark";
@@ -33,23 +40,25 @@ $("#rd-theme").addEventListener("click", () => {
 });
 // a change in another tab of the site (the main page) follows here
 window.addEventListener("storage", (e) => {
+  if (e.key === LANG_KEY) { setLang(e.newValue); $("#lang-btn").textContent = LANG.toUpperCase(); return; }
   if (e.key !== THEME_KEY) return;
   if (e.newValue === "light" || e.newValue === "dark") root.dataset.theme = e.newValue;
-  else delete root.dataset.theme;
   paintTheme();
 });
-prefersDark.addEventListener("change", paintTheme);
 paintTheme();
 $("#rd-print").addEventListener("click", () => window.print());
+wireLangButton();
 
 /* ---------- the chapter ---------- */
 const doc = $("#rd-doc");
 const toc = $("#rd-toc");
 
-function notFound(msg) {
-  document.title = `Chapter not found · ${SITE}`;
+function notFound(key) {
+  const name = () => { document.title = `${t(key).replace(/\.$/, "")} · ${SITE}`; };
+  name();
+  window.addEventListener("site:lang", name);
   toc.hidden = true;
-  doc.innerHTML = `<p class="rd-missing">${esc(msg)} <a href="${HOME}">Back to Theory</a></p>`;
+  doc.innerHTML = `<p class="rd-missing">${word(key)} <a href="${HOME}">${word("rd.back")}</a></p>`;
   doc.removeAttribute("aria-busy");
 }
 
@@ -80,9 +89,8 @@ function contents(data, s, c, outline) {
 
 function pnLink(data, x, cls, here) {
   if (!x) return "";
-  const word = cls === "prev" ? "Previous" : "Next";
   const cross = x.s.id !== here.id; // the neighbour is in another part
-  const head = cross ? `<small>${word} part</small><b>${partNo(data.sections.indexOf(x.s))} · ${esc(x.s.title)}</b>` : `<small>${word}</small>`;
+  const head = cross ? `<small>${word(`rd.${cls}Part`)}</small><b>${partNo(data.sections.indexOf(x.s))} · ${esc(x.s.title)}</b>` : `<small>${word(`th.${cls}`)}</small>`;
   return `<a class="${cls}${cross ? " cross" : ""}" href="${readerUrl(x.s.id, x.c.id)}" rel="${cls}">${head}<span>${esc(labelOf(x.c))} · ${esc(x.c.title)}</span></a>`;
 }
 
@@ -117,7 +125,7 @@ function spy(onMove) {
       }
       if (where) {
         const a = links[1] && links[1][cur];
-        where.innerHTML = a ? a.innerHTML : `<span class="n">${esc(where.dataset.label)}</span><span>Contents</span>`;
+        where.innerHTML = a ? a.innerHTML : `<span class="n">${esc(where.dataset.label)}</span>${word("rd.toc")}`;
       }
     }
     if (onMove) onMove(at);
@@ -141,6 +149,7 @@ function phoneBar() {
   if (!bar) return;
   const btn = $("#rd-bar-btn"), sheet = $("#rd-sheet"), scrim = $("#rd-scrim");
   const set = (open) => {
+    if (open === sheet.hidden) (open ? lockPage : unlockPage)(); // the text stays where it is under the list
     btn.setAttribute("aria-expanded", String(open));
     sheet.hidden = !open;
     scrim.hidden = !open;
@@ -163,9 +172,9 @@ function phoneBar() {
 async function main() {
   const parts = location.pathname.split("/").filter(Boolean).map(dec); // ["theory", sub-tab, chapter]
   const data = await fetch("/data/theory.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  if (!data || !Array.isArray(data.sections)) return notFound("Couldn't load the chapters.");
+  if (!data || !Array.isArray(data.sections)) return notFound("rd.noData");
   const hit = parts[0] === "theory" && parts.length >= 3 ? findChapter(data, parts[1], parts[2]) : null;
-  if (!hit) return notFound("Chapter not found.");
+  if (!hit) return notFound("rd.noChapter");
   const { s, c } = hit;
   const label = labelOf(c);
   const part = data.sections.indexOf(s);
@@ -187,28 +196,34 @@ async function main() {
     if (ref && ref.origin === location.origin && ref.pathname === "/" && history.length > 1) { e.preventDefault(); history.back(); }
   });
 
-  const nav = `<p class="rd-toc-h">Contents</p>${contents(data, s, c, outline)}`;
+  const aria = (k) => `data-i18n-aria="${k}" aria-label="${esc(t(k))}"`;
+  const nav = `<p class="rd-toc-h">${word("rd.toc")}</p>${contents(data, s, c, outline)}`;
   toc.innerHTML = nav;
   toc.classList.add("rd-nav");
   doc.innerHTML = `
     <header class="rd-head">
-      <p class="rd-part-h"><span class="pn">Part ${partNo(part)}</span><a href="/${back}">${esc(s.title)}</a></p>
+      <p class="rd-part-h"><span class="pn" id="rd-part"></span><a href="/${back}">${esc(s.title)}</a></p>
       <h1><span class="hn">${esc(label)}</span>${esc(c.title)}</h1>
     </header>
     <div class="rd-bar" id="rd-bar">
-      <button class="rd-bar-btn" type="button" id="rd-bar-btn" aria-expanded="false" aria-controls="rd-sheet" aria-label="Contents">
+      <button class="rd-bar-btn" type="button" id="rd-bar-btn" aria-expanded="false" aria-controls="rd-sheet" ${aria("rd.toc")}>
         <span class="rd-where" id="rd-where" data-label="${esc(label)}"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
       </button>
-      <nav class="rd-sheet rd-nav" id="rd-sheet" aria-label="Contents" hidden>${contents(data, s, c, outline)}</nav>
+      <nav class="rd-sheet rd-nav" id="rd-sheet" ${aria("rd.toc")} hidden>${contents(data, s, c, outline)}</nav>
     </div>
     <div class="doc rd-text">${html}</div>
-    ${prev || next ? `<nav class="rd-pn" aria-label="Previous and next chapter">${pnLink(data, prev, "prev", s)}${pnLink(data, next, "next", s)}</nav>` : ""}`;
+    ${prev || next ? `<nav class="rd-pn" ${aria("th.pn")}>${pnLink(data, prev, "prev", s)}${pnLink(data, next, "next", s)}</nav>` : ""}`;
+  // the one word with a number in it: i18n.js cannot fill it in by itself
+  const number = () => { $("#rd-part").textContent = t("rd.part", { n: partNo(part) }); };
+  number();
+  window.addEventListener("site:lang", number);
   document.body.insertAdjacentHTML("beforeend", '<div class="rd-scrim" id="rd-scrim" hidden></div>');
   doc.removeAttribute("aria-busy");
 
   const text = doc.querySelector(".rd-text");
   fitWide(text);
   phoneBar();
+  paintStatusBar();
 
   // the place to open at: a section (or equation, figure) named in the address, else where this chapter was last read
   const key = `${s.id}/${c.id}`;

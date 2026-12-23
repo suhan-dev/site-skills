@@ -1,5 +1,5 @@
 {
-  "_note": "Optional. The References tab's Overview and Tasks sections. One block per language; en is the fallback. A fact with kpi becomes a row of numbers. Delete the file (or pass overviewUrl: null) to leave both sections out.",
+  "_note": "Optional. The References tab's Overview and Tasks sections. One block per language, for the header's EN | KO button; en is the fallback, so a ko block may be left out. A fact with kpi becomes a row of numbers. Delete the file (or pass overviewUrl: null) to leave both sections out.",
   "en": {
     "eyebrow": "{{SITE_NAME}} · {{START_DATE}} – {{END_DATE}}",
     "title": "{{PROJECT_TITLE}}",

@@ -87,7 +87,8 @@ right after the week's name, the closing-table summary gets a `›` that turns 9
 
 ## 5. Week strip (`.week-tabs`)
 
-- A flex row that scrolls sideways (`overflow-x:auto`, scrollbar hidden), `.5px --sep2` line under it, margin-bottom 14.
+- A flex row that scrolls sideways (`overflow-x:auto; overscroll-behavior-x:none`, scrollbar hidden), `.5px --sep2` line
+  under it, margin-bottom 14. It stops dead at both ends, and a wheel over it still moves the page.
 - Each tab `flex:1 0 auto`, so few weeks share the width and many weeks scroll. Padding `6px 12px 9px`, centred.
   - Name (`b`): 13 / 600, −.01em, `--ink2`. Hover `--ink`.
   - Dates (`small`): "Jan 19 – Jan 25", 11 px, tabular, no wrap, `--ink3`.
@@ -137,7 +138,8 @@ Both columns are `.doc-card`: a `.5px --sep2` line on top, no box, `min-width:0`
   - Links (right): "Edit on GitHub ↗" (open week) or "View on GitHub ↗" (closed week), 12.5 / 500 `--accent`, padding
     `4px 8px`, radius 7, hover `--fill`. Phone: invisible 44 px tap area.
 - **Member tabs** (`.person-tabs`): gap `2px 14px`, wraps. Each: 30 high (phone 44), an 8 px dot in the member's colour
-  (`--gc-N` from `colorId`), 13.5 / 500 `--ink3`. Hover `--ink`. Chosen `--ink`, 600. A member with nothing written
+  (`--gc-N` from `colorId`), 13.5 / 500 `--ink3`. Hover `--ink`. Chosen `--ink` with a .35 px stroke of the same colour,
+  never a heavier weight: the names beside it would move. A member with nothing written
   `--ink4`. The signed-in member's tab is chosen first.
 - **Body**: the log rendered by `md.js` inside `.doc` (doc.css: 15 px, line-height 1.7, `--ink2`; headings `--ink`;
   task lists with hanging boxes; tables that scroll sideways; KaTeX math; images radius 10). Desktop shrinks a log's
@@ -174,9 +176,9 @@ comments and "> hint" quotes.
 | closed week | locks on the tab and the line, View links, no create or write buttons |
 | not started | hollow dot line, Create from template (writing ahead is allowed) |
 | after the last week | the last week is chosen |
-| hover | tab names and member names to `--ink`; links get a `--fill` background |
+| hover | tab names and member names to `--ink`; links get a `--fill` background. Only where there is a pointer that hovers (`@media (hover:hover)`): on a phone a pressed control would stay shaded |
 | focus | the design system's ring (3 px accent at 55 %) |
-| selected | 2 px `--ink` underline (week), `--ink` 600 (member) |
+| selected | 2 px `--ink` underline (week), `--ink` with a .35 px stroke (member); no change of weight |
 | disabled | none; closed weeks hide actions instead of disabling them |
 | today | " · This week" in the strip, bold row in the closing table |
 | past | closed: `--ink3` names with a lock, `--ink4` rows in the table |
@@ -186,7 +188,13 @@ comments and "> hint" quotes.
 Only colour and underline changes, .15 s (`transition:box-shadow .15s` on tabs, the summary arrow's rotation). No page
 animation. Reduced motion removes both transitions.
 
-## 11. Address and focus
+## 11. Address and language
 
 - The week's number goes into the address (`#records/3`) so a link opens that week. `show(3)` opens it from code.
-- `site:lang` (the design system's language button) draws the tab again, so a second language can swap the words.
+- The header's EN | KO button (design system `i18n.js`) changes every word above. The markup carries its keys
+  (`data-i18n="rec.h"`); what `records.js` draws is drawn again on the `site:lang` event. The week, the member, the open
+  closing table and the place on the page stay. The logs, their titles and the templates are content and do not change.
+- Dates: "Jan 5" and "Tue, Jan 5" in English, "1.05" and "1월 5일 (화)" in Korean (`dShort()`, `dLong()` in
+  `rec-strings.js`). Weeks: "Week 3", "3주차".
+- Korean: noun phrases on controls (양식으로 만들기, GitHub에서 편집), 합니다 in sentences. The longest label on a phone is
+  "GitHub에서 편집 ↗", about 120 px at 12.5 px, beside "회의 기록" (about 65 px) in a row of 288 px.

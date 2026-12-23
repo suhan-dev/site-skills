@@ -3,11 +3,15 @@
 // Data: refs.json (build_refs.py) and problem.json. A contents column on the left follows the reading; on phones it is a
 // row of jumps that stays under the header.
 import { $, $$, esc, keepPairs } from "./refs-util.js";
-import { t } from "./refs-strings.js";
+import { LANG } from "./i18n.js";
+import { t, L } from "./refs-strings.js";
 import { renderMd } from "./md.js";
 
-// a CSV row's topic: the "group" column (or "step", the source site's name for it); blank → Other
-const groupOf = (p) => String(p.group || p.step || "").trim().replace(/\s+/g, " ") || t("refs.other");
+// a CSV row's topic: the "group" column (or "step", the source site's name for it); blank → Other. The key is the same in
+// every language, so a filter that is on stays on; nameOf() is what one reads.
+const OTHER = "Other";
+const groupOf = (p) => String(p.group || p.step || "").trim().replace(/\s+/g, " ") || OTHER;
+const nameOf = (g) => (g === OTHER ? t("refs.other") : g);
 
 // Split by "## Title". A section whose items are all "- [Name](url) — description" becomes a link list, any other
 // section is rendered as Markdown text.
@@ -45,8 +49,8 @@ export function sections(src) {
 // "(unverified)" or "(verified)" at the end of a description becomes a small coloured word after the title
 export const TAG_RE = /\s*\((unverified|inferred|verified)\)\s*/gi;
 export function tagOf(desc) {
-  if (/\((unverified|inferred)\)/i.test(desc)) return ["guess", t("tag.guess")];
-  if (/\(verified\)/i.test(desc)) return ["ok", t("tag.ok")];
+  if (/\((unverified|inferred)\)/i.test(desc)) return ["guess", t("refs.guess")];
+  if (/\(verified\)/i.test(desc)) return ["ok", t("refs.ok")];
   return null;
 }
 
@@ -54,17 +58,19 @@ export function tagOf(desc) {
 //   team        team.json: repo ("owner/name"), branch
 //   refsUrl     "/data/refs.json" (build_refs.py)
 //   overviewUrl "/data/problem.json", or null for no Overview and Tasks sections
-//   highlight   { names: ["A. Author"], label: "our advisors" }: names shown bold in author lists, with a tooltip
+//   highlight   { names: ["A. Author"], label: "our advisors" }: names shown bold in author lists, with a tooltip.
+//               The label may be { en, ko }.
 //   groups      ["Task 1", "Task 2", …]: the order of the topic filters (default: natural order, "Other" last)
 //   pane        the tab's element ("#pane-refs"); the contents only follow the reading while it is shown
-//   lang        () => "en" | "ko" …: which language block of problem.json to show
+//   lang        () => "en" | "ko" …: which language block of problem.json to show (default: the header's EN | KO button)
 export function createRefs(ctx) {
   const { team, refsUrl = "/data/refs.json", overviewUrl = "/data/problem.json", highlight = null, pane = "#pane-refs" } = ctx;
-  const lang = ctx.lang || (() => document.documentElement.lang || "en");
+  const lang = ctx.lang || (() => LANG);
   const hlNames = (highlight && highlight.names) || [];
   let data = null;
   let filter = "all";
   let q = "";
+  let seq = 0; // the newest drawing: an older one that is still waiting for its math gives up
 
   async function ensure() {
     if (data) return data;
@@ -78,14 +84,13 @@ export function createRefs(ctx) {
 
   function order(keys) {
     const pos = (k) => { const i = (ctx.groups || []).indexOf(k); return i < 0 ? 1e6 : i; };
-    const other = t("refs.other");
-    return keys.sort((x, y) => (x === other) - (y === other) || pos(x) - pos(y) || x.localeCompare(y, undefined, { numeric: true }));
+    return keys.sort((x, y) => (x === OTHER) - (y === OTHER) || pos(x) - pos(y) || x.localeCompare(y, undefined, { numeric: true }));
   }
 
   function authorsHtml(a) {
     if (!hlNames.length) return esc(a);
     const re = new RegExp(hlNames.map((n) => esc(n).replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s")).join("|"), "g");
-    return esc(a).replace(re, (m) => `<b title="${esc(highlight.label || "")}">${m}</b>`);
+    return esc(a).replace(re, (m) => `<b title="${esc(L(highlight.label))}">${m}</b>`);
   }
 
   function renderPapers() {
@@ -99,7 +104,7 @@ export function createRefs(ctx) {
     const groups = {};
     for (const p of rows) (groups[groupOf(p)] = groups[groupOf(p)] || []).push(p);
     box.innerHTML = order(Object.keys(groups)).map((g) => `
-      <div class="grp">${esc(g)}<small>${esc(t("refs.n", { n: groups[g].length }))}</small></div>
+      <div class="grp">${esc(nameOf(g))}<small>${esc(t("refs.n", { n: groups[g].length }))}</small></div>
       ${groups[g].sort((a, b) => (b.year || "").localeCompare(a.year || "")).map((p) => `<div class="paper"><span class="yr">${esc(p.year)}</span><div>
         <a class="ti" href="${esc(p.url || (p.doi ? "https://doi.org/" + p.doi : "#"))}" target="_blank" rel="noopener">${esc(p.title)}</a>
         <div class="au">${authorsHtml(p.authors)}</div>
@@ -110,6 +115,7 @@ export function createRefs(ctx) {
   }
 
   async function render() {
+    const my = ++seq;
     await ensure();
     const P = data.problem && (data.problem[lang()] || data.problem.en);
     const secs = data.secs;
@@ -120,7 +126,6 @@ export function createRefs(ctx) {
     if (P) toc += `<b>${esc(t("refs.comp"))}</b><a href="#refs" data-jump="sec-overview">${esc(t("refs.overview"))}</a>${P.steps && P.steps.length ? `<a href="#refs" data-jump="sec-steps">${esc(t("refs.steps"))}</a>` : ""}`;
     if (secs.length) toc += `<b>${esc(t("refs.links"))}</b>` + secs.map((s) => `<a href="#refs" data-jump="${s.id}">${esc(s.title)}</a>`).join("");
     toc += `<b>${esc(t("refs.papers"))}</b><a href="#refs" data-jump="sec-papers">${esc(t("refs.lab"))}<small>${data.papers.length}</small></a>`;
-    $("#refs-toc").innerHTML = toc;
 
     let html = "";
     if (P) {
@@ -152,20 +157,42 @@ export function createRefs(ctx) {
       html += `</section>`;
     }
     const csv = `<a href="https://github.com/${esc(team.repo)}/blob/${esc(team.branch || "main")}/references/papers.csv" target="_blank" rel="noopener">references/papers.csv</a>`;
-    const hl = hlNames.length && highlight.label ? t("refs.hl", { label: highlight.label }) : "";
+    const hl = hlNames.length && L(highlight.label) ? t("refs.hl", { label: L(highlight.label) }) : "";
     const lead = esc(t("refs.papersLead", { hl, link: "\u0001" })).replace("\u0001", csv);
     html += `<section class="refs-sec" id="sec-papers"><h2>${esc(t("refs.papersH"))}</h2>
       <p class="lead">${lead}</p>
       <div class="paper-tools"><input type="search" id="paper-q" placeholder="${esc(t("refs.search"))}" aria-label="${esc(t("refs.search"))}" value="${esc(q)}">
-      <div class="chips" id="paper-chips"><button type="button" data-f="all" aria-pressed="${filter === "all"}">${esc(t("refs.all"))}</button>${order(Object.keys(counts)).map((g) => `<button type="button" data-f="${esc(g)}" aria-pressed="${filter === g}">${esc(g)} · ${counts[g]}</button>`).join("")}</div>
+      <div class="chips" id="paper-chips"><button type="button" data-f="all" aria-pressed="${filter === "all"}">${esc(t("refs.all"))}</button>${order(Object.keys(counts)).map((g) => `<button type="button" data-f="${esc(g)}" aria-pressed="${filter === g}">${esc(nameOf(g))} · ${counts[g]}</button>`).join("")}</div>
       <span class="paper-count" id="paper-count"></span></div>
       <div class="papers" id="paper-list"></div></section>`;
     // phones (the contents column is hidden there): a row of jumps that stays under the header; the link sections share
     // one entry
     const jump = `<nav class="refs-jump" aria-label="${esc(t("refs.toc"))}">${P ? `<a href="#refs" data-jump="sec-overview">${esc(t("refs.overview"))}</a>` : ""}${P && P.steps && P.steps.length ? `<a href="#refs" data-jump="sec-steps">${esc(t("refs.steps"))}</a>` : ""}${secs.length ? `<a href="#refs" data-jump="${secs[0].id}">${esc(t("refs.links"))}</a>` : ""}<a href="#refs" data-jump="sec-papers">${esc(t("refs.papers"))}</a></nav>`;
+    if (my !== seq) return;
+    const back = hold(), typing = document.activeElement && document.activeElement.id === "paper-q";
+    $("#refs-toc").innerHTML = toc;
     $("#refs-body").innerHTML = jump + html;
     keepPairs($("#refs-body"));
     renderPapers();
+    back();
+    if (typing) $("#paper-q").focus({ preventScroll: true });
+  }
+
+  // where the reading eye is: 48 px under the header, or under the jump row on phones
+  const jumpRow = () => { const row = $(".refs-jump"); return row && row.offsetParent ? row : null; };
+  function readLine() {
+    const top = jumpRow() || $(".bar");
+    return (top ? top.getBoundingClientRect().bottom : 0) + 48;
+  }
+  // The words of the other language are longer or shorter: the row that is being read stays where it is on the screen.
+  // hold() is called before the page is drawn again, what it returns after.
+  function hold() {
+    const rows = () => $$("#refs-body :is(.refs-sec,.fact,.step,.link-row,.paper)");
+    const p = $(pane), line = readLine(), y = (el) => el.getBoundingClientRect().top;
+    const i = p && p.hidden ? -1 : rows().findLastIndex((el) => y(el) <= line);
+    if (i < 0) return () => {};
+    const was = y(rows()[i]);
+    return () => { const el = rows()[i]; if (el) scrollBy(0, y(el) - was); };
   }
 
   document.addEventListener("click", (e) => {
@@ -199,15 +226,12 @@ export function createRefs(ctx) {
     if (p && p.hidden) return;
     const secs = $$("#refs-body .refs-sec");
     if (!secs.length) return;
-    const row = $(".refs-jump"), onPhone = !!(row && row.offsetParent);
-    const bar = $(".bar");
-    const top = onPhone ? row.getBoundingClientRect().bottom : bar ? bar.getBoundingClientRect().bottom : 0;
-    const line = top + 48;
+    const row = jumpRow(), line = readLine();
     let cur = secs[0];
     for (const s of secs) if (s.getBoundingClientRect().top <= line) cur = s;
-    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) cur = secs[secs.length - 1];
+    if (innerHeight + scrollY >= document.scrollingElement.scrollHeight - 2) cur = secs[secs.length - 1];
     $$("#refs-toc a").forEach((a) => a.classList.toggle("on", a.dataset.jump === cur.id));
-    if (onPhone) {
+    if (row) {
       const ids = secs.map((x) => x.id), at = ids.indexOf(cur.id);
       let on = null;
       for (const a of row.querySelectorAll("a")) if (ids.indexOf(a.dataset.jump) <= at) on = a;

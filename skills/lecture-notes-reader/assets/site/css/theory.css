@@ -4,22 +4,22 @@
 :lang(ko) #pane-theory{word-break:keep-all;overflow-wrap:anywhere}
 
 /* sub-tabs: plain text, the selected one in ink with a thin underline on the hairline */
-.th-tabs{display:flex;gap:28px;margin:0 0 32px;border-bottom:.5px solid var(--sep2);overflow-x:auto;scrollbar-width:none}
+.th-tabs{display:flex;gap:28px;margin:0 0 32px;border-bottom:.5px solid var(--sep2);overflow-x:auto;overscroll-behavior-x:none;scrollbar-width:none}
 .th-tabs::-webkit-scrollbar{display:none}
 .th-tabs a{flex:none;padding:6px 0 11px;margin-bottom:-.5px;border-bottom:1.5px solid transparent;color:var(--ink3);font-size:14px;font-weight:500;white-space:nowrap;text-decoration:none}
-.th-tabs a:hover{color:var(--ink);text-decoration:none}
-.th-tabs a[aria-selected=true]{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+@media (hover:hover){.th-tabs a:hover{color:var(--ink);text-decoration:none}}
+.th-tabs a[aria-selected=true]{color:var(--ink);-webkit-text-stroke:.35px currentColor;border-bottom-color:var(--ink)}
 .th-short{display:none}
 
 /* chapter list on the left, chapter on the right */
 .th-layout{display:grid;grid-template-columns:208px minmax(0,1fr);gap:40px;align-items:start}
 .th-layout.empty{display:block}
-.th-toc{position:sticky;top:76px;display:grid;gap:1px;font-size:13.5px;max-height:calc(100vh - 96px);overflow-y:auto}
+.th-toc{position:sticky;top:76px;display:grid;gap:1px;font-size:13.5px;max-height:calc(100vh - 96px);overflow-y:auto;overscroll-behavior:none}
 .th-toc b{font-size:12px;font-weight:600;color:var(--ink4);margin:0 0 6px}
 .th-toc a,.th-mtoc a{display:flex;gap:10px;padding:5px 0;color:var(--ink2);line-height:1.4;text-decoration:none}
-.th-toc a:hover,.th-mtoc a:hover{color:var(--ink);text-decoration:none}
+@media (hover:hover){.th-toc a:hover,.th-mtoc a:hover{color:var(--ink);text-decoration:none}}
 .th-toc a .n,.th-mtoc a .n{flex:none;min-width:1.4em;color:var(--ink4);font-variant-numeric:tabular-nums}
-.th-toc a.on,.th-mtoc a.on{color:var(--ink);font-weight:600}
+.th-toc a.on,.th-mtoc a.on{color:var(--ink);-webkit-text-stroke:.35px currentColor}
 .th-body{min-width:0;max-width:70ch}
 .th-empty{margin:0;color:var(--ink3)}
 
@@ -78,7 +78,7 @@
 .th-title{display:flex;align-items:baseline;justify-content:space-between;gap:6px 24px;flex-wrap:wrap}
 .th-open{flex:none;font-size:13px;font-weight:500;white-space:nowrap}
 .th-toc .th-open-side{gap:0;margin-top:12px;padding-top:12px;border-top:.5px solid var(--sep2);color:var(--accent)}
-.th-toc .th-open-side:hover{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+@media (hover:hover){.th-toc .th-open-side:hover{color:var(--accent);text-decoration:underline;text-underline-offset:2px}}
 .th-toc a.on .n{color:var(--ink)}
 /* wide screens: the link sits on the line above the title, at its right, so the title keeps the full width */
 @media (min-width:761px){
@@ -92,7 +92,7 @@
 /* previous / next chapter */
 .th-pn{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:44px;padding-top:18px;border-top:.5px solid var(--sep2)}
 .th-pn a{display:grid;gap:2px;color:var(--accent);text-decoration:none;line-height:1.4}
-.th-pn a:hover span{text-decoration:underline;text-underline-offset:2px}
+@media (hover:hover){.th-pn a:hover span{text-decoration:underline;text-underline-offset:2px}}
 .th-pn a small{font-size:12px;font-weight:600;color:var(--ink4)}
 .th-pn .next{grid-column:2;text-align:right}
 
