@@ -95,7 +95,7 @@ const SCREENS = [
   { name: "guide", base: "static", url: "/skills/first-visit-spotlight-guide/assets/demo/?reset&as=alex",
     ready: async (p) => {
       await p.waitForSelector(".guide:not(.is-off)");
-      await p.keyboard.press("ArrowRight"); // step 2 of 6: the shared calendar
+      await p.keyboard.press("Enter"); // from the list into the first chapter: the team's week
       await p.waitForTimeout(700); // the hole eases for 280 ms; the page may scroll first
     } },
   // the intro is never shown at 760 px and below (phones open on the app); WebGL runs on SwiftShader in headless Chromium

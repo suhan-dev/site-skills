@@ -688,10 +688,10 @@ const VOCAB = [
     ["components.css", ".tabs a,.me,.lang-btn,.icon-btn"], ["components.css", ".btn"], ["tokens.css", ":where(a,button,summary)"]]],
   ["Colour, fill and underline on hover, focus and selection", [
     ["components.css", ".segmented button"], ["components.css", ".fld input,.fld textarea"],
-    ["calendar.css", ".cal-view button"], ["records.css", ".week-tabs button"], ["guide.css", ".guide-next::before"], ["chat.css", ".cm-del"]]],
+    ["calendar.css", ".cal-view button"], ["records.css", ".week-tabs button"], ["guide.css", ".guide-next::before,.guide-go::before"], ["chat.css", ".cm-del"]]],
   ["Calendar day cell on hover", [["calendar.css", ".day"]]],
-  ["Small fades: switch track, guide layer and dots, an hour label under the now label", [
-    ["components.css", ".sw"], ["guide.css", ".guide"], ["guide.css", ".guide-dots i"], ["calendar.css", ".wv-hours span"]]],
+  ["Small fades: switch track, guide layer, an hour label under the now label", [
+    ["components.css", ".sw"], ["guide.css", ".guide"], ["calendar.css", ".wv-hours span"]]],
   ["Disclosure chevrons turning", [["theory.css", ".th-mtoc summary::after"], ["records.css", ".wk-table summary::after"], ["push.css", ".push-ios summary::after"], ["reader.css", ".rd-bar-btn svg"], ["catchup.css", ".cu-fold summary::after"]]],
   ["Switch knob sliding 20 px", [["components.css", ".sw::after"]]],
   ["Dialog rising into place (wider than a phone)", [["components.css", ".dlg[open]", "dlg-in"]]],
@@ -774,14 +774,16 @@ const JS_MOTION = [
   [CHAT, "setTimeout(hidePop, 900)", /hidePop, (\d+)\)/, (m) => showMs(m[1]), "After Copy the bar says “Copied” and hides after this long."],
   [GUIDE, "const EASE = 280;", /EASE = (\d+)/, (m) => `${showMs(m[1])}, cubic ease-out`,
     "The spotlight hole and the panel move to the next step (`easeOut = 1 - (1 - x) ** 3`). With reduced motion they jump."],
-  [GUIDE, "delay = 400, // after the member is known", /delay = (\d+)/, (m) => showMs(m[1]), "The tour starts this long after the member is known (when it has not been seen yet)."],
+  [GUIDE, "  delay = 400,", /delay = (\d+)/, (m) => showMs(m[1]), "The guide or the new features start this long after the member is known (when there is something that has not been seen on this kind of device)."],
+  [GUIDE, "const LOADS = 4000;", /LOADS = (\d+)/, (m) => showMs(m[1]), "So long after a step begins its page may still be loading: the place is brought into view again, at most every 350 ms."],
   [GUIDE, "setTimeout(() => r.remove(), 240)", /, (\d+)\)/, (m) => showMs(m[1]),
-    "Done, Skip or Esc: the layer gets `.is-off` (opacity `.2s` in guide.css) and is removed this long after. With reduced motion it is removed at once."],
-  [GUIDE, "timer = setTimeout(start, 120); // after the menu has closed", /start, (\d+)\)/, (m) => showMs(m[1]), "“Site guide” at the foot of the bell's sheet: the tour starts this long after the sheet closes."],
+    "Done, the cross or Esc: the layer gets `.is-off` (opacity `.2s` in guide.css) and is removed this long after. With reduced motion it is removed at once."],
+  [GUIDE, "timer = setTimeout(act, 120); // after the sheet has closed", /act, (\d+)\)/, (m) => showMs(m[1]), "“About this page” and “Site guide” at the foot of the bell's sheet: the guide starts this long after the sheet closes."],
+  ["skills/first-visit-spotlight-guide/assets/site/js/guide-state.js", "const WAIT = 600;", /WAIT = (\d+)/, (m) => showMs(m[1]), "What a member has seen goes to the server this long after the last step."],
   [FIRST, "window.addEventListener(introDoneEvent, () => setTimeout(askOnce, 400)", /askOnce, (\d+)\)/, (m) => showMs(m[1]),
-    "After the intro ends (`intro:done`), the first-visit step (install sheet, app welcome or tour) starts this long after."],
+    "After the intro ends (`intro:done`), the first-visit step (install sheet, app welcome or guide) starts this long after."],
   [FIRST, "} else setTimeout(askOnce, 600);", /askOnce, (\d+)\)/, (m) => showMs(m[1]), "With no intro, the first-visit step starts this long after the page is up."],
-  [PUSH, "if (f) setTimeout(f, 300);", /f, (\d+)\)/, (m) => showMs(m[1]), "When “Add to Home Screen” closes, the next step (the tour, say) starts this long after."],
+  [PUSH, "if (f) setTimeout(f, 300);", /f, (\d+)\)/, (m) => showMs(m[1]), "When “Add to Home Screen” closes, the next step (the site guide, say) starts this long after."],
   [PUSH, "setTimeout(open, 400);", /open, (\d+)\)/, (m) => showMs(m[1]), "First start of the installed app: the notifications sheet opens this long after."],
   [POLLS, "setTimeout(() => f.title.focus(), 30)", /, (\d+)\)/, (m) => showMs(m[1]), "New poll: the cursor goes into the title field this long after the form is drawn, with a mouse only."],
   [INTRO, "const OUT_S = 0.5", /OUT_S = ([\d.]+)/, (m) => `${m[1]} s`, "Skip: the picture fades into the page colour over this time, then the app shows."],
@@ -836,7 +838,8 @@ const JS_QUIET = [
 ];
 // lines that use a value explained above (through a constant or a helper) instead of holding it
 const JS_ALSO = [
-  [GUIDE, "timer = setTimeout(start, delay);"],
+  [GUIDE, "timer = setTimeout(() => {"],
+  ["skills/first-visit-spotlight-guide/assets/site/js/guide-state.js", "timer = setTimeout(send, WAIT);"],
   [INTRO, "setTimeout(() => enter(true), LEAVE_MS);"],
   [SHEET, 'sheet.style.transition = "none";'],
   [SHEET, "sheet.style.transition = ease;"],

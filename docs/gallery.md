@@ -71,13 +71,11 @@ Regenerate with `node tools/make-index.mjs`.
 | ![Chat · 390 px · light](../skills/team-chat/screenshots/chat-390-light.png)<br>Chat · 390 px · light | ![Copy comment · 1440 px · light](../skills/team-chat/screenshots/copy-comment-1440-light.png)<br>Copy comment · 1440 px · light |
 | ![Quote · 390 px · dark](../skills/team-chat/screenshots/quote-390-dark.png)<br>Quote · 390 px · dark | ![Select · 390 px · light](../skills/team-chat/screenshots/select-390-light.png)<br>Select · 390 px · light |
 
-## [First-visit spotlight guide](../skills/first-visit-spotlight-guide/SKILL.md)
+## [Site guide: chapters and new features](../skills/first-visit-spotlight-guide/SKILL.md)
 
 | | |
 |---|---|
-| ![Guide add · 390 px · dark](../skills/first-visit-spotlight-guide/screenshots/guide-add-390-dark.png)<br>Guide add · 390 px · dark | ![Guide calendar · 1440 px · light](../skills/first-visit-spotlight-guide/screenshots/guide-calendar-1440-light.png)<br>Guide calendar · 1440 px · light |
-| ![Guide header · 1440 px · dark](../skills/first-visit-spotlight-guide/screenshots/guide-header-1440-dark.png)<br>Guide header · 1440 px · dark | ![Guide tabs · 390 px · light](../skills/first-visit-spotlight-guide/screenshots/guide-tabs-390-light.png)<br>Guide tabs · 390 px · light |
-| ![Guide welcome · 1440 px · dark](../skills/first-visit-spotlight-guide/screenshots/guide-welcome-1440-dark.png)<br>Guide welcome · 1440 px · dark |  |
+| ![Guide calendar · 1440 px · light](../skills/first-visit-spotlight-guide/screenshots/guide-calendar-1440-light.png)<br>Guide calendar · 1440 px · light |  |
 
 ## [Link previews for KakaoTalk (and every other messenger)](../skills/kakao-link-preview/SKILL.md)
 

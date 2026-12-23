@@ -3,12 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<!-- Demo of the first-visit guide on a placeholder app page. Serve the skills/ folder with any static server:
+<!-- Demo of the site guide on a placeholder app page. Serve the skills/ folder with any static server:
        python3 -m http.server 8125 -d skills  →  http://localhost:8125/first-visit-spotlight-guide/assets/demo/
-     ?as=alex|blair|casey picks the member (casey is the owner: no tour by itself), ?reset forgets every "seen",
-     ?lang=ko shows it in Korean.
-     GET/POST /api/me are faked in this page; "the server" is a localStorage key, so clearing only the guide's own key
-     acts like a second device. -->
+     ?as=alex|blair|casey picks the member, ?reset forgets what was seen, ?seen=1 is a member who has had the guide and seen the
+     first new feature (so the features since then come by themselves), ?app=1 acts as the installed app, ?lang=ko shows it in Korean.
+     /api/guide is faked in this page; "the server" is a localStorage key, so clearing only the guide's own key acts like a second device. -->
 <title>Example Lab</title>
 <script>
 (function(d,t){try{t=localStorage.getItem("site_theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";try{localStorage.setItem("site_theme",t)}catch(e){}}d.setAttribute("data-theme",t);var m=[].slice.call(document.querySelectorAll('meta[name="theme-color"]')),c;m.forEach(function(x){if((x.media||"").indexOf(t)>0)c=x.content});if(c)m.forEach(function(x){x.content=c;x.removeAttribute("media")});try{if(localStorage.getItem("site_lang")==="ko")d.lang="ko"}catch(e){}})(document.documentElement);
@@ -48,11 +47,18 @@ try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone==
   .up b{font-weight:500}
   .up span{display:block;font-size:13px;color:var(--ink3)}
   .up i{display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:var(--c);vertical-align:1px}
-  .pane[hidden]{display:none}
+  .sub{display:flex;gap:20px;margin:0 0 18px;border-bottom:.5px solid var(--sep)}
+  .sub a{padding:8px 0;font-size:13.5px;font-weight:500;color:var(--ink3);text-decoration:none}
+  .sub a[aria-current]{color:var(--ink);box-shadow:inset 0 -1.5px 0 var(--ink)}
+  .rows{list-style:none;margin:0;padding:0;max-width:640px}
+  .rows li{display:flex;gap:14px;padding:11px 0;border-bottom:.5px solid var(--sep);font-size:15px}
+  .rows b{flex:none;width:64px;font-weight:600}
+  #ref-find{width:min(320px,100%);height:32px;margin:0 0 12px;padding:0 12px;border-radius:8px;background:var(--fill);font-size:16px;color:var(--ink)}
 
   @media (max-width:1100px){.cal-wrap{grid-template-columns:minmax(0,1fr)}.up{display:none}}
   @media (max-width:760px){
-    #cal-add{display:none} /* phones add by tapping a slot: step 3 falls back to the calendar (alt) */
+    #cal-add{display:none} /* phones add by tapping a slot: that step falls back to the calendar (alt) */
+    #help-btn{display:none} /* the header of a phone has no room for a sixth button: About this page is behind the bell */
     #cal-grid{grid-template-columns:40px repeat(3,minmax(0,1fr))}
     .day:not(.ph),.col:not(.ph){display:none} /* three days: Mon to Wed */
   }
@@ -67,9 +73,11 @@ try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone==
       <a role="tab" href="#calendar" data-tab="calendar" aria-selected="true" data-i18n="tab.calendar">Calendar</a>
       <a role="tab" href="#records" data-tab="records" aria-selected="false" data-i18n="tab.records">Research log</a>
       <a role="tab" href="#refs" data-tab="refs" aria-selected="false" data-i18n="tab.refs">References</a>
-      <a role="tab" href="#theory" data-tab="theory" aria-selected="false" data-i18n="tab.theory">Theory</a>
     </nav>
     <div class="bar-right">
+      <button class="icon-btn" type="button" id="help-btn" data-i18n-title="guide.about" data-i18n-aria="guide.about" title="About this page" aria-label="About this page" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 9.3a2.9 2.9 0 0 1 5.7.8c0 1.9-2.9 2.3-2.9 4.1M12 17.6v.1"/><circle cx="12" cy="12" r="8.6"/></svg>
+      </button>
       <button class="icon-btn" type="button" id="push-btn" data-i18n-title="bell" data-i18n-aria="bell" title="App &amp; notifications" aria-label="App &amp; notifications">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6c-2.95 0-5.1 2.3-5.1 5.25v3.6l-1.55 2.7c-.24.42.06.95.55.95h12.2c.49 0 .79-.53.55-.95l-1.55-2.7v-3.6C17.1 5.9 14.95 3.6 12 3.6z"/><path d="M9.75 18.6a2.3 2.3 0 0 0 4.5 0"/></svg>
       </button>
@@ -107,9 +115,17 @@ try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone==
       </aside>
     </div>
   </section>
-  <section class="pane" id="pane-records" hidden><h1 class="page-h" data-i18n="tab.records">Research log</h1></section>
-  <section class="pane" id="pane-refs" hidden><h1 class="page-h" data-i18n="tab.refs">References</h1></section>
-  <section class="pane" id="pane-theory" hidden><h1 class="page-h" data-i18n="tab.theory">Theory</h1></section>
+  <section class="pane" id="pane-records" hidden>
+    <h1 class="page-h" data-i18n="tab.records">Research log</h1>
+    <nav class="sub" id="rec-tabs"><a href="#records" data-i18n="demo.logs">Logs</a><a href="#records/todo" data-i18n="demo.todo">To-do</a></nav>
+    <ul class="rows" id="rec-logs"><li><b>Alex</b><span data-i18n="demo.log1">Measured the first sample, 3 runs</span></li><li><b>Blair</b><span data-i18n="demo.log2">Compared two ways to fit the data</span></li><li><b>Casey</b><span data-i18n="demo.log3">Read four papers on the method</span></li></ul>
+    <ul class="rows" id="rec-todo" hidden><li><b>Alex</b><span data-i18n="demo.todo1">Repeat the run with a new seed</span></li><li><b>Blair</b><span data-i18n="demo.todo2">Slides for Tuesday</span></li></ul>
+  </section>
+  <section class="pane" id="pane-refs" hidden>
+    <h1 class="page-h" data-i18n="tab.refs">References</h1>
+    <input type="search" id="ref-find" data-i18n-aria="demo.find" aria-label="Find a paper">
+    <ul class="rows" id="ref-list"><li><b>2019</b><span>Example et al., A first paper</span></li><li><b>2023</b><span>Sample et al., A second paper</span></li></ul>
+  </section>
 </main>
 </div>
 
@@ -120,6 +136,7 @@ try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone==
     <p class="push-status" data-state="on" data-i18n="demo.on">Notifications are on for this device.</p>
     <div class="push-me">
       <span class="push-who" id="push-who">Alex</span>
+      <button type="button" id="push-help" data-i18n="guide.about" hidden>About this page</button>
       <button type="button" id="push-guide" data-i18n="guide.open" hidden>Site guide</button>
       <a href="#" id="push-out" data-i18n="logout">Sign out</a>
     </div>
@@ -128,41 +145,42 @@ try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone==
 
 <script type="module">
 import { createGuide } from "../site/js/guide.js";
+import { createGuideState } from "../site/js/guide-state.js";
+import { CHAPTERS, NEWS } from "../site/js/guide-text.js";
 import { firstVisit } from "../site/js/first-visit.js";
 import { initTheme } from "../../../team-site-design-system/assets/theme.js";
 import { sheetDialogs } from "../../../team-site-design-system/assets/sheet.js";
 import { D, t, LANG, setLang, wireLangButton } from "../../../team-site-design-system/assets/i18n.js";
 
-// the words of the placeholder page; the guide's own are in guide-strings.js, the steps are below
+// the words of the placeholder page; the guide's own are in guide-strings.js, its chapters in guide-text.js
 Object.assign(D.en, { "demo.h": "Nov 22 – 28, 2026", "demo.sync": "Synced 2:20 PM", "demo.add": "New event", "demo.up": "Upcoming",
-  "demo.on": "Notifications are on for this device.", "demo.days": "Sun,Mon,Tue,Wed,Thu,Fri,Sat", "demo.nov": "NOV" });
+  "demo.on": "Notifications are on for this device.", "demo.days": "Sun,Mon,Tue,Wed,Thu,Fri,Sat", "demo.nov": "NOV",
+  "demo.logs": "Logs", "demo.todo": "To-do", "demo.log1": "Measured the first sample, 3 runs", "demo.log2": "Compared two ways to fit the data", "demo.log3": "Read four papers on the method",
+  "demo.todo1": "Repeat the run with a new seed", "demo.todo2": "Slides for Tuesday", "demo.find": "Find a paper" });
 Object.assign(D.ko, { "demo.h": "2026년 11월 22 – 28일", "demo.sync": "동기화 오후 2:20", "demo.add": "일정 추가", "demo.up": "다가오는 일정",
-  "demo.on": "이 기기에서 알림을 받습니다.", "demo.days": "일,월,화,수,목,금,토", "demo.nov": "11월" });
+  "demo.on": "이 기기에서 알림을 받습니다.", "demo.days": "일,월,화,수,목,금,토", "demo.nov": "11월",
+  "demo.logs": "일지", "demo.todo": "할 일", "demo.log1": "첫 샘플 측정, 3회", "demo.log2": "데이터를 맞추는 두 방법 비교", "demo.log3": "방법에 관한 논문 네 편 읽음",
+  "demo.todo1": "시드를 바꿔서 다시 실행", "demo.todo2": "화요일 발표 자료", "demo.find": "논문 찾기" });
 const q = new URLSearchParams(location.search);
 if (q.has("lang") && q.get("lang") !== LANG) setLang(q.get("lang"));
 
 initTheme({ button: document.getElementById("theme-btn") });
 wireLangButton();
 
-/* ---------- the fake server: GET/POST /api/me, "seen" kept per member in localStorage ---------- */
+/* ---------- the fake server: /api/guide, one state for each member in localStorage (in a site: lib/guide.js) ---------- */
 const TEAM = { alex: { name: "Alex" }, blair: { name: "Blair" }, casey: { name: "Casey" } };
 const MEMBER = TEAM[q.get("as")] ? q.get("as") : "alex";
-const SERVER = "demo_server_seen"; // { alex: ["guide"], … }
+const SERVER = "demo_server_guide"; // { alex: { r, at, web, app }, … }
 const read = () => { try { return JSON.parse(localStorage.getItem(SERVER)) || {}; } catch (e) { return {}; } };
-if (q.has("reset")) { try { localStorage.removeItem(SERVER); Object.keys(TEAM).forEach((id) => localStorage.removeItem("site_guide_v1_" + id)); } catch (e) {} }
+const store = (v) => { try { localStorage.setItem(SERVER, JSON.stringify(v)); } catch (e) {} };
+const EMPTY = { r: [], at: {}, web: null, app: null };
+if (q.has("reset")) { try { localStorage.removeItem(SERVER); Object.keys(TEAM).forEach((id) => localStorage.removeItem("site_guide_v2_" + id)); } catch (e) {} }
+if (q.has("seen")) store({ ...read(), [MEMBER]: { ...EMPTY, web: Number(q.get("seen")), app: Number(q.get("seen")) } });
 const realFetch = window.fetch.bind(window);
 window.fetch = async (url, init = {}) => {
-  if (String(url) !== "/api/me") return realFetch(url, init);
-  const all = read(), mine = new Set(all[MEMBER] || []);
-  if ((init.method || "GET") === "POST") {
-    const what = JSON.parse(init.body || "{}").seen;
-    if (!["install", "guide"].includes(what)) return new Response(JSON.stringify({ error: "bad" }), { status: 400 });
-    mine.add(what);
-    all[MEMBER] = [...mine];
-    try { localStorage.setItem(SERVER, JSON.stringify(all)); } catch (e) {}
-  }
-  return new Response(JSON.stringify({ auth: "google", member: MEMBER, seen: { install: mine.has("install"), guide: mine.has("guide") } }),
-    { headers: { "Content-Type": "application/json" } });
+  if (String(url) !== "/api/guide") return realFetch(url, init);
+  if (init.method === "POST") store({ ...read(), [MEMBER]: JSON.parse(init.body).state });
+  return new Response(JSON.stringify({ member: MEMBER, state: read()[MEMBER] || EMPTY }), { headers: { "Content-Type": "application/json" } });
 };
 
 /* ---------- placeholder page ---------- */
@@ -190,6 +208,10 @@ const show = () => {
   const tab = (location.hash.slice(1) || "calendar").split("/")[0];
   document.querySelectorAll(".pane").forEach((p) => { p.hidden = p.id !== "pane-" + tab; });
   document.querySelectorAll(".tabs a").forEach((a) => a.setAttribute("aria-selected", String(a.dataset.tab === tab)));
+  const todo = location.hash === "#records/todo";
+  $("#rec-logs").hidden = todo;
+  $("#rec-todo").hidden = !todo;
+  document.querySelectorAll("#rec-tabs a").forEach((a) => a.toggleAttribute("aria-current", (a.hash === "#records/todo") === todo));
 };
 addEventListener("hashchange", show);
 show();
@@ -201,35 +223,15 @@ dlg.querySelector("[data-close]").addEventListener("click", () => dlg.close());
 sheetDialogs();
 
 /* ---------- the guide ---------- */
-const account = await fetch("/api/me").then((r) => r.json());
-const STEPS = [
-  { title: { en: ({ name }) => (name ? `Welcome, ${name}` : "Welcome"), ko: ({ name }) => (name ? `${name}님, 환영합니다` : "환영합니다") },
-    text: { en: "This is the team site of Example Lab. Here's a 30-second tour.", ko: "Example Lab의 팀 사이트입니다. 30초 동안 함께 둘러봅니다." } },
-  { at: ["#cal-grid"], title: { en: "Shared calendar", ko: "공유 캘린더" },
-    text: { en: "This is the team's Google Calendar. Events added here or in Google Calendar show up in both places.",
-      ko: "팀의 Google Calendar입니다. 여기서 추가한 일정도, Google Calendar에서 추가한 일정도 양쪽에 모두 보입니다." } },
-  { at: ["#cal-add"], alt: "#cal-grid", title: { en: "Add a meeting", ko: "일정 추가" },
-    text: { en: ({ phone }) => `Tap an empty slot${phone ? "" : " or New event"}. Your name is attached, so everyone sees who added it.`,
-      ko: ({ phone }) => `빈 시간${phone ? "을" : "이나 일정 추가를"} 누릅니다. 이름이 함께 남아서, 누가 추가했는지 모두 볼 수 있습니다.` } },
-  { at: ['.tabs [data-tab="records"]', '.tabs [data-tab="refs"]'], alt: ".tabs", tight: true, title: { en: "Log and papers", ko: "기록과 논문" },
-    text: { en: "One page per week for each member, and the papers the team has collected.", ko: "구성원마다 한 주에 한 쪽씩 쓰는 기록과, 팀이 모은 논문입니다." } },
-  { at: ["#push-btn", "#lang-btn", "#theme-btn"], alt: ".bar-right", title: { en: "Make it yours", ko: "내게 맞추기" },
-    text: { en: "The bell holds notifications, this guide and Sign out. Beside it: the language, and light or dark.",
-      ko: "종 모양 안에 알림, 이 안내, 로그아웃이 있습니다. 그 옆에서 언어와 밝은 · 어두운 화면을 고릅니다." } },
-  { title: { en: "You're set", ko: "준비가 끝났습니다" },
-    text: { en: "You can open this guide again from the bell: Site guide, at the bottom.", ko: "종 모양을 누르고 맨 아래 사이트 안내를 고르면 이 안내가 다시 열립니다." } },
-];
 const guide = createGuide({
-  steps: STEPS,
+  chapters: CHAPTERS, news: NEWS,
   me: () => ({ id: MEMBER, name: TEAM[MEMBER].name }),
-  serverSeen: () => (account.seen ? account.seen.guide : null),
-  markSeen: () => fetch("/api/me", { method: "POST", body: JSON.stringify({ seen: "guide" }) }),
-  noAuto: ["casey"], // the site's owner
-  home: { pane: "#pane-calendar", hash: "#calendar" },
-  menuItem: "#push-guide", // hidden in the markup: the guide shows it
+  state: createGuideState({ member: MEMBER }),
+  home: "#calendar",
+  menuItem: "#push-guide", helpItems: ["#help-btn", "#push-help"], // hidden in the markup: the guide shows them
 });
 window.demoGuide = guide; // for the tests and screenshots
-firstVisit({ member: account.member, guide });
+firstVisit({ member: MEMBER, guide, ...(q.has("app") ? { standalone: () => true } : {}) });
 </script>
 </body>
 </html>

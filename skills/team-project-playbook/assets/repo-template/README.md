@@ -5,7 +5,7 @@ Repository of our team ({{MEMBER_NAMES}}) for **{{PROJECT_TITLE}}**.
 - Period: {{START_DATE}} – {{END_DATE}}, weekly meeting every {{WEEK_START}}.
 - Team site: {{SITE_ORIGIN}}. Each member signs in with their own Google account; only the team gets in.
 - All team work lives in this one repository and on that one site.
-- Everything written in this repository (docs, logs, notes, commit messages) is in **English**.
+- Everything written in this repository (docs, logs, notes, handoff, rules, commit messages) is in **English**. A second language is only for what shows on the site.
 - Using an AI assistant? It starts at [AGENTS.md](AGENTS.md), whatever its name ([CLAUDE.md](CLAUDE.md) and [GEMINI.md](GEMINI.md) point there).
 - What comes next: [HANDOFF.md](HANDOFF.md). What is in work on every branch: `python3 tools/rules.py plans`.
 

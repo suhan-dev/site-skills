@@ -16,7 +16,7 @@ at the time; it is the most likely reason, written down so the rule is not dropp
 - **Enforced by.** The README's first lines; the head of `rules/site.md`; the site builds its Research log,
   References and Theory tabs straight from the repo folders, so content outside the repo does not show up anywhere.
 
-### D2. Only the site lead edits the site
+### D2. Only the site lead edits the frame of the site
 - **Decision.** `site/`, `functions/`, `lib/`, `build.py`, `tools/`, `.github/` are edited only by the site owner's
   thread. Other threads and teammates send site changes to it. A feature thread may get a temporary exception for a
   declared list of files (the web-app/push thread did), and it tells the site lead which files it touches and merges on
@@ -27,10 +27,11 @@ at the time; it is the most likely reason, written down so the rule is not dropp
 - **Enforced by.** `rules/site.md` and `rules/members.md`; `.github/CODEOWNERS` naming the owner for those paths; a branch ruleset with
   "Require review from Code Owners" (private repos need GitHub Pro for this).
 
-### D3. Research content is open to every session
-- **Decision.** `logs/`, `research/`, `references/`, `code/`, `report/` may be written by any session, following the
-  records rules.
-- **Why.** Research must not queue behind the site lead.
+### D3. Everything but the frame of the site is open to every member
+- **Decision.** Members, and the assistants they use, may change everything except what D2 names and the shared rule files
+  (`AGENTS.md`, `rules/*.md`), following the records rules. Whoever keeps the frame can narrow it, for a folder or a member.
+- **Why.** Research must not queue behind the site lead. This template began with a list of what is allowed; with
+  such a list every new folder is forbidden until somebody has thought of it.
 - **Enforced by.** `rules/members.md`; the record-lock check covers the one thing that must not happen there.
 
 ### D4. Folder map: chronological logs apart from topic conclusions
@@ -52,8 +53,9 @@ at the time; it is the most likely reason, written down so the rule is not dropp
 ## Language
 
 ### D6. Repo in English, chat in the team's language, terms in English everywhere
-- **Decision.** Everything written into the repo (READMEs, logs, notes, reports, file and folder names, commit
-  messages, PR text) is English, in short, plain sentences. The team chats in its own language (Korean). Technical terms
+- **Decision.** Everything written into the repo (READMEs, logs, notes, reports, the handoff, plans, rules, guides for
+  assistants, file and folder names, commit messages, PR text) is English, in short, plain sentences. A second language is only for
+  what shows on the site. The team chats in its own language (Korean). Technical terms
   and proper names stay in English even inside Korean text (Program, Erase, Retention, company names).
 - **Why.** The field's papers, tools and terms are English; a translated term is ambiguous and hard to search
   *(inferred)*. English files are also what LLM tools and outside readers read best. Short sentences help the members who
@@ -227,12 +229,16 @@ at the time; it is the most likely reason, written down so the rule is not dropp
 - **Why.** The team's earlier project set the bar; line-drawn concepts were tried and turned down.
 - **Enforced by.** Frame-by-frame review of stills before merging (`scroll-3d-intro`).
 
-### D27. Onboarding once per member, never forced on the owner
-- **Decision.** A spotlight tour shows once per member after their first sign-in, after the Home Screen pop-up. The
-  project owner never gets it automatically. It can be reopened from the name menu.
+### D27. The site explains itself, and tells what is new
+- **Decision.** Every tab has a chapter that opens the tab and its sub-tabs and explains them in detail. The guide comes by itself
+  once for each member on a computer and once in the installed app; every new feature after that in the same way, at its own
+  place. "About this page" opens the chapter of the page that is open. A pull request that adds a tab or a feature brings its step
+  and its line of news.
 - **Why.** Teammates had to learn a few non-obvious things (the calendar is the shared Google Calendar linked to their
-  school account; where to write their log). The owner built the site and needs no tour.
-- **Enforced by.** `first-visit-spotlight-guide` ("seen" kept in the browser and in the database).
+  school account; where to write their log), and what is added later is not seen by anybody who is not told.
+  Before: one tour of a few sentences, never for the owner.
+- **Enforced by.** `first-visit-spotlight-guide` (what was seen is kept in the browser and in the database;
+  `test-guide-text.mjs` fails for a tab without a chapter).
 
 ---
 

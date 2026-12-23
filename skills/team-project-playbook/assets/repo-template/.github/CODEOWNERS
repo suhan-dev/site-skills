@@ -1,4 +1,4 @@
-# Site files and rules are owned by the site owner. A member's own rules/people/<id>.md is not. Rules: AGENTS.md
+# The frame of the site and the shared rules. Everything else, a member's own rules/people/<id>.md included, is the team's. Rules: rules/members.md
 /site/        @{{OWNER_LOGIN}}
 /functions/   @{{OWNER_LOGIN}}
 /lib/         @{{OWNER_LOGIN}}

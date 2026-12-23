@@ -188,5 +188,5 @@ python3 build_catchup.py --check    # one sentence for each thing that is missin
   `assets/site/js/catchup-strings.js`.
 - Texts are plain: short sentences, the field's own terms, numbers with units. Korean running text ends in the plain
   style (한다); a message to the reader says 합니다. No 해요, no exclamation marks, no nicknames for things.
-- The page has one name: Catch up / 연구 따라잡기. The short tour of the site for a first visit is another thing with
+- The page has one name: Catch up / 연구 따라잡기. The guide that explains the site is another thing with
   another name (Site guide / 사이트 안내).

@@ -36,12 +36,24 @@ document-like team site.
 4. **One thing at a time (Nov 23).** In an iPhone browser, "Add to Home Screen" (once per member, kept in D1) opens
    first, and the tour follows when it closes. Inside the installed app the notifications sheet opens once instead of
    the tour.
+5. **Chapters (Dec 24).** The one tour named the parts of the site in a sentence each. The owner found that far too brief: every
+   part should be explained in detail, on its own tab, as if one had pressed it. → A chapter for every tab, which opens every sub-tab and explains it, a list with ticks, and "About this page" on the page
+   itself. The tour of six steps is gone.
+6. **New features (Dec 24).** What was added was told in a chat, if at all. The owner asked for what games do after an update: the
+   new thing presents itself once, at its own place, on a phone and on a computer each. → `NEWS`, numbered, with the light and the
+   engine of the chapters.
 
 ## Rules that came from use
 
-- **Nothing is written during the tour.** The page under it is inert; the tour can point at "New event" but not press it.
-- **Skip and Esc count as seen.** Someone who skipped does not want it again; it is one tap away in the menu.
-- **Never by itself for the owner.** They built the site.
+- **Nothing is written while it is open.** The page under it is inert; a step can point at "New event" but not press it.
+- **Closing counts as seen.** Someone who closed the guide does not want it again; it is one tap away. Of new features only those
+  that were shown count, because a feature that was never on the screen has not been told.
+- **Once on a computer and once in the app.** The two look different (no question mark, other buttons), and a feature is often
+  only useful on one of them.
+- **The owner is a member too.** Version 1 left them out, because they built the site. With assistants writing the code, the owner
+  has not seen a new feature either. `noAuto` is there for a site that wants it.
+- **Never over something the member came for.** An opening from a notification stays quiet, and so does one with a half-written
+  text.
 - **Spotlight what is visible.** A step whose element is hidden at this width spotlights its container (`alt`), or shows
   centred without a hole.
 - **Tabs are spotlit by their words.** A header tab's link is the full 52 px bar height; the hole around the words reads
@@ -52,14 +64,29 @@ document-like team site.
   scrolls inside if it ever has to.
 - **No address in a step.** "Your school Google account", never the address itself.
 
-## Changes made in this skill (not in the source)
+## From version 1 to version 2 of this skill
+
+| Version 1 | Version 2 | Why |
+|---|---|---|
+| `steps`, one tour | `chapters` and `news` | see the timeline |
+| `serverSeen`, `markSeen` with the gate's `/api/me` | `guide-state.js` with `/api/guide` | ticks, the open step and two numbers do not fit into one yes or no |
+| Skip and dots | the cross, and "Calendar 2 / 3" | with this many steps dots say nothing, and in a chapter Skip could mean the step or all of it |
+| the language given to `text` with the name | `text: (phone) => …` | only the list greets by name |
+| `home: { pane, hash }` | each step has its own `go` | a chapter moves through the site |
+| `site_guide_v1_<id>` | `site_guide_v2_<id>` | another form |
+
+A site that comes from version 1: write the tour's steps into the chapters of their tabs, add `/api/guide`, pass `had` (what
+`/api/me` says of `guide`), so that members who know the site get only what is new. Keep `"guide"` in the gate's `ONCE` as long as
+`had` is read. The class names that are gone: `.guide-skip`, `.guide-dots`, `.guide-sr`.
+
+## Changes made in version 1 (not in the source)
 
 - **Seen on the server too.** The source kept "seen" in the browser only. Here `markSeen` posts
   `{ seen: "guide" }` to `/api/me` and `serverSeen` reads it back (google-signin-team-gate keeps it in D1 by member id),
   so a second device or the installed app does not start the tour again.
 - **Configuration instead of site constants.** Steps, the owner list, the app wrapper, the header, the home pane, the
   menu item, the storage key and the button words are options; the source had them in the file.
-- **`first-visit.js`** holds the order (install sheet → app sheet → tour) that lived in the source's main script.
+- **`first-visit.js`** holds the order (install sheet → app sheet → guide) that lived in the source's main script.
 - **Storage key** `site_guide_v1_<id>` (the source used its own prefix), and the menu link class is `.guide-link`.
 - **English only → English and Korean.** The header now changes its language, so a tour in the other language would point at
   words that are not there. The steps carry both side by side, so nobody can change one and forget the other.

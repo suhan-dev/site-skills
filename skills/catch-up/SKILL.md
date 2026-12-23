@@ -11,8 +11,8 @@ all its papers by year. Every note says in seven lines who did it, against which
 what came next. A guide stays beside the text, ticks it off with **Read, next**, and leads back from a full report to
 the line that was left. Everybody sees how far the others are.
 
-The name of the page is **Catch up** / **연구 따라잡기**, everywhere. It is not the short tour of the site for a first visit
-(`first-visit-spotlight-guide`, "Site guide"); that one can end by pointing here.
+The name of the page is **Catch up** / **연구 따라잡기**, everywhere. It is not the guide that explains the site itself
+(`first-visit-spotlight-guide`, "Site guide"); a chapter of that one can end with a button that leads to a reading suggestion here.
 
 ## When to use / when not to
 

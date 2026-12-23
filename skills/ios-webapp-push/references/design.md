@@ -28,12 +28,13 @@ quoted here are the English ones; the header's EN | KO button changes all of the
 | Disabled rows | `opacity .42` on text and switch while the device cannot use them (install, denied, server) or while saving |
 | "Turn on notifications" | `.btn.primary`, only in the "off" state; disabled when every switch is off |
 | iPhone steps | `<details>` "On iPhone · iOS 16.4 or later" (15 px / 600, chevron 7 px); open by itself in an iPhone browser, folded elsewhere, gone inside the installed app; numbered steps 14 px, numbers 13 px / 600 `--ink4` |
-| Foot | one line of 44 px: the member's name (13.5 px `--ink3`, cut with "…") at the left; **Site guide** and **Sign out** (13.5 px / 500 `--ink2`, `--ink` on hover, 20 px apart) at the right. The switches' last hairline stands above it; after the iPhone steps it brings its own |
+| Foot | one line of 44 px: the member's name (13.5 px `--ink3`, cut with "…") at the left; **Site guide** and **Sign out** (13.5 px / 500 `--ink2`, `--ink` on hover, 20 px apart) at the right. On phones **About this page** and Site guide stand on a line of their own above it. The switches' last hairline stands above it; after the iPhone steps it brings its own |
 | Closing | the cross, Esc, a press that begins and ends outside, on phones a pull down (`sheetDialogs()`); the page behind is held at every width |
 | Focus | the sheet itself takes the focus when it opens (no ring on the close button after a tap); Tab reaches every control |
 
-At 320 px the foot has 288 px: "사이트 안내" (about 72) and "로그아웃" (54) with two gaps of 20 leave about 120 px for the name.
-"Site guide" shows only when the site has a guide (first-visit-spotlight-guide, `menuItem: "#push-guide"`). A site
+At 320 px the foot has 288 px: "이 화면 안내" (about 78) and "사이트 안내" (72) on the first line, the name and "로그아웃" (54) on the
+second. "About this page" is for phones, whose header has no room for the question mark. Both show only when the site has a guide
+(first-visit-spotlight-guide, `helpItems` and `menuItem`); without one the name and Sign out stay on one line. A site
 without a sign-in leaves the name and the link out of the markup, one with none of the three the whole line. "Sign out"
 goes to `/__logout`; before that `onSignOut` runs, at most 1.5 s, so that nothing the browser kept for the member is
 left behind.

@@ -43,10 +43,11 @@ around it.
    protect `main` (see `references/decisions.md` → D7). Every piece of team work lives in this repo; the site is built
    from it. No second repo "for the site" and no shared drive "for the real files".
 3. **Set the language rule** in `rules/records.md`: chat in the team's language; everything written into the repo in English,
-   short plain sentences; technical terms and proper names stay in English even inside the team's language.
-4. **Name the site owner.** One person and one Claude thread ("site lead") edit `site/`, `functions/`, `lib/`,
-   `build.py`, `tools/`, `.github/`. Everyone else sends site changes to the site lead. Enforce with `CODEOWNERS` +
-   a branch ruleset (needs GitHub Pro or a public repo).
+   the handoff, plans, rules and guides for assistants too, in short plain sentences; a second language only for what shows on
+   the site; technical terms and proper names stay in English even inside the team's language.
+4. **Name who keeps the frame of the site.** One person and one Claude thread ("site lead") edit `site/`, `functions/`, `lib/`,
+   `build.py`, `tools/`, `.github/` and the shared rule files. Members, and their assistants, may change everything else; the
+   keeper can narrow that in `rules/members.md`. Enforce with `CODEOWNERS` + a branch ruleset (needs GitHub Pro or a public repo).
 5. **Set up the records.** Weekly logs, one file per person per week, the week table in `logs/README.md`, and the lock:
    a closed week is never edited (corrections go in this week's log). Use `weekly-research-log` for the CI check and the
    site tab.
@@ -72,10 +73,12 @@ around it.
 - One entry page for every assistant, and every rule in one place only, with who said it, for whom it holds, and what checks it.
 - A rule is not universal because an assistant once wrote it down. Not known who said it: it is marked so, and the team is asked.
 - No change without a plan: who asked, the steps, the files, the branch. It is the first commit, pushed before the work, and true at every moment.
-- One repo, one site, one owner of the site code. Others never edit site files directly.
+- One repo, one site, one keeper of its frame (code, functions, build, tools, checks, shared rules). Everything else is open to every
+  member and their assistants.
 - Never push to `main`. Branch → pull request → merge after the checks pass. The checks are the gate; the project owner
   does not have to review every PR.
-- Everything in the repo is English. Chat is in the team's language. Terms stay English everywhere.
+- Everything in the repo is English, the handoff and the rules too. A second language is only for what shows on the site. Chat is in
+  the team's language. Terms stay English everywhere.
 - A week runs from the meeting day to the day before the next meeting. A closed week is read-only, forever.
 - Each person edits only their own log file. The week's scribe owns `team.md`.
 - No passwords, keys, tokens, email addresses, phone numbers or chat screenshots in the repo or on the site. Anyone with

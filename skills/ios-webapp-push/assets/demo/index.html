@@ -143,11 +143,13 @@ try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone==
   // in a site the icon is /icons/apple-touch-icon.png; here it comes from ./icons
   document.documentElement.style.setProperty("--app-icon", `url("${new URL("icons/apple-touch-icon.png", location.href)}")`);
 
-  // the foot of the sheet. In a site the guide shows its own button (first-visit-spotlight-guide, menuItem: "#push-guide"), and
-  // the link goes to the sign-in gate's /__logout; here the button is shown by hand, and signing out loads the page again
-  const guide = document.getElementById("push-guide");
-  guide.hidden = false;
-  guide.addEventListener("click", () => { guide.closest("dialog").close(); console.log("the site guide starts here"); });
+  // the foot of the sheet. In a site the guide shows its own button (first-visit-spotlight-guide, menuItem and helpItems), and
+  // the link goes to the sign-in gate's /__logout; here the buttons are shown by hand, and signing out loads the page again
+  for (const id of ["push-help", "push-guide"]) {
+    const guide = document.getElementById(id);
+    guide.hidden = false;
+    guide.addEventListener("click", () => { guide.closest("dialog").close(); console.log("the site guide starts here"); });
+  }
   document.getElementById("push-out").href = location.pathname;
 
   const push = createPush({ appName: "Lab", member: "alex", name: "Alex", seen: { install: false }, onOpen: (url) => console.log("open", url),
