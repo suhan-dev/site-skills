@@ -80,6 +80,8 @@ longer than the window, and a header that stays one row on desktop and two rows 
   and focus.
 - **Light or dark stays as it was last seen** on that device. The device's own setting is asked once, at the first opening;
   after that only the button changes it.
+- **One set of colours**, in light and in dark. No picker with further themes: every one of them has to be looked at on every
+  screen, and members end up seeing different sites. Taking an old one out: [references/design.md](references/design.md) §1.
 - **Dark is soft grey** (`--paper #1c1c1e`, `--card #2c2c2e`), never `#000`. Hairlines get fainter in dark (`.07`/`.11`
   white).
 - **One font stack**: `-apple-system, "SF Pro Text", "Pretendard Variable", …`. Korean breaks between words only

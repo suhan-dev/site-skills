@@ -58,11 +58,11 @@ These rules shape every screen. Each reason is the one the repository gives.
 | A calm document, not a dashboard | Hairlines and space instead of boxes. No KPI tiles, no progress bars. Catch up counts what is read, without a bar or a percentage. | "Boxes made the site look like a template; hairlines read as a calm document." Status dashboards on the home page were rejected. | `team-site-design-system/references/decisions.md:11`, `:66` |
 | The schedule comes first | The calendar sits right under the header. Phones skip the 3D intro and open on the calendar. | The home band "pushed the calendar below the fold and repeated what the calendar shows." "On a phone the visitor wants the schedule now." | `team-site-design-system/references/decisions.md:13`; `scroll-3d-intro/references/decisions.md:18` |
 | One source of truth | Events live only in Google Calendar. Edits made in Google show on the site within a minute. | "A second store would have to be kept in sync and would drift." | `shared-google-calendar/references/decisions.md:10-14` |
-| The server knows who you are | No "Who are you?" picker. "Added by" comes from the sign-in session. | "A page-supplied name can be faked; the session cannot." | `team-site-design-system/references/decisions.md:70`; `shared-google-calendar/references/decisions.md:18-19` |
-| Few words | Labels are one to three words. No line that says what one sees, no helper text that repeats the label. Empty states say what to do, once. | Helper text "that only repeats the label" was rejected. | `team-site-design-system/SKILL.md:107-108`; `references/language.md:70-79`; `references/decisions.md:70` |
+| The server knows who you are | No "Who are you?" picker. "Added by" comes from the sign-in session. | "A page-supplied name can be faked; the session cannot." | `team-site-design-system/references/decisions.md:71`; `shared-google-calendar/references/decisions.md:18-19` |
+| Few words | Labels are one to three words. No line that says what one sees, no helper text that repeats the label. Empty states say what to do, once. | Helper text "that only repeats the label" was rejected. | `team-site-design-system/SKILL.md:109-110`; `references/language.md:70-79`; `references/decisions.md:71` |
 | Phones are first-class | 44 px tap areas, bottom sheets, 16 px inputs, room for the home indicator, a page that never slides behind a sheet. | 44 px is "Apple's HIG minimum; teammates use phones." Centred dialogs: "The event editor was unusable on iPhone." The page sliding behind a sheet "felt broken." | `team-site-design-system/references/decisions.md:16`, `:17`, `:21` |
-| English first, Korean one press away | EN \| KO changes every word of the interface at once, without a reload, and nobody loses their place or what they typed. Only names, terms, the intro and the sign-in page stay English. | "One switch for the whole site." The rules "keep the two languages from drifting apart." | `team-site-design-system/references/language.md:3-4`; `references/decisions.md:61` |
-| Motion is short and optional | 150 ms colour, 220 ms dialog, 320 ms sheet. Reduced motion removes the larger ones. Nothing beside a tab, a segment or Week \| Month moves when it is pressed. | "The heavier weight made the word wider, so the row moved with every press." | `team-site-design-system/SKILL.md:111-113`; `references/decisions.md:47` |
+| English first, Korean one press away | EN \| KO changes every word of the interface at once, without a reload, and nobody loses their place or what they typed. Only names, terms, the intro and the sign-in page stay English. | "One switch for the whole site." The rules "keep the two languages from drifting apart." | `team-site-design-system/references/language.md:3-4`; `references/decisions.md:62` |
+| Motion is short and optional | 150 ms colour, 220 ms dialog, 320 ms sheet. Reduced motion removes the larger ones. Nothing beside a tab, a segment or Week \| Month moves when it is pressed. | "The heavier weight made the word wider, so the row moved with every press." | `team-site-design-system/SKILL.md:113-115`; `references/decisions.md:48` |
 | The page stands still | Only what is longer than its box scrolls, and it stops dead at its ends. The page behind an open window does not move. Not yet confirmed on a real iPhone. | "What is all in view should not move." | `team-site-design-system/references/decisions.md:31`; `references/mobile.md:54` |
 | A window closes easily, not by accident | A press outside, Esc or × closes it; on phones a pull down too. While something in it is not saved, only × and Esc do. | "A drag that ended outside, or one tap beside the sheet, threw away what was written." | `team-site-design-system/references/decisions.md:34`; `references/mobile.md:179` |
 | Records are kept as written | A closed week stays readable. Its edit links go away. | "A lab notebook is trusted because it is not rewritten." Closed weeks "are the record; they stay readable." | `weekly-research-log/references/decisions.md:15`, `:59` |
@@ -275,7 +275,7 @@ One page with all of the project's research, in the order somebody can follow. D
 
 Exact words from the code, in English and in Korean. Both languages stand side by side in each feature's strings file
 ([language.md](../../skills/team-site-design-system/references/language.md#how-the-words-are-organised)). The design-system
-rule for each state is in `team-site-design-system/references/design.md:292-305`: Empty is one grey line with the action
+rule for each state is in `team-site-design-system/references/design.md:304-317`: Empty is one grey line with the action
 beside it; Loading is a grey dot and "Loading", "never a spinner over content"; Error is a red line or a red banner "with
 what to do"; Not configured is a warning banner "that names the missing setting".
 
@@ -504,7 +504,7 @@ Strings: `cu/js/catchup-strings.js` (`:6-16`, `:17-27`).
 
 ### 4.1 Tone and length
 
-From `team-site-design-system/references/language.md:70-79` and `SKILL.md:106-107`:
+From `team-site-design-system/references/language.md:70-79` and `SKILL.md:108-109`:
 
 - Labels and buttons: one to three words ("New event", "Open in reader", "Not now").
 - Sentence case. No full stop on a label; a full stop on a sentence.
@@ -587,7 +587,7 @@ Where the zone comes from: `TIMEZONE` in `cal/js/cal-config.js:6` (calendar), `t
 ### 4.4 Numbers
 
 - A number never breaks from its label or unit: "Week 3", "12/22 – 12/28", "10:50 AM". Pairs are wrapped in
-  `white-space: nowrap`, and Korean uses `word-break: keep-all` (`team-site-design-system/SKILL.md:85-87`;
+  `white-space: nowrap`, and Korean uses `word-break: keep-all` (`team-site-design-system/SKILL.md:87-89`;
   `ds/tokens.css:94`). Logs and references run `keepPairs()`, which turns the space into a no-break space
   ("Step 3", "260 °C", "40 nm") (`log/site/js/rec-util.js:24-30`).
 - Counts sit inside the sentence: "{n} of {t}", "+{n} more", "Team chat, 2 new", "5 events added", "2 of 3 answered", "2 left,
@@ -703,7 +703,7 @@ Decorative SVGs carry `aria-hidden="true"` throughout (for example `cal/calendar
 
 ### 5.5 Tap sizes
 
-Every control on a phone should have at least 44 × 44 px to tap (`team-site-design-system/SKILL.md:98-99`).
+Every control on a phone should have at least 44 × 44 px to tap (`team-site-design-system/SKILL.md:100-101`).
 Header icons, fields and checkboxes get the real size. Tabs, buttons (34 px) and small controls keep their look and get an
 invisible 44 px `::after` (`ds/components.css:185-207`). Skill-specific: calendar pills and segments
 (`cal/css/calendar.css:242`), guide buttons (`guide/site/css/guide.css:18`, `:27`, `:43`),
