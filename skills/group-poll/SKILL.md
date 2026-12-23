@@ -82,7 +82,9 @@ first line of Upcoming, and on a phone also one line above the calendar.
   hours of the poll, never at night. Nobody presses "remind".
 - **Two members at once make one event.** The time is claimed in D1 before Google is asked, and let go when Google refuses.
 - **Only the member who asked can delete a poll.** Everybody can end it, open it again, and add a time.
-- **An answer is one row**, a string of 0 and 1, whatever the length of the poll. "I can make none of them" is an answer too.
+- **An answer is one row**, a string of 0 and 1, whatever the length of the poll.
+- **"No time works" is an answer of its own**, with a button over the grid and the word `none` in the table. It asks once more when times
+  are marked, is sent with the press, and is taken back by a second press or by marking a time. A grid with nothing marked is *no* answer.
 - **Half hours from 9:00 to midnight, all in view at once.** A finger on the grid marks and never scrolls, so the rows share the
   height that there is; more than seven days turn like pages.
 - **One colour.** My times and the overlap are the accent, fuller where more members can. What the calendar already has at that time
@@ -101,11 +103,12 @@ first line of Upcoming, and on a phone also one line above the calendar.
 
 ## Self-check before shipping
 
-- [ ] `node tools/test-polls.mjs` → `✓ all 105 poll tests passed`.
+- [ ] `node tools/test-polls.mjs` → `✓ all 137 poll tests passed`.
 - [ ] Two accounts: each sees the other's marks within a few seconds with the window open. Both answered: the one who asked hears it, once.
 - [ ] "Add to calendar": the event is on the calendar, the poll is still open for both, a second press of the same time makes no second event.
 - [ ] Mark, do not save, press beside the window: it stays. Reload: the marks are there.
 - [ ] End it on one device while the other has it open: the other says "Ended" and stays; "Open again" brings the answers back.
+- [ ] "No time works" on one device: the grid turns faint, the other says "No time works: …", a time that all the others can make reads "Everyone but …".
 - [ ] A poll whose last day was yesterday is still in the list and nobody is reminded.
 - [ ] Phone, 390 × 844: the whole grid is in view, dragging marks and nothing moves, the first button row is one line in both languages.
 - [ ] Keys: Tab into a grid, arrows, Space marks; in Everyone, Shift + ↓ makes the time longer.

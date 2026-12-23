@@ -1,9 +1,9 @@
 // A stand-in for functions/api/polls.js inside the page, beside the calendar's (shared-google-calendar demo/fake-api.js): the demo
 // runs on any static server. Three polls: one that waits for your answer, one that everybody has answered, one with a time on the
-// calendar already. The answers of the others are made up.
+// calendar already, for which Blair can make no time. The answers of the others are made up.
 //   ?other=ends    somebody else ends the first poll 10 seconds after the page has opened: an open window says so and stays
 import { addDays, todayYMD, dow } from "../site/js/cal-util.js";
-import { rows, dayCount } from "../site/js/poll-grid.js";
+import { rows, dayCount, NONE } from "../site/js/poll-grid.js";
 
 const ME = "alex", q = new URLSearchParams(location.search);
 const T0 = 540, T1 = 1440, STEP = 30;
@@ -25,7 +25,7 @@ const polls = [
 ];
 polls[0].votes = { blair: when(polls[0], (d) => (d < 5 ? [[10, 12], [14, 18]] : [])), casey: when(polls[0], (d) => (d % 2 ? [[11, 16]] : [[13, 17], [19, 22]])) };
 polls[1].votes = { alex: when(polls[1], (d) => (d % 7 < 5 ? [[13, 18]] : [])), blair: when(polls[1], () => [[15, 20]]), casey: when(polls[1], (d) => (d % 3 ? [[9, 17]] : [])) };
-polls[2].votes = { casey: when(polls[2], () => [[18, 22]]), blair: when(polls[2], (d) => (d ? [[18, 21]] : [])) };
+polls[2].votes = { alex: when(polls[2], (d) => (d ? [[17, 21]] : [])), casey: when(polls[2], () => [[18, 22]]), blair: NONE };
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
 const no = (status, error, message) => json({ error, message }, status);
@@ -52,7 +52,10 @@ window.fetch = async (input, init = {}) => {
   const put = (o) => { polls[polls.indexOf(p)] = { ...p, ...o }; return polls.find((x) => x.id === p.id); };
   if (typeof b.done === "boolean") return json({ poll: put({ done: b.done, timed: b.done && !!b.timed && !!p.pick }) });
   if (p.done) return no(409, "done", "This poll has ended.");
-  if (b.slots) return json({ poll: put({ votes: { ...p.votes, [ME]: b.slots } }) });
+  if (b.slots) {
+    const { [ME]: mine, ...others } = p.votes; // nothing marked: no answer
+    return json({ poll: put({ votes: b.slots === NONE || b.slots.includes("1") ? { ...others, [ME]: b.slots } : others }) });
+  }
   const late = b.pick.t1 === 1440;
   const made = await calendar("/api/events", { method: "POST", body: JSON.stringify({
     title: p.title, allDay: false, start: b.pick.day, startTime: hm(b.pick.t0), end: late ? addDays(b.pick.day, 1) : b.pick.day, endTime: hm(b.pick.t1), owner: "team", colorId: "9",

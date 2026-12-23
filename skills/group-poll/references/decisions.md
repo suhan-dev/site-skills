@@ -18,6 +18,8 @@ Both sites that this comes from had polls that "closed too early". It was not on
 | Chosen | Instead of | Why |
 |---|---|---|
 | A Save button | saving by itself half a second after a stroke | an answer tells the others something. Half of one would call "everyone has answered" and change the overlap under somebody who is just taking a time |
+| "No time works" as an answer of its own, with a button | an empty grid that is saved | an empty grid can also be one that was cleared to begin again, or saved by mistake. The others should know which it is |
+| It is sent with the press | waiting for Save | it is a whole answer; there is nothing left to mark |
 | Unsaved marks in the browser, for this member | a question "Leave without saving?" | nobody wants to answer that; the marks are simply there again |
 | One reminder that comes by itself | a "Remind" button | nobody has to nag, and nobody can do it five times |
 | Anybody can end a poll and add a time | only the one who asked | on a small team the one who asked is often not there; ending can be taken back |
