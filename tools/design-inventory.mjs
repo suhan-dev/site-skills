@@ -695,7 +695,7 @@ const VOCAB = [
   ["Disclosure chevrons turning", [["theory.css", ".th-mtoc summary::after"], ["records.css", ".wk-table summary::after"], ["push.css", ".push-ios summary::after"], ["reader.css", ".rd-bar-btn svg"], ["catchup.css", ".cu-fold summary::after"]]],
   ["Switch knob sliding 20 px", [["components.css", ".sw::after"]]],
   ["Dialog rising into place (wider than a phone)", [["components.css", ".dlg[open]", "dlg-in"]]],
-  ["Chat panel sliding in, and the page making room beside it", [["chat.css", ".chat"], ["chat.css", "body"]]],
+  ["Chat panel sliding in, and the text making room beside it", [["chat.css", ".chat"], ["chat.css", ".app"], ["chat.css", ".bar"]]],
   ["Bottom sheet sliding up (phones)", [["components.css", ".dlg[open]", "dlg-sheet"]]],
   ["Catch up: the guide's low bar opening upwards (below 900 px)", [["catchup.css", ".cu-guide.up", "cu-up"]]],
   ["Copy · Comment bar appearing", [["chat.css", ".selpop"]]],

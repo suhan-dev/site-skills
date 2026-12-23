@@ -58,11 +58,11 @@ These rules shape every screen. Each reason is the one the repository gives.
 | A calm document, not a dashboard | Hairlines and space instead of boxes. No KPI tiles, no progress bars. Catch up counts what is read, without a bar or a percentage. | "Boxes made the site look like a template; hairlines read as a calm document." Status dashboards on the home page were rejected. | `team-site-design-system/references/decisions.md:11`, `:66` |
 | The schedule comes first | The calendar sits right under the header. Phones skip the 3D intro and open on the calendar. | The home band "pushed the calendar below the fold and repeated what the calendar shows." "On a phone the visitor wants the schedule now." | `team-site-design-system/references/decisions.md:13`; `scroll-3d-intro/references/decisions.md:18` |
 | One source of truth | Events live only in Google Calendar. Edits made in Google show on the site within a minute. | "A second store would have to be kept in sync and would drift." | `shared-google-calendar/references/decisions.md:10-14` |
-| The server knows who you are | No "Who are you?" picker. "Added by" comes from the sign-in session. | "A page-supplied name can be faked; the session cannot." | `team-site-design-system/references/decisions.md:71`; `shared-google-calendar/references/decisions.md:18-19` |
-| Few words | Labels are one to three words. No line that says what one sees, no helper text that repeats the label. Empty states say what to do, once. | Helper text "that only repeats the label" was rejected. | `team-site-design-system/SKILL.md:109-110`; `references/language.md:70-79`; `references/decisions.md:71` |
+| The server knows who you are | No "Who are you?" picker. "Added by" comes from the sign-in session. | "A page-supplied name can be faked; the session cannot." | `team-site-design-system/references/decisions.md:73`; `shared-google-calendar/references/decisions.md:18-19` |
+| Few words | Labels are one to three words. No line that says what one sees, no helper text that repeats the label. Empty states say what to do, once. | Helper text "that only repeats the label" was rejected. | `team-site-design-system/SKILL.md:110-111`; `references/language.md:70-79`; `references/decisions.md:73` |
 | Phones are first-class | 44 px tap areas, bottom sheets, 16 px inputs, room for the home indicator, a page that never slides behind a sheet. | 44 px is "Apple's HIG minimum; teammates use phones." Centred dialogs: "The event editor was unusable on iPhone." The page sliding behind a sheet "felt broken." | `team-site-design-system/references/decisions.md:16`, `:17`, `:21` |
-| English first, Korean one press away | EN \| KO changes every word of the interface at once, without a reload, and nobody loses their place or what they typed. Only names, terms, the intro and the sign-in page stay English. | "One switch for the whole site." The rules "keep the two languages from drifting apart." | `team-site-design-system/references/language.md:3-4`; `references/decisions.md:62` |
-| Motion is short and optional | 150 ms colour, 220 ms dialog, 320 ms sheet. Reduced motion removes the larger ones. Nothing beside a tab, a segment or Week \| Month moves when it is pressed. | "The heavier weight made the word wider, so the row moved with every press." | `team-site-design-system/SKILL.md:113-115`; `references/decisions.md:48` |
+| English first, Korean one press away | EN \| KO changes every word of the interface at once, without a reload, and nobody loses their place or what they typed. Only names, terms, the intro and the sign-in page stay English. | "One switch for the whole site." The rules "keep the two languages from drifting apart." | `team-site-design-system/references/language.md:3-4`; `references/decisions.md:64` |
+| Motion is short and optional | 150 ms colour, 220 ms dialog, 320 ms sheet. Reduced motion removes the larger ones. Nothing beside a tab, a segment or Week \| Month moves when it is pressed. | "The heavier weight made the word wider, so the row moved with every press." | `team-site-design-system/SKILL.md:114-116`; `references/decisions.md:50` |
 | The page stands still | Only what is longer than its box scrolls, and it stops dead at its ends. The page behind an open window does not move. Not yet confirmed on a real iPhone. | "What is all in view should not move." | `team-site-design-system/references/decisions.md:31`; `references/mobile.md:54` |
 | A window closes easily, not by accident | A press outside, Esc or × closes it; on phones a pull down too. While something in it is not saved, only × and Esc do. | "A drag that ended outside, or one tap beside the sheet, threw away what was written." | `team-site-design-system/references/decisions.md:34`; `references/mobile.md:179` |
 | Records are kept as written | A closed week stays readable. Its edit links go away. | "A lab notebook is trusted because it is not rewritten." Closed weeks "are the record; they stay readable." | `weekly-research-log/references/decisions.md:15`, `:59` |
@@ -186,8 +186,8 @@ Anything inside an element with `data-chat-page` can be commented on (`team-chat
 | 3 | **Comment**: the chat opens with "Commenting on" and the quoted words above the box. The cursor is in the box. | Stores the passage with 40 characters of context on each side and the heading it sits under. | `chat.js:678-687`; `team-chat/references/decisions.md:11` |
 | 4 | Types and presses Enter (Shift+Enter for a new line; on a phone Enter is a new line and the arrow sends). | Sends to `/api/messages`. The message appears, the list scrolls down, and the passage gets a highlight mark. On failure: "Couldn't send. Try again." | `chat.js:532-564` |
 | 5 | Blair's page: a dot appears on the chat button. A screen reader hears "Team chat, 1 new" ("팀 채팅, 새 메시지 1개"). | Blair's browser asks every 45 s while the chat is closed (4 s when open). With the optional live line (`chat-live.js`) the message comes by itself, and asking becomes a safety net (§7.4). On a first visit everything already there counts as read. | `chat.js:30-31`, `:220`, `:234-250`, `:252-257` |
-| 6 | Blair sees the marked passage in the text and clicks it. | The chat opens on **This page**, scrolls to the comment, and flashes it for 1.6 s. | `chat.js:510-518`; `chat/css/chat.css:54` |
-| 7 | Or Blair clicks the quote inside the chat (**Go to text**). | On the same page: opens the right tab, chapter or week, scrolls to the mark, and flashes it (1.8 s). On a phone the sheet closes first. From another page it follows a link such as `/theory/<part>/<chapter>?c=42`. | `chat.js:382-411`; `chat.css:129` |
+| 6 | Blair sees the marked passage in the text and clicks it. | The chat opens on **This page**, scrolls to the comment, and flashes it for 1.6 s. | `chat.js:510-518`; `chat/css/chat.css:57` |
+| 7 | Or Blair clicks the quote inside the chat (**Go to text**). | On the same page: opens the right tab, chapter or week, scrolls to the mark, and flashes it (1.8 s). On a phone the sheet closes first. From another page it follows a link such as `/theory/<part>/<chapter>?c=42`. | `chat.js:382-411`; `chat.css:132` |
 | 8 | Arriving through such a link, the page scrolls to the mark once it is drawn. | `?c=` is removed from the address. The jump waits up to 10 s for the content. | `chat.js:413-423`, `:358-368` |
 | 9 | The passage was later rewritten. | The comment stays in the chat without a mark. | `team-chat/references/decisions.md:11` |
 | 10 | Alex deletes a message: **Delete** → "Delete?" for 3 s → tap again. | On failure: "Couldn't delete." | `chat.js:565-580` |
@@ -207,7 +207,7 @@ Comments on an event: the event sheet's **Comment** button closes the sheet and 
 | 5 | Taps it, and the app is closed. | Opens `/?event=<id>&date=<day>#calendar`. The hash and the deep link keep the intro off. | `push/lib/push.js:188`; `intro/intro-markup.html:17` |
 | 6 | The calendar shows that week with the event's sheet open. If the event was deleted, the day's list opens instead. | `focus(date, id)` waits for loads to finish. A recurring series is matched by `<id>_<date>`. | `cal/js/calendar.js:740-758` |
 | 7 | A second notification for the same event replaces the first. | Same notification `tag`. | `push/site/sw.js:19` |
-| 8 | A new poll: **Find a time**, "Week 1 planning · Dec 28 – Jan 3" (**일정 투표**). Taps it: the poll opens. | Goes to everyone but the member who asked, and only where **Polls and team news** is on. The address is `/?poll=<id>#calendar`. Later news of a poll: §2.11. | `group-poll/assets/lib/polls.js:148-149`; `push/lib/push.js:330-344` |
+| 8 | A new poll: **Find a time**, "Week 1 planning · Dec 28 – Jan 3" (**일정 투표**). Taps it: the poll opens. | Goes to everyone but the member who asked, and only where **Polls and team news** is on. The address is `/?poll=<id>#calendar`. Later news of a poll: §2.11. | `group-poll/assets/lib/polls.js:160-161`; `push/lib/push.js:330-344` |
 
 | 9 | A changed event: **Event changed**, "Wed 1/20 · 15:00 · Dry run" (**일정 변경**); a deleted one: **Event cancelled** (**일정 취소**). | Changes made on the site, to the title, day or time. A change is told five minutes after the first one, with the last state; a deleted event at once. Whoever did it last gets nothing. | `push/lib/push.js:290-321` |
 | 10 | A chat message: "Alex", "Have a look at eq. 3". Taps it: the chat opens. | Goes to everyone but the author, where **Chat messages** is on. The next message takes its place on the lock screen (one tag). The address is `/?chat=<id>`. | `chat/functions/api/messages.js:17-26`; `push/lib/push.js:330-344` |
@@ -241,16 +241,16 @@ A poll asks everybody for the half hours they can make in a run of days. Details
 
 | # | Sees | Site does | Where |
 |---|---|---|---|
-| 1 | Alex clicks **Find a time** beside the calendar's title. On a phone the same button stands in the New event window, beside its title. | With polls open it lists them, with **New poll**; with none it goes straight to a new one. | `poll/polls.html:4`, `:10`; `poll/js/polls.js:106-107` |
-| 2 | **New poll**: Title ("e.g. Week 1 meeting"), First day, Last day (tomorrow and the six days after it). | — | `polls.js:143-158` |
-| 3 | Clicks **Post**. If something is wrong, one red line: "Add a title." / "Pick the first and the last day." / "The last day is before the first." / "The first day is over." / "At most 31 days, within a year." | The first three are checked on the page, the rest on the server. The poll then opens in the same window. | `polls.js:166-177`; `poll/js/poll-strings.js:13-14` |
-| 4 | Blair's phone: "Find a time", "Week 1 planning · Dec 28 – Jan 3". On the site the poll is the first line of Upcoming, "Mark your times" in the accent, and on a phone also a line above the calendar until Blair has answered. | The list is asked for every 60 s, and on return after 5 s. A tap on the notification opens the poll. | `polls.js:24`, `:133-135`, `:419-423`, `:431-432` |
-| 5 | The poll: **My times** and **Everyone** side by side from 821 px, one at a time below that. Blair draws over the half hours that fit; a press on a day marks the whole day. What is on the calendar shows through. | A drag marks or clears, by the first cell it touches. The whole grid is in view, so a finger marks and never scrolls; more than seven days turn like pages. | `polls.js:11-12`, `:25`, `:288-301`, `:356-357` |
-| 6 | Presses **Save** (the window goes to **Everyone**) or **Done** (saves and closes). | Until then the marks stay in this browser (`cal_kept_polls`), also over a reload, and a press outside or a pull does not close the window. Save works with nothing marked too: that says that no time fits. | `polls.js:54-56`, `:372-376`; `:260` |
-| 7 | **Everyone** shades each half hour by how many can make it; the line under the grid names them, and says what is on the calendar then. "2 of 3 answered". | One's own marks count as they stand on the screen. While the window is open the poll is asked for every 8 s. | `polls.js:60`, `:269-275` |
-| 8 | When everybody has answered, Alex's phone: "Everyone has answered". A member who has not answered gets one reminder, "When are you free?". | The reminder comes a day after the poll was made, or the evening before its first day if that is sooner, and only between 9:00 and 22:00. | `group-poll/assets/lib/polls.js:153`, `:156-161`, `:170` |
-| 9 | Alex chooses a time on **Everyone** and clicks **Add to calendar**. A line says "On the calendar Dec 29 10:00 – 12:00" with **End poll with this time**. | The event is made on the server. The poll stays open: nothing ends it, or closes its window, by itself. | `polls.js:377-381`, `:207-211`, `:14-17` |
-| 10 | **End poll** asks "End for all?" on the button; a second press ends it. **Open again** takes it back. Only the member who asked sees **Delete** ("Click again to delete"). | A poll that somebody else ends or deletes says so where it is open ("Ended", "Picked", "This poll was deleted."); the window stays. | `polls.js:29`, `:81-91`, `:196-197` |
+| 1 | Alex clicks **Find a time** beside the calendar's title. On a phone the same button stands in the New event window, beside its title. | With polls open it lists them, with **New poll**; with none it goes straight to a new one. | `poll/polls.html:4`, `:10`; `poll/js/polls.js:117-118` |
+| 2 | **New poll**: Title ("e.g. Week 1 meeting"), First day, Last day (tomorrow and the six days after it). | — | `polls.js:154-169` |
+| 3 | Clicks **Post**. If something is wrong, one red line: "Add a title." / "Pick the first and the last day." / "The last day is before the first." / "The first day is over." / "At most 31 days, within a year." | The first three are checked on the page, the rest on the server. The poll then opens in the same window. | `polls.js:177-188`; `poll/js/poll-strings.js:15-16` |
+| 4 | Blair's phone: "Find a time", "Week 1 planning · Dec 28 – Jan 3". On the site the poll is the first line of Upcoming, "Mark your times" in the accent, and on a phone also a line above the calendar until Blair has answered. | The list is asked for every 60 s, and on return after 5 s. A tap on the notification opens the poll. | `polls.js:27`, `:144-146`, `:455-459`, `:467-468` |
+| 5 | The poll: **My times** and **Everyone** side by side from 821 px, one at a time below that. Blair draws over the half hours that fit; a press on a day marks the whole day. What is on the calendar shows through. Who can make none of them presses **No time works**: that is an answer, sent at once. | A drag marks or clears, by the first cell it touches. The whole grid is in view, so a finger marks and never scrolls; more than seven days turn like pages. | `polls.js:11-12`, `:28`, `:308-321`, `:376-377` |
+| 6 | Presses **Save** (the window goes to **Everyone**) or **Done** (saves and closes). | Until then the marks stay in this browser (`cal_kept_polls`), also over a reload, and a press outside or a pull does not close the window. Save works with nothing marked too: that says that no time fits. | `polls.js:60-62`, `:402-406`; `:276` |
+| 7 | **Everyone** shades each half hour by how many can make it; the line under the grid names them, and says what is on the calendar then. "2 of 3 answered". | One's own marks count as they stand on the screen. While the window is open the poll is asked for every 8 s. | `polls.js:66`, `:285-295` |
+| 8 | When everybody has answered, Alex's phone: "Everyone has answered". A member who has not answered gets one reminder, "When are you free?". | The reminder comes a day after the poll was made, or the evening before its first day if that is sooner, and only between 9:00 and 22:00. | `group-poll/assets/lib/polls.js:165`, `:168-173`, `:182` |
+| 9 | Alex chooses a time on **Everyone** and clicks **Add to calendar**. A line says "On the calendar Dec 29 10:00 – 12:00" with **End poll with this time**. | The event is made on the server. The poll stays open: nothing ends it, or closes its window, by itself. | `polls.js:412-416`, `:218-222`, `:14-17` |
+| 10 | **End poll** asks "End for all?" on the button; a second press ends it. **Open again** takes it back. Only the member who asked sees **Delete** ("Click again to delete"). | A poll that somebody else ends or deletes says so where it is open ("Ended", "Picked", "This poll was deleted."); the window stays. | `polls.js:33`, `:92-102`, `:207-208` |
 
 ### 2.12 Catching up, and going on where one stopped
 
@@ -275,7 +275,7 @@ One page with all of the project's research, in the order somebody can follow. D
 
 Exact words from the code, in English and in Korean. Both languages stand side by side in each feature's strings file
 ([language.md](../../skills/team-site-design-system/references/language.md#how-the-words-are-organised)). The design-system
-rule for each state is in `team-site-design-system/references/design.md:304-317`: Empty is one grey line with the action
+rule for each state is in `team-site-design-system/references/design.md:300-313`: Empty is one grey line with the action
 beside it; Loading is a grey dot and "Loading", "never a spinner over content"; Error is a red line or a red banner "with
 what to do"; Not configured is a warning banner "that names the missing setting".
 
@@ -467,20 +467,23 @@ The guide's own words are in `guide/site/js/guide-strings.js`; the words of the 
 
 ### 3.9 Polls
 
-Strings: `poll/js/poll-strings.js` (`:5-17`, `:18-30`).
+Strings: `poll/js/poll-strings.js` (`:5-19`, `:20-34`).
 
 | State | EN | KO | Where |
 |---|---|---|---|
-| Waits for me (Upcoming, the line above the calendar) | "Mark your times" | "되는 시간 표시하기" | `polls.js:61` |
-| Answered, or over | "2 of 3 answered" | "3명 중 2명 답함" | `polls.js:61` |
-| Under the grid | a name with a full or an empty dot, tooltip "Blair has answered" / "Casey hasn't answered yet" | "Blair 님은 답했습니다" / "Casey 님은 아직 답하지 않았습니다" | `polls.js:182` |
-| A time that nobody can make | "Nobody" | "되는 사람 없음" | `polls.js:273` |
-| A time is on the calendar | "On the calendar Dec 29 10:00 – 12:00" | "캘린더에 추가됨 12.29 10:00 – 12:00" | `polls.js:207-211` |
-| Ended | "Picked" and the time, or "Ended"; **Open again** | "정해진 시간", "종료된 투표"; **다시 열기** | `polls.js:211` |
-| Ended or deleted by somebody else while it is open | the same words appear in the window; "This poll was deleted." | "지워진 투표입니다." | `polls.js:81-91` |
-| Marks not saved, no connection | "No connection. Your marks are kept in this browser." | "연결이 없습니다. 표시한 시간은 이 브라우저에 남아 있습니다." | `polls.js:30` |
-| Two members add a time at once | "Somebody else is adding a time." | "다른 사람이 시간을 추가하는 중입니다." | `polls.js:395-396` |
-| Offline, or no database | no polls: the calendar goes on without them (no message) | the same | `polls.js:77` |
+| Waits for me (Upcoming, the line above the calendar) | "Mark your times" | "되는 시간 표시하기" | `polls.js:67` |
+| Answered, or over | "2 of 3 answered" | "3명 중 2명 답함" | `polls.js:67` |
+| Under the grid | a name with a full or an empty dot, tooltip "Blair has answered" / "Casey hasn't answered yet" | "Blair 님은 답했습니다" / "Casey 님은 아직 답하지 않았습니다" | `polls.js:193` |
+| No time works for me | the button "No time works"; with times marked it asks "Clear my times?"; then under my grid "You said that no time works. Mark a time to change it." | "되는 시간 없음", "표시한 시간을 지울까요?", "되는 시간이 없다고 답했습니다. 시간을 표시하면 바뀝니다." | `polls.js:387`, `:272` |
+| Who can make no time, under Everyone | "No time works: Casey"; when all say so "No time works for anyone." | "되는 시간 없음: Casey", "모두 되는 시간이 없다고 답했습니다." | `polls.js:273` |
+| A time that all the others can make | "Everyone but Casey" | "Casey 빼고 모두" | `polls.js:292` |
+| A time that nobody can make | "Nobody" | "되는 사람 없음" | `polls.js:292` |
+| A time is on the calendar | "On the calendar Dec 29 10:00 – 12:00" | "캘린더에 추가됨 12.29 10:00 – 12:00" | `polls.js:218-222` |
+| Ended | "Picked" and the time, or "Ended"; **Open again** | "정해진 시간", "종료된 투표"; **다시 열기** | `polls.js:222` |
+| Ended or deleted by somebody else while it is open | the same words appear in the window; "This poll was deleted." | "지워진 투표입니다." | `polls.js:92-102` |
+| Marks not saved, no connection | "No connection. Your marks are kept in this browser." | "연결이 없습니다. 표시한 시간은 이 브라우저에 남아 있습니다." | `polls.js:34` |
+| Two members add a time at once | "Somebody else is adding a time." | "다른 사람이 시간을 추가하는 중입니다." | `polls.js:431-432` |
+| Offline, or no database | no polls: the calendar goes on without them (no message) | the same | `polls.js:88` |
 
 ### 3.10 Catch up
 
@@ -504,7 +507,7 @@ Strings: `cu/js/catchup-strings.js` (`:6-16`, `:17-27`).
 
 ### 4.1 Tone and length
 
-From `team-site-design-system/references/language.md:70-79` and `SKILL.md:108-109`:
+From `team-site-design-system/references/language.md:70-79` and `SKILL.md:109-110`:
 
 - Labels and buttons: one to three words ("New event", "Open in reader", "Not now").
 - Sentence case. No full stop on a label; a full stop on a sentence.
@@ -548,7 +551,7 @@ What a press does, for the person:
 - Nobody loses their place. The same week, filter, window and typed text stay; in References the row being read stays where it is
   (`refs/site/js/refs.js:189-195`), and a chapter changes only its few interface words
   (`notes/js/theory-strings.js:23-25`).
-- An open window follows too: a poll keeps its marks (`poll/js/polls.js:426-429`), the
+- An open window follows too: a poll keeps its marks (`poll/js/polls.js:462-465`), the
   guide its step (`guide/site/js/guide.js:304`).
 - Notifications come in the language that the device's page is set to (`push/site/js/push.js:223`).
 
@@ -575,7 +578,7 @@ Everything is shown in the **team's time zone**, wherever the viewer is. Dates a
 | Chat times | 24 h | "14:05" | `chat/js/chat.js:46`, `:288` |
 | Chat days | Today / Yesterday / date | "Tue, Dec 22" / "12월 22일 (화)" | `chat.js:275-278`; `chat-util.js:32-38` |
 | Notifications | `Ddd M/D · HH:MM` | "Tue 12/22 · 10:50" / "12/22 (화) 10:50" | `push/lib/push.js:181-184` |
-| Polls | days `Mon D – Mon D`; a time `Mon D HH:MM – HH:MM` | "Dec 28 – Jan 3", "Dec 29 10:00 – 12:00" / "12.28 – 1.03" | `poll/js/polls.js:217`, `:207-211` |
+| Polls | days `Mon D – Mon D`; a time `Mon D HH:MM – HH:MM` | "Dec 28 – Jan 3", "Dec 29 10:00 – 12:00" / "12.28 – 1.03" | `poll/js/polls.js:228`, `:218-222` |
 | Catch up, last read | `Mon D`, by the browser's `Intl.DateTimeFormat` | "Jan 12" / "1월 12일" | `cu/js/catchup-strings.js:34` |
 | Catch up, reading time | minutes, from 60 in hours | "35 min", "1 h 20 min" / "35분", "1시간 20분" | `cu/js/catchup-strings.js:30` |
 | Calendar "day" | runs 07:00 to 07:00, so a 02:00 event belongs to the day before | — | `cal/js/cal-config.js:10`; `calendar.js:659` |
@@ -587,7 +590,7 @@ Where the zone comes from: `TIMEZONE` in `cal/js/cal-config.js:6` (calendar), `t
 ### 4.4 Numbers
 
 - A number never breaks from its label or unit: "Week 3", "12/22 – 12/28", "10:50 AM". Pairs are wrapped in
-  `white-space: nowrap`, and Korean uses `word-break: keep-all` (`team-site-design-system/SKILL.md:87-89`;
+  `white-space: nowrap`, and Korean uses `word-break: keep-all` (`team-site-design-system/SKILL.md:88-90`;
   `ds/tokens.css:94`). Logs and references run `keepPairs()`, which turns the space into a no-break space
   ("Step 3", "260 °C", "40 nm") (`log/site/js/rec-util.js:24-30`).
 - Counts sit inside the sentence: "{n} of {t}", "+{n} more", "Team chat, 2 new", "5 events added", "2 of 3 answered", "2 left,
@@ -598,9 +601,9 @@ Where the zone comes from: `TIMEZONE` in `cal/js/cal-config.js:6` (calendar), `t
 ### 4.5 Notification text
 
 Title, day, time, event title; for a poll its title and its days. Never a place, a note, a guest, an email, a name or an
-answer (`push/lib/push.js:179-180`; `group-poll/assets/lib/polls.js:137`). Titles, in the device's language: "New event",
+answer (`push/lib/push.js:179-180`; `group-poll/assets/lib/polls.js:149`). Titles, in the device's language: "New event",
 "New events", "In 30 minutes" (`push/lib/push.js:171-176`), "Find a time", "Everyone has answered", "When are you free?"
-(`group-poll/assets/lib/polls.js:148`, `:153`, `:170`). The notification title falls back to the site name
+(`group-poll/assets/lib/polls.js:160`, `:165`, `:182`). The notification title falls back to the site name
 (`push/site/sw.js:7`, `:17`).
 
 ---
@@ -614,9 +617,9 @@ answer (`push/lib/push.js:179-180`; `group-poll/assets/lib/polls.js:137`). Title
 | ← / → | Calendar tab, focus not in a field or dialog | Previous / next week (or month) | `cal/js/calendar.js:827-831` |
 | Enter | Event form, in a one-line field | Submits (the browser's default for a form with a submit button) | `cal/calendar.html:54`, `:79` |
 | Esc | Any open `<dialog>`: event, day list, poll, bell sheet, install pop-up | Closes it (the browser's default), also with something not saved in it | `shared-google-calendar/references/design.md:400` |
-| ← ↑ → ↓ | A poll's grid | Moves from half hour to half hour | `poll/js/polls.js:327-341` |
-| Space, Enter | A poll's grid | **My times**: marks or clears. **Everyone**: takes the hour from there | `polls.js:341-344` |
-| Shift + ↑ ↓ | A poll, **Everyone**, a time taken | Makes it shorter or longer | `polls.js:333` |
+| ← ↑ → ↓ | A poll's grid | Moves from half hour to half hour | `poll/js/polls.js:347-361` |
+| Space, Enter | A poll's grid | **My times**: marks or clears. **Everyone**: takes the hour from there | `polls.js:361-364` |
+| Shift + ↑ ↓ | A poll, **Everyone**, a time taken | Makes it shorter or longer | `polls.js:353` |
 | Esc | Catch up, the guide open as a sheet | Closes the sheet; the low bar stays | `cu/js/catchup-guide.js:125` |
 | Esc | Team chat open, no dialog open | Closes the chat | `chat/js/chat.js:493` |
 | Enter | Chat box, keyboard device | Sends. Shift+Enter is a new line. Never while a Korean syllable is being composed. On touch screens Enter is a new line. | `chat.js:532-539` |
@@ -639,8 +642,8 @@ movement. Each tab is a normal Tab stop. Arrow keys on tab lists: **not handled*
 | Surface | On open | While open | On close |
 |---|---|---|---|
 | Event sheet | Title, after 30 ms, when it can be edited (`calendar.js:619`) | Native modal dialog | Browser default (returns to the opener) |
-| Poll window | Title of a new poll, on devices with a pointer (`poll/js/polls.js:158`); on a phone nothing, so that no keyboard covers the sheet | Native modal dialog. Each grid is one Tab stop, with a shown cell of its own | Browser default |
-| Bell sheet, install pop-up | The sheet itself, so no ring shows on the close button after a tap; Tab still reaches every control (`push/site/js/push.js:170`, `:260`) | `.dlg:focus-visible` shows no ring on the sheet itself (`ds/components.css:99`) | Browser default |
+| Poll window | Title of a new poll, on devices with a pointer (`poll/js/polls.js:169`); on a phone nothing, so that no keyboard covers the sheet | Native modal dialog. Each grid is one Tab stop, with a shown cell of its own | Browser default |
+| Bell sheet, install pop-up | The sheet itself, so no ring shows on the close button after a tap; Tab still reaches every control (`push/site/js/push.js:170`, `:260`) | `.dlg:focus-visible` shows no ring on the sheet itself (`ds/components.css:101`) | Browser default |
 | Guide | **Next**, on every step (`guide.js:148-154`) | The app behind is `inert`. Tab cycles inside the panel. Focus that escapes is pulled back to Next (`guide.js:248-250`, `:261`) | The bell `#push-btn`, or the name pill of a site without it (`guide.js:65`, `:293-294`) |
 | Catch up, the guide | Not moved: opening an item leaves focus where it was | Not modal. Drawn again after every press, it keeps focus on the same button, else on the main one (`cu/js/catchup-guide.js:92`) | — |
 | Team chat | The text box, on non-touch devices (`chat.js:489`). Comment also focuses it (`chat.js:686`). | Not modal; the page stays usable on wide screens | The text box is blurred. Focus does not return to the chat button (**not handled**) (`chat.js:463-479`). |
@@ -649,7 +652,7 @@ movement. Each tab is a normal Tab stop. Arrow keys on tab lists: **not handled*
 | Sign-in page | The pill is a real link and the first Tab stop (`google-signin-team-gate/references/design.md:140`) | — | — |
 
 Focus ring: 3 px accent at 55 %, offset 1 px, on `:focus-visible` only (`ds/tokens.css:99`). Switch rows show the ring
-on the switch itself (`ds/components.css:141-142`). Segmented choices ring the visible pill (`components.css:124`). The
+on the switch itself (`ds/components.css:143-144`). Segmented choices ring the visible pill (`components.css:126`). The
 sign-in pill uses a white ring on its dark page (`gate/functions/_middleware.js:122`).
 
 ### 5.3 Roles and attributes
@@ -661,7 +664,7 @@ sign-in pill uses a white ring on its dark page (`gate/functions/_middleware.js:
 | Calendar grid | `aria-live="polite"` | `cal/calendar.html:36` |
 | Calendar legend | buttons `aria-pressed` (true = shown) | `calendar.js:529` |
 | Event sheet | `<dialog aria-labelledby>`; error line `role="alert"` | `cal/calendar.html:53`, `:72` |
-| Poll window | `<dialog aria-labelledby>`; grids `role="application"` with a label, `tabindex="0"`; the line under them `aria-live="polite"`; error `role="alert"` | `poll/polls.html:13`; `polls.js:235`, `:194` |
+| Poll window | `<dialog aria-labelledby>`; grids `role="application"` with a label, `tabindex="0"`; the line under them `aria-live="polite"`; error `role="alert"` | `poll/polls.html:13`; `polls.js:246`, `:205` |
 | Week tabs | `nav role="tablist" aria-label="Weeks"`; `role="tab" aria-selected`; lock glyph `aria-hidden` | `log/site/records.html:11`; `records.js:106` |
 | Member tabs | `role="tablist" aria-label="Personal logs"` | `records.js:182` |
 | References | search `aria-label` = its placeholder; topic chips `aria-pressed`; phone jump row `nav aria-label="Contents"` | `refs.js:164-170` |
@@ -696,19 +699,19 @@ Every one has a label in both languages, and the header's have the same words as
 | Chat quote remove, send | "Remove the passage", "Send" | "구절 빼기", "보내기" | `chat.js:184-188` |
 | Event Comment | "Comment" or "Comment (3)" | "코멘트", "코멘트 (3)" | `calendar.js:605` |
 | "+n" on phones | "+2 more" | "+2개 더" | `calendar.js:249` |
-| Poll: back, days | "All polls", "Previous days", "Next days" | "투표 목록", "이전 날짜", "다음 날짜" | `poll/polls.html:16`; `polls.js:188` |
+| Poll: back, days | "All polls", "Previous days", "Next days" | "투표 목록", "이전 날짜", "다음 날짜" | `poll/polls.html:16`; `polls.js:199` |
 | Catch up: the bar's handle, close | "Show more" / "Show less", "Close" | "펼치기" / "접기", "닫기" | `cu/js/catchup-guide.js:60-62` |
 
 Decorative SVGs carry `aria-hidden="true"` throughout (for example `cal/calendar.html:24-26`, `chat.js:41-44`).
 
 ### 5.5 Tap sizes
 
-Every control on a phone should have at least 44 × 44 px to tap (`team-site-design-system/SKILL.md:100-101`).
+Every control on a phone should have at least 44 × 44 px to tap (`team-site-design-system/SKILL.md:101-102`).
 Header icons, fields and checkboxes get the real size. Tabs, buttons (34 px) and small controls keep their look and get an
-invisible 44 px `::after` (`ds/components.css:185-207`). Skill-specific: calendar pills and segments
+invisible 44 px `::after` (`ds/components.css:188-210`). Skill-specific: calendar pills and segments
 (`cal/css/calendar.css:242`), guide buttons (`guide/site/css/guide.css:18`, `:27`, `:43`),
 the open guide of Catch up (`cu/css/catchup.css:146-153`), chat close and the docked Comment bar
-(`chat/css/chat.css:90`, `:116`), reader chat button (`chat.css:136`), the sign-in pill 232 × 44
+(`chat/css/chat.css:93`, `:119`), reader chat button (`chat.css:139`), the sign-in pill 232 × 44
 (`google-signin-team-gate/references/design.md:35`). A few in the chat, and the line above the calendar, are still smaller:
 [components.md](components.md#the-44-px-tap-area-rule).
 
@@ -718,20 +721,20 @@ the open guide of Catch up (`cu/css/catchup.css:146-153`), chat close and the do
 
 | What | Source |
 |---|---|
-| Dialog rise and switch slide | `ds/components.css:228` |
+| Dialog rise and switch slide | `ds/components.css:231` |
 | Calendar week/month slide and the sync dot pulse (it stops at opacity .6) | `calendar.js:486`; `calendar.css:315-316` |
-| Chat panel slide and the page making room | `chat/css/chat.css:16` |
+| Chat panel slide and the page making room | `chat/css/chat.css:19` |
 | Chat scroll to a mark (instant instead of smooth) | `chat.js:364` |
 | Guide fades and spotlight movement | `guide.css:46-47`; `guide.js:167`, `:205`, `:285` |
 | Catch up: the guide opening upwards, the turning chevrons | `cu/css/catchup.css:182` |
-| Reader and Theory jump flash and the turning chevron | `reader.css:213-216`; `theory.css:124-127` |
+| Reader and Theory jump flash and the turning chevron | `reader.css:213-216`; `theory.css:125-128` |
 | Theory in-chapter links, references jumps (instant) | `theory-tab.js:118-119`; `refs.js:203-204` |
 | Bell sheet chevron | `push/site/css/push.css:85-86` |
 | Intro: headline drift, scene jumps, Skip and replay fades | `intro/intro.js:63`, `:87`, `:209`, `:217-220`; `intro/intro.css:75`, `:88` |
 | Sign-in pill transition | `_middleware.js:124` |
 
 Still moving with reduced motion: the chat message flash (1.6 s), the passage mark flash (1.8 s) and the selection
-bar's 0.14 s pop-in (`chat.css:54`, `:106`, `:129`). See §8.
+bar's 0.14 s pop-in (`chat.css:57`, `:109`, `:132`). See §8.
 
 ### 5.7 Contrast
 
@@ -753,7 +756,7 @@ The only measured contrast in the repo is the sign-in page: pill text 11.6 : 1, 
 
 An upright phone cannot zoom: the viewport gets `maximum-scale=1,user-scalable=no`, pinches are stopped at
 `gesturestart`, and `touch-action: pan-x pan-y` stops double-tap zoom. Landscape and wider screens keep zoom "for
-accessibility" (`ds/theme.js:115-118`; `ds/components.css:227`; `team-site-design-system/references/mobile.md:24`).
+accessibility" (`ds/theme.js:115-118`; `ds/components.css:230`; `team-site-design-system/references/mobile.md:24`).
 
 ---
 
@@ -790,10 +793,10 @@ Every phone rule, with its code and its reason, is in
 | References search and chips | The list filters on every keystroke (no debounce) | `refs.js:207-217` |
 | Theme and language | Switch at once, without a reload, and are saved. Light or dark stays as it was last seen on this device; the device's own setting is asked once, at the very first opening | `ds/theme.js:31-47`; `ds/i18n.js:43-48` |
 | Any control | Shaded while it is pressed; the shade fades within 0.5 s after it is let go | `ds/tokens.css:100-102`; `ds/components.css:37-41` |
-| Delete (calendar, polls, chat), End poll | The button arms at once ("Click again to delete", "Delete?", "End for all?") | `calendar.js:672-677`; `poll/js/polls.js:365`; `chat.js:565-570` |
+| Delete (calendar, polls, chat), End poll | The button arms at once ("Click again to delete", "Delete?", "End for all?") | `calendar.js:672-677`; `poll/js/polls.js:385`; `chat.js:565-570` |
 | Save or delete an event | The change is on the calendar as soon as Google has answered; the quiet reload follows | `calendar.js:723-724` |
-| A mark in a poll, a tick in Catch up | Shows at once and is kept in this browser; sending comes later | `polls.js:301-306`; `cu/js/ticks.js:2-3` |
-| Save, Send, Post | The button disables while the request runs ("Saving…" in the event sheet) | `calendar.js:652-653`; `chat.js:548`; `polls.js:370` |
+| A mark in a poll, a tick in Catch up | Shows at once and is kept in this browser; sending comes later | `polls.js:321-326`; `cu/js/ticks.js:2-3` |
+| Save, Send, Post | The button disables while the request runs ("Saving…" in the event sheet) | `calendar.js:652-653`; `chat.js:548`; `polls.js:400` |
 | Chat text box | Grows with the text up to 132 px | `chat.js:527-531` |
 
 ### 7.2 Short delays and timers
@@ -835,8 +838,8 @@ Every phone rule, with its code and its reason, is in
 |---|---|---|
 | Reader: equation, figure or heading you jumped to | 2 s | `notes/css/reader.css:134` |
 | Theory tab: target of an in-chapter link | 1.8 s | `notes/css/theory.css:67` |
-| Chat: a comment opened from its mark | 1.6 s | `chat/css/chat.css:54` |
-| Text: a mark opened from its comment | 1.8 s | `chat.css:129` |
+| Chat: a comment opened from its mark | 1.6 s | `chat/css/chat.css:57` |
+| Text: a mark opened from its comment | 1.8 s | `chat.css:132` |
 
 There are no toasts. Success shows as the result itself: the sheet closes and the event appears, the message appears in
 the list, the status line changes.
@@ -847,8 +850,8 @@ the list, the status line changes.
 |---|---|---|---|
 | Calendar | 60 s | Tab visible, the calendar is the active tab, the event sheet is closed | `calendar.js:29`, `:835` |
 | Calendar on return | when the window gets focus after more than 15 s | same, sheet closed | `calendar.js:836` |
-| Polls | 60 s; 8 s while their window is open | page visible | `poll/js/polls.js:24`, `:431` |
-| Polls on return | when the window gets focus after more than 5 s | — | `polls.js:432` |
+| Polls | 60 s; 8 s while their window is open | page visible | `poll/js/polls.js:27`, `:467` |
+| Polls on return | when the window gets focus after more than 5 s | — | `polls.js:468` |
 | Catch up | 30 s | page visible and Catch up (list, text or guide) in view | `cu/js/ticks.js:13`, `:141` |
 | Catch up on return | at once, unless asked less than 2 s ago | in view | `ticks.js:133` |
 | Chat, open | 4 s | page visible | `chat.js:30`, `:246-249` |

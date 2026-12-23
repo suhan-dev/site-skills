@@ -204,22 +204,18 @@ What made a site twitch at every press on a tab, and what keeps it still:
 | The tab in use gets a heavier weight, so the words beside it move | the same weight and a `.3px` stroke in its own colour |
 | A button of the header is there on some tabs only, so the tabs in the middle move over | the right side is the same on every tab |
 | The address of a tab is also the `id` of an element, and the browser scrolls to it | panes are called `pane-<tab>`, never `<tab>` |
-| The page keeps the scroll place of the tab before, or is thrown up because the new one is short | keep the place of each tab, as below |
-| The pane is emptied before the new content is there | draw first, then replace; the old content stays until then |
+| All tabs share one scroll position: a tab opens as far down as the last one was, or is put right after its first paint | `places.js` keeps a place for each tab; `route()` sets it in the step in which it swaps the panes |
+| The pane is emptied before the new content is there, or drawn again with the same content | draw first, then replace, and leave it alone when nothing has changed |
+| The first line stands higher in one tab | `--top`, the room over the first line, is the same in all (the calendar alone, which fills the window, has less) |
+| A row of sub-tabs, a count or a line above the text comes in after the text | know it before the text is drawn: the last answer is kept on the device, stands there from the first paint, and is forgotten at sign-out |
+| The footer stands under the header until the text is there | hide it until the tab has its text; ask for the data when the pointer reaches the tab's name |
+| A panel that opens beside the text narrows the header too, and the button that was pressed slides away | only the text makes room: `.app` gets the padding, `.bar` the same as a negative margin (`team-chat`) |
 
-```js
-const at = {}; // where each tab was left
-function route() {
-  const next = tabOf(location.hash);
-  if (next !== active) at[active] = scrollY;
-  $$("[data-pane]").forEach((p) => { p.hidden = p.dataset.pane !== next; });
-  if (next !== active) scrollTo(0, at[next] || 0);
-  active = next;
-}
-```
+`places.js` has the code of a `route()` that does this.
 
 **Equal gaps in every row of tabs**, in both languages. The row has one `gap`, or every tab the same padding; no tab has a margin
-of its own. A count inside a tab (`<span class="n">`) takes no room while it is empty: `.n:empty{display:none}`. With only a
+of its own. Sub-tabs start at the left with that gap on phones too; spread from edge to edge, a row of two and a row of four have
+different gaps (the header's tabs are one row on every page and may be spread). A count inside a tab (`<span class="n">`) takes no room while it is empty: `.n:empty{display:none}`. With only a
 `margin-left` and a `min-width`, the hidden count of one tab made the gap after it 6 px and a digit wider than the others. A
 count that arrives after the row is drawn would push the tabs behind it: draw the row with the count, or place it
 `position:absolute` at the tab's shoulder.

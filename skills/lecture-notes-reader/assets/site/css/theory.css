@@ -107,8 +107,9 @@
   .th-tabs{gap:24px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent)}
   .th-tabs.at-end{-webkit-mask-image:none;mask-image:none}
   .th-tabs a{padding:13px 0 12px}
-  /* the four parts fit the width with their short names, spread edge to edge: nothing to scroll */
-  .th-tabs{justify-content:space-between;gap:12px;margin-bottom:18px}
+  /* the four parts fit the width with their short names: nothing to scroll. One gap from the left, not spread from edge to edge:
+     a row of two and a row of four would have other gaps */
+  .th-tabs{margin-bottom:18px}
   .th-tabs a:has(.th-short) .th-full{display:none}
   .th-short{display:inline}
   .th-mtoc summary{min-height:44px;padding:0}
@@ -117,7 +118,7 @@
   .th-open::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
 }
 @media (max-width:374px){
-  .th-tabs{gap:6px}
+  .th-tabs{gap:16px}
   .th-tabs a{font-size:13px}
 }
 /* reduced motion: no highlight flash, no turning chevron (added in the skill; the source site had none) */

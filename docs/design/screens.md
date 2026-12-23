@@ -84,29 +84,29 @@ Every width threshold in the skills' CSS, widest first, and what changes at it.
 | Width | Query (file:line) | What changes |
 |---|---|---|
 | ≥ 1101 | `(min-width:1101px)` calendar.css:195 | Calendar: one screen. The grid and the side column share the window's height, the footer is off on this tab, nothing on the page scrolls. |
-| ≥ 1100 | `(min-width:1100px)` chat.css:11, catchup.css:124 | The open chat panel sits beside the page: `body` gets `padding-right:380px`, no shadow. The guide of Catch up gives it its place. |
+| ≥ 1100 | `(min-width:1100px)` chat.css:12, catchup.css:124 | The open chat panel stands beside the text, under the header: `.app` gets `padding-right:380px`, `.bar` the same as a negative margin, no shadow. The guide of Catch up gives it its place. |
 | ≤ 1100 | `(max-width:1100px)` calendar.css:204 | Calendar: the 312 px right column moves under the calendar as a grid of cards. |
 | | `(max-width:1100px)` records.css:90 | Research log: team notes and personal logs go from two columns to one. |
 | | `(max-width:1100px)` reader.css:157 | Reader: the right air column goes; contents 220 px, text up to 72ch, gap 40; padding 52 32 96. |
 | | `(min-width:761px) and (max-width:1100px)` refs.css:99 | References: the facts go from two columns to one. |
-| 761–1023 | `(min-width:761px) and (max-width:1023px)` components.css:156 | Header stays one row but tighter: padding 0 20 px, gap 12, tab padding 0 9 px; page sides 20 px. |
+| 761–1023 | `(min-width:761px) and (max-width:1023px)` components.css:158 | Header stays one row but tighter: padding 0 20 px, gap 12, tab padding 0 9 px; page sides 20 px. |
 | ≥ 900 / ≤ 899 | `(min-width:900px)` catchup.css:111, `(max-width:899px)` :127 | The guide of Catch up is a 300 px column at the right, below that a low bar at the bottom that opens upwards. |
 | ≤ 899 | `(max-width:899px)` refs.css:102 | References: the row of four numbers becomes two by two. |
-| ≥ 821 / ≤ 820 | `(min-width:821px)` polls.css:57, `(max-width:820px)` :64 | Find a time: both grids side by side, below that one at a time with a switch. |
-| ≥ 761 | `(min-width:761px)` components.css:117, calendar.css:165, records.css:73, refs.css:83, theory.css:84, polls.css:3, :89 | Computer-only rules: wide dialogs (620 px, a poll 860 px), "desktop polish" in the log and references, the Theory chapter head grid. |
-| ≤ 760 | `(max-width:760px)` components.css:145, :166, :188; doc.css:43; calendar.css:210; records.css:95; refs.css:108; theory.css:54, :99; reader.css:125, :163; chat.css:79, :136; push.css:79; guide.css:36; catchup.css:159; polls.css:71, :82, :90 | **Phone layout.** Header in two rows, dialogs become bottom sheets, controls grow from 28 to 34 px and every one gets a 44 px tap area, inputs 16 px, one column everywhere, the chat and the guide become bottom sheets, the reader gets its section bar. |
-| ≤ 760 (scripts) | `matchMedia("(max-width: 760px)")` in calendar.js:43, reader.js:26, theory-tab.js:126, chat.js:26, sheet.js:16, guide.js:23, intro.js:32 | The same line in JavaScript: the calendar redraws for phones, a pull down closes a sheet, the intro is not shown. The 821, 900 and 1100 px lines are in polls.js:25, catchup-guide.js:16 and chat.js:25. |
-| ≤ 760, upright | `(max-width:760px) and (orientation:portrait)` components.css:227, theme.js:115 | No zoom on an upright phone (`touch-action:pan-x pan-y`, viewport `maximum-scale=1`). |
+| ≥ 821 / ≤ 820 | `(min-width:821px)` polls.css:63, `(max-width:820px)` :69 | Find a time: both grids side by side, below that one at a time with a switch. |
+| ≥ 761 | `(min-width:761px)` components.css:119, calendar.css:165, records.css:73, refs.css:83, theory.css:84, polls.css:3, :102 | Computer-only rules: wide dialogs (620 px, a poll 860 px), "desktop polish" in the log and references, the Theory chapter head grid. |
+| ≤ 760 | `(max-width:760px)` components.css:147, :168, :191; doc.css:43; calendar.css:210; records.css:95; refs.css:108; theory.css:54, :99; reader.css:125, :163; chat.css:82, :139; push.css:79; guide.css:36; catchup.css:159; polls.css:81, :95, :103 | **Phone layout.** Header in two rows, dialogs become bottom sheets, controls grow from 28 to 34 px and every one gets a 44 px tap area, inputs 16 px, one column everywhere, the chat and the guide become bottom sheets, the reader gets its section bar. |
+| ≤ 760 (scripts) | `matchMedia("(max-width: 760px)")` in calendar.js:43, reader.js:26, theory-tab.js:126, chat.js:26, sheet.js:16, guide.js:23, intro.js:32 | The same line in JavaScript: the calendar redraws for phones, a pull down closes a sheet, the intro is not shown. The 821, 900 and 1100 px lines are in polls.js:28, catchup-guide.js:16 and chat.js:25. |
+| ≤ 760, upright | `(max-width:760px) and (orientation:portrait)` components.css:230, theme.js:115 | No zoom on an upright phone (`touch-action:pan-x pan-y`, viewport `maximum-scale=1`). |
 | ≤ 760, touch | `(max-width:760px) and (pointer:coarse)` calendar.css:296 | Chrome's small date and time picker icons are hidden. |
 | ≤ 700 or portrait | `(max-aspect-ratio:4/5),(max-width:700px)` intro.css:62, _middleware.js:110 | Intro text in portrait form (20 px gutter, smaller headline that may wrap); the sign-in shade comes from the bottom. |
 | portrait | `(max-aspect-ratio:4/5)` intro.css:17, _middleware.js:111 | The tall poster behind the sign-in page and the intro's no-WebGL stage. |
-| ≤ 460 | `(max-width:460px)` components.css:176 | Header: brand and buttons 8 px apart, no gap between the buttons. |
-| ≤ 374 | `(max-width:374px)` components.css:209, calendar.css:300, theory.css:119 | Small phones: header and tabs close up (buttons 38 px wide, tabs 12.5 px); calendar title 19 px; Theory sub-tabs 13 px. |
-| ≤ 340 | `(max-width:340px)` components.css:217, calendar.css:305 | 320 px phones: header buttons 36 px wide, tabs 11.5 px, brand 14 px; calendar title 17 px, narrower ‹ › buttons, Starts / Ends labels above their fields. |
+| ≤ 460 | `(max-width:460px)` components.css:179 | Header: brand and buttons 8 px apart, no gap between the buttons. |
+| ≤ 374 | `(max-width:374px)` components.css:212, calendar.css:300, theory.css:120 | Small phones: header and tabs close up (buttons 38 px wide, tabs 12.5 px); calendar title 19 px; Theory sub-tabs 13 px. |
+| ≤ 340 | `(max-width:340px)` components.css:220, calendar.css:305 | 320 px phones: header buttons 36 px wide, tabs 11.5 px, brand 14 px; calendar title 17 px, narrower ‹ › buttons, Starts / Ends labels above their fields. |
 
 Two more lines are only for a site without the bell, whose header keeps the name pill (`.me`) and may keep a sign-out
-button: 761–900 px and up to 460 px the pill shows only its colour dot (components.css:162, :180), up to 960 px the
-sign-out button goes (:166).
+button: 761–900 px and up to 460 px the pill shows only its colour dot (components.css:164, :183), up to 960 px the
+sign-out button goes (:168).
 
 Rules that are not about width:
 
@@ -115,7 +115,7 @@ Rules that are not about width:
 | `(hover:hover)`, in every style sheet with a hover rule | Every `:hover` colour stands in it, so nothing stays shaded under a finger that has lifted (`node tools/check-ui.mjs` checks it). |
 | `(pointer:coarse)` still.js:37 | Touch screens: `<body>` scrolls, not the window (see [Scrolling and windows](#scrolling-and-windows)). |
 | `(pointer:coarse)` tokens.css:64 | The hours of the week hand the finger on to the page at their ends. |
-| `(hover:hover)` polls.js:158 | A new poll puts the cursor into the title field with a mouse only: on a phone the keyboard would cover the sheet. |
+| `(hover:hover)` polls.js:169 | A new poll puts the cursor into the title field with a mouse only: on a phone the keyboard would cover the sheet. |
 | `(pointer:coarse)` intro.css:73 | Intro beat dots get 44 px targets. |
 | `(pointer:coarse) and (max-height:500px)` intro.js:32, intro-markup.html:17 | A phone on its side counts as a phone: no intro. |
 | `pointer:coarse` or shorter side < 600 px, intro-scene.js:41 | The intro's low render tier. |
@@ -147,9 +147,9 @@ something new is there (:30). A press shades a control at once and the shade fad
 | Width | Header (components.css) |
 |---|---|
 | 1440, 1024 | One row, 52 px. Grid `minmax(max-content,1fr) auto minmax(max-content,1fr)`, gap 20, sides 28 px (:10). The tabs sit in the middle while both sides fit. Tabs and the language button are 28 px tall (:15, :24), icon buttons 30 px (:31), 4 px apart (:18). |
-| 768 | One row, 52 px, tighter: sides 20 px, gap 12, tab padding 0 9 px (:156–158). |
-| 390 | Two rows: 44 px (brand left, buttons right) and 38 px (30 px tabs, spread from margin to margin with `space-between`) (:167–171). Each button is 44 × 44 px, with no gap (:190–193); a tab has a 44 px tap area (:204–206). |
-| 320 | As 390, closer: left padding 14, buttons 38 px wide, tabs 12.5 px (≤ 374, :209–216), then buttons 36 px, tabs 11.5 px, brand 14 px (≤ 340, :217–224). |
+| 768 | One row, 52 px, tighter: sides 20 px, gap 12, tab padding 0 9 px (:158–160). |
+| 390 | Two rows: 44 px (brand left, buttons right) and 38 px (30 px tabs, spread from margin to margin with `space-between`) (:169–173). Each button is 44 × 44 px, with no gap (:193–196); a tab has a 44 px tap area (:207–209). |
+| 320 | As 390, closer: left padding 14, buttons 38 px wide, tabs 12.5 px (≤ 374, :212–219), then buttons 36 px, tabs 11.5 px, brand 14 px (≤ 340, :220–227). |
 
 Things under the header that stick use the header's height: `top:72px` (calendar right column, 52 + 20), `top:76px`
 (references and Theory contents, 52 + 24), `top:82px` on phones (44 + 38).
@@ -183,7 +183,7 @@ The same on every screen, so the sections below only name what is special to the
 [`assets/demo/index.html`](../../skills/team-site-design-system/assets/demo/index.html) · top of the page.
 
 **On screen, top to bottom:** the header (four tabs: Calendar, Research log, References, Theory); the eyebrow "Design
-system" and the page title (`.page-h`, `clamp(24px,2.2vw,28px)`, components.css:73); colour tokens and member colours
+system" and the page title (`.page-h`, `clamp(24px,2.2vw,28px)`, components.css:75); colour tokens and member colours
 as swatch grids (`repeat(auto-fill,minmax(190px,1fr))`, demo index.html:21); the type scale; buttons, pill nav,
 segmented control, owner pills, switches; two hairline cards (Document style · States); the footer.
 
@@ -193,8 +193,8 @@ segmented control, owner pills, switches; two hairline cards (Document style · 
 |---|---|
 | 1440 | Main column up to 1280 px, padding 28 28 44 (components.css:46). Title 28 px. Swatches fill as many 190 px columns as fit. |
 | 1024 | Same rules; fewer swatch columns; the title at 24 px, the clamp's minimum. |
-| 768 | Header as in [the shared header](#the-shared-header); page sides 20 px (components.css:159). The two cards are still side by side. |
-| 390 | Page padding 22 16 36 (components.css:173). Buttons 34 px tall with a 44 px tap area (:194, :204–206). The two cards stack (`.two` one column, demo index.html:33). |
+| 768 | Header as in [the shared header](#the-shared-header); page sides 20 px (components.css:161). The two cards are still side by side. |
+| 390 | Page padding 22 16 36 (components.css:175). Buttons 34 px tall with a 44 px tap area (:197, :207–209). The two cards stack (`.two` one column, demo index.html:33). |
 | 320 | As 390, with the small-phone header. |
 
 **Fixed and scrolling:** the header is sticky; the page scrolls under it.
@@ -218,11 +218,11 @@ field; All day; owner pills (Alex, Blair, Team); a note line; Cancel and Save.
 
 | Width | What changes |
 |---|---|
-| 1440, 1024, 768 | A centred dialog: `width:min(560px, 100vw − 32px)`, `max-height:calc(100vh − 48px)`, radius 14 (components.css:98). Backdrop `rgba(0,0,0,.28)` with a 6 px blur (:102). Inside: padding 18 20, one column, gap 12 (:103). Fields 32 px (:110), buttons 28 px (:55). |
-| 390, 320 | A bottom sheet: full width, `margin:auto 0 0`, `max-height:calc(100dvh − 32px)`, radius 16 16 0 0 (:146). Padding `18px max(16px,(100% − 560px)/2) max(20px, var(--sab) + 10px)`, so the content stays 560 px wide on wider phones and keeps room for the home indicator (:148). Inputs 16 px (:149), 44 px tall (:201); Cancel and Save 40 px (:197); the close button and pills keep their size with an invisible 44 px area (:204–206). |
+| 1440, 1024, 768 | A centred dialog: `width:min(560px, 100vw − 32px)`, `max-height:calc(100vh − 48px)`, radius 14 (components.css:100). Backdrop `rgba(0,0,0,.28)` with a 6 px blur (:104). Inside: padding 18 20, one column, gap 12 (:105). Fields 32 px (:112), buttons 28 px (:57). |
+| 390, 320 | A bottom sheet: full width, `margin:auto 0 0`, `max-height:calc(100dvh − 32px)`, radius 16 16 0 0 (:148). Padding `18px max(16px,(100% − 560px)/2) max(20px, var(--sab) + 10px)`, so the content stays 560 px wide on wider phones and keeps room for the home indicator (:150). Inputs 16 px (:151), 44 px tall (:204); Cancel and Save 40 px (:200); the close button and pills keep their size with an invisible 44 px area (:207–209). |
 
 **Fixed and scrolling:** the dialog is modal and the page behind it is held. A dialog taller than its room scrolls up
-and down, never sideways (:98).
+and down, never sideways (:100).
 
 | Width | Light · Dark |
 |---|---|
@@ -321,7 +321,7 @@ count); Cancel and Save.
 | Width | What changes |
 |---|---|
 | 1440, 1024, 768 | A centred dialog, 620 px wide: `min(620px, 100vw − 32px)` (calendar.css:165). Starts and Ends share one row: `date \| time \| → \| date \| time` (:166), so a time has as much room as a date. A spacer pushes Cancel and Save to the right. |
-| 390 | A bottom sheet (components.css:145–152). Starts and Ends take one row each: the word (3.4em), the date, the time, columns `1.75fr 1fr` (calendar.css:280–282); the arrow and the time labels are hidden (:283). Delete, Google Calendar and Comment share the first line, Cancel and Save share the last line half and half (:288–290). Comment shrinks to its bubble and count (:292–293). With touch, the date and time picker icons are hidden (:296–298). |
+| 390 | A bottom sheet (components.css:147–154). Starts and Ends take one row each: the word (3.4em), the date, the time, columns `1.75fr 1fr` (calendar.css:280–282); the arrow and the time labels are hidden (:283). Delete, Google Calendar and Comment share the first line, Cancel and Save share the last line half and half (:288–290). Comment shrinks to its bubble and count (:292–293). With touch, the date and time picker icons are hidden (:296–298). |
 | 320 | The words Starts and Ends go back above their fields, columns `1.25fr 1fr` (≤ 340, calendar.css:309–312). |
 
 **Fixed and scrolling:** modal; the page behind is held. From the first letter typed, a press outside or a pull down
@@ -442,8 +442,8 @@ reader ↗**, the text (`.doc`), numbered sections with hairlines, equations, a 
 | Width | What changes |
 |---|---|
 | 1440, 1024, 768 | Sub-tabs with gap 28 on a hairline (theory.css:7). Chapter list 208 px, then the chapter, gap 40 (:15). Text at most 70ch (:23). The chapter head is a grid: eyebrow left, "Open in reader" right, the title across both (≥ 761, :84–90). |
-| 390 | Sub-tabs use their short names ("Heat", "Oscillations"), spread edge to edge, 44 px tall (:107–113). The chapter list folds into "Chapters ›" above the chapter (:102–104, :114–115). "Open in reader" sits under the title with a 44 px area (:116–117). Display math at 1.1em (:100). |
-| 320 | Sub-tabs gap 6, 13 px (≤ 374, :119–122). |
+| 390 | Sub-tabs use their short names ("Heat", "Oscillations"), spread edge to edge, 44 px tall (:107–114). The chapter list folds into "Chapters ›" above the chapter (:102–104, :115–116). "Open in reader" sits under the title with a 44 px area (:117–118). Display math at 1.1em (:100). |
+| 320 | Sub-tabs gap 6, 13 px (≤ 374, :120–123). |
 
 **Fixed and scrolling:** the header is sticky. The chapter list is sticky at `top:76px` and scrolls on its own when it
 is longer than the window (`max-height:calc(100vh − 96px)`, :17). The sub-tab row scrolls sideways (no scrollbar) only
@@ -526,12 +526,12 @@ and round send button).
 
 | Width | What changes |
 |---|---|
-| 1440 | A 380 px panel on the right, full height from the top (chat.css:5). The page makes room: `html.chat-open body{padding-right:380px}`, so the header and the text move left; no shadow (≥ 1100, :11–15). |
+| 1440 | A 380 px panel on the right, under the header (chat.css:5). The text makes room (`html.chat-open .app{padding-right:380px}`) and the header stays where it is; no shadow (≥ 1100, :12–18). |
 | 1024, 768 | The same 380 px panel, under the header (`top:var(--chat-top)`), over the page's right edge, with a soft shadow on its left (:5–7). The page does not move. |
-| 390, 320 | A sheet from the bottom: full width, from 44 px below the top (or the safe area) to the bottom, radius 14 14 0 0, `--card` background, a grab handle (:81–86). A scrim `rgba(0,0,0,.28)` dims the page (:77). Title 17 px, tabs 30 px, close 44 px (:87–90). Message text 15 px; Delete always visible on your own messages (:93–94). Composer field 16 px text (:99). |
+| 390, 320 | A sheet from the bottom: full width, from 44 px below the top (or the safe area) to the bottom, radius 14 14 0 0, `--card` background, a grab handle (:84–89). A scrim `rgba(0,0,0,.28)` dims the page (:80). Title 17 px, tabs 30 px, close 44 px (:90–93). Message text 15 px; Delete always visible on your own messages (:96–97). Composer field 16 px text (:102). |
 
-**Fixed and scrolling:** the panel and the sheet are fixed. Only the message list scrolls (`overflow-y:auto`, :31);
-its day labels scroll with their messages (:33). The head and the composer stay. The panel leaves the page free to
+**Fixed and scrolling:** the panel and the sheet are fixed. Only the message list scrolls (`overflow-y:auto`, :34);
+its day labels scroll with their messages (:36). The head and the composer stay. The panel leaves the page free to
 scroll and to select from; the sheet of a phone holds the page behind it, and a press on the scrim or a pull down
 closes it.
 
@@ -548,10 +548,10 @@ closes it.
 `chat-quote-*` · same demo with `?state=quote`: a passage is selected in the text and **Comment** is pressed.
 
 **On screen:** as [Team chat](#12-team-chat), plus the quoted passage above the field: a 2 px accent rule, "Commenting
-on" in accent, the words (two lines at most) and a small × (chat.css:59–65). The field has focus (accent border and a
-3 px ring, :69). Comment has cleared the selection in the text.
+on" in accent, the words (two lines at most) and a small × (chat.css:62–68). The field has focus (accent border and a
+3 px ring, :72). Comment has cleared the selection in the text.
 
-**By width:** as [Team chat](#12-team-chat). On phones the quote's × grows to 36 px (:101).
+**By width:** as [Team chat](#12-team-chat). On phones the quote's × grows to 36 px (:104).
 
 | Width | Light · Dark |
 |---|---|
@@ -623,7 +623,7 @@ iPhone" steps; the foot: the member's name at the left, **Site guide** and **Sig
 | Width | What changes |
 |---|---|
 | 1440, 1024, 768 | A centred dialog, `min(460px, 100vw − 32px)` (push.css:5). Switch rows at least 60 px with hairlines (:18). The foot is one line of 44 px; a long name is cut, never the two links (:47–50). |
-| 390, 320 | A bottom sheet (components.css:145–152), the same rows full width. |
+| 390, 320 | A bottom sheet (components.css:147–154), the same rows full width. |
 
 In the installed app the "On iPhone" steps are gone. In an iPhone's browser, where notifications can't work before the
 app is installed, the bell opens [Add to Home Screen](#17-add-to-home-screen) instead, with the same foot under its
@@ -819,7 +819,7 @@ calendar with the window of a poll open that waits for Alex's answer. No screens
 
 ```
 ‹  Kick-off                                                                ×
-My times                          Everyone             Dec 28 – Jan 3   ‹ ›
+My times      No time works       Everyone             Dec 28 – Jan 3   ‹ ›
      M  T  W  T  F  S  S               M  T  W  T  F  S  S
 09                                09
 10                                10   ▒  ▒  ▒  ▒  ▒
@@ -830,30 +830,31 @@ End poll                                    [Add to calendar] [Save]  Done
 ```
 
 **On screen, top to bottom:** all polls (an arrow, when there is more than one), the poll's title and close; the days
-on screen, with ‹ › when the poll is longer than seven; **My times**, where one marks half hours by dragging, and
-**Everyone**, the same blue, fuller where more members can; the line under the grids: who has answered, or the time
+on screen, with ‹ › when the poll is longer than seven; **My times**, where one marks half hours by dragging, with
+the button for "no time works" over it, and **Everyone**, the same blue, fuller where more members can, with a line for those
+who can make no time; the line under the grids: who has answered, or the time
 under the pointer and who can make it; a line of its own when a time of the poll is on the calendar; the buttons
 (Delete only for the member who asked). The hours run from 9:00 to midnight. What the calendar has at a time is a 4 px
 bar in the event's colour.
 
 **Where it stands in the calendar:** the button Find a time before New event; open polls, three at most, first in
 Upcoming. On a phone the row above the calendar is full: the button is beside the title of the New event window, and a
-poll that waits for an answer is a 40 px line above the calendar (polls.css:80–90).
+poll that waits for an answer is a 40 px line above the calendar (polls.css:93–103).
 
 **By width:**
 
 | Width | What changes |
 |---|---|
-| 1440, 1024 | A dialog of `min(860px, 100vw − 32px)` (:3); the list of polls and a new poll are 560 px like other dialogs. Both grids side by side, gap 28 (≥ 821, :9, :57–63). |
-| 768 | One grid at a time and a switch, My times \| Everyone, beside the days (≤ 820, :64–70). Only the buttons of the grid in view show. |
-| 390, 320 | A bottom sheet. The hours take 22 px (:72), the buttons keep to one row (:76). |
+| 1440, 1024 | A dialog of `min(860px, 100vw − 32px)` (:3); the list of polls and a new poll are 560 px like other dialogs. Both grids side by side, gap 28 (≥ 821, :9, :63–68). |
+| 768 | One grid at a time and a switch, My times \| Everyone, beside the days (≤ 820, :69–80). Only the buttons of the grid in view show. |
+| 390, 320 | A bottom sheet. The hours take 22 px (:82), the buttons keep to one row (:86). |
 
-The rows share the height that there is: a half hour is `clamp(11px, (100dvh − 270px) / 30, 20px)` (:13–14), on phones
-with 292 px and the home indicator taken off (:72). So the whole day is in view at every size, 11 px a row at
+The rows share the height that there is: a half hour is `clamp(11px, (100dvh − 270px) / 30, 20px)` (:19–20), on phones
+with 292 px and the home indicator taken off (:82). So the whole day is in view at every size, 11 px a row at
 320 × 640.
 
 **Fixed and scrolling:** modal; the page behind is held. A finger on a grid marks and never scrolls
-(`touch-action:none`, :19), so the sheet is pulled down by its top. While marks are not saved, a press outside does
+(`touch-action:none`, :25), so the sheet is pulled down by its top. While marks are not saved, a press outside does
 not close the window.
 
 Every size and state: [group-poll/references/design.md](../../skills/group-poll/references/design.md).

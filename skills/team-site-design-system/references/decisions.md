@@ -37,6 +37,8 @@ one; [design.md](design.md) describes what holds. Reasons marked *(inferred)* ar
 | The site followed the device until somebody pressed the button | What was seen last stays; the device is asked once, at the first opening | A site that turns dark at sunset by itself is not how it was left, and the button seemed not to hold. |
 | Several sets of colours to pick from | One, in light and dark | The people who had the choice asked for it to go, and one look is one thing to check on every screen. |
 | The scrollbar came and went with the length of the tab | Its room is kept at all times | On a Mac with a mouse and on Windows the whole site twitched sideways at every press on a tab. |
+| One scroll position for all tabs | `places.js`: each tab opens where it was left, set before the first paint | A tab opened in its middle, or jumped to its top a moment later. |
+| The chat beside the page narrowed the header too | Only the text makes room | The buttons of the header slid away under the pointer that had just pressed one of them. |
 | An empty count in a tab kept its margin | `.n:empty{display:none}`; one gap for the whole row | The gaps between the sub-tabs were uneven. |
 | The strip with the clock kept the page's colour while a sheet dimmed the page | `paintStatusBar()` gives it the dimmed colour (`theme-color`, the page's background and an element at the top edge) | A bright strip over a dimmed page looked broken on phones with a Dynamic Island. |
 | `theme-color` `#f5f5f7` and `#000000` | The paper colours, `#ffffff` and `#1c1c1e` | The strip takes the colour of the page below it. |
