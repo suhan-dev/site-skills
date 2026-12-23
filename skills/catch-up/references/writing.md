@@ -1,0 +1,192 @@
+# What to write for Catch up
+
+Somebody who opens Catch up wants to follow the research as somebody's work: who had which problem, what they knew,
+what they tried and why, what came out, what the next ones did with it, and where our own work stands in that line.
+Three kinds of text carry this: the **Context** of every note and report, the **story** of each topic, and the short
+texts of the **path**.
+
+Everything below is invented: the field, the people, the papers and the numbers. The whole invented project is in
+`assets/demo/research/`, in English and Korean.
+
+## 1. Context: seven lines
+
+A section `## Context` (Korean file: `## 맥락`) in every paper note and every report of our own, before anything else.
+Always these seven lines, in this order; the build refuses a text without them.
+
+| English | Korean | Holds |
+|---|---|---|
+| Who and where | 누가, 어디서 | up to three names, then et al. (외); university or company; where and when it came out |
+| The problem then | 그때의 문제 | what did not work or was not known when they started, as they say it |
+| Known before | 그전까지 알던 것 | the work they start from, by name |
+| What they tried, and why | 무엇을, 왜 시도했나 | the idea, and the reason they give |
+| What came out | 나온 결과 | the one or two results that matter, with number, unit and data |
+| What came next | 그다음 연구 | works in our own list that build on it or cite it, with links |
+| In our work | 우리 연구에서 | where we use it or decided against it, with a link |
+
+One sentence for each line, two at most. In a report of our own the same lines say who asked and when, what we knew,
+what we tried, what came out, what followed and what it decided.
+
+**What is never written**
+
+- A motive that the source does not state. "They wanted to beat the other group" and "probably to save cost" are
+  inventions, however likely they sound. When the paper gives no reason, the line says so: `not stated in what we
+  read` / `읽은 자료에 없음`.
+- "Builds on" for a paper that only cites. *Builds on* needs a sentence in that paper that says it; everything else
+  *cites*.
+- A result without its number, or a number without its unit and what it was measured on.
+- Praise: groundbreaking, elegant, surprisingly.
+
+A paper note:
+
+```markdown
+# Quill et al. 2014: Filling the gap
+
+## Context
+
+- **Who and where:** Ines Quill, Tolo Venn, Rana Hollis et al., Sandmoor Institute of Rods; Proceedings of the Rod Society, 2014.
+- **The problem then:** Pressing harder stopped helping at 8 N, and a step of 3 K was left.
+- **Known before:** [Arden & Venn 2011](2011-arden-gap.md): the ends touch at a few points, with air between them.
+- **What they tried, and why:** Soft foil and heat grease between rod and block, because both push the air out without more force.
+- **What came out:** In 12 rods foil brought the step down to half and grease to a quarter; after 20 heatings grease was the same and foil had crept back to 70 %.
+- **What came next:** Nothing in our list yet.
+- **In our work:** We tried both and stayed with grease ([grease or foil](../reports/2027-01-13-grease-or-foil.md)).
+```
+
+The same in Korean, in `2014-quill-filling-the-gap.ko.md`:
+
+```markdown
+# Quill et al. 2014: 틈 메우기
+
+## 맥락
+
+- **누가, 어디서:** Ines Quill, Tolo Venn, Rana Hollis 외, Sandmoor Institute of Rods; Proceedings of the Rod Society, 2014.
+- **그때의 문제:** 8 N에서는 더 눌러도 나아지지 않았고, 3 K의 계단이 남았다.
+- **그전까지 알던 것:** [Arden & Venn 2011](2011-arden-gap.md): 끝면은 몇 점에서만 닿고 그 사이는 공기다.
+- **무엇을, 왜 시도했나:** 막대와 블록 사이에 무른 포일과 열 그리스를 넣었다. 둘 다 힘을 더 주지 않고 공기를 밀어내기 때문이다.
+- **나온 결과:** 막대 12개에서 포일은 계단을 절반으로, 그리스는 4분의 1로 줄였다. 20번 가열한 뒤 그리스는 그대로였고 포일은 70 %까지 되돌아갔다.
+- **그다음 연구:** 우리 목록에는 아직 없음.
+- **우리 연구에서:** 둘 다 써 보고 그리스로 정했다([그리스인가 포일인가](../reports/2027-01-13-grease-or-foil.md)).
+```
+
+A report of our own, the lines that differ in sense:
+
+```markdown
+- **Who and where:** Blair, on the bench of Example Lab, 13 January 2027; asked for by Alex after the first profile.
+- **What came next:** The [foam sleeve](2027-01-19-foam-sleeve.md), since the sag had hardly changed.
+- **In our work:** Grease at both ends, in every run since.
+```
+
+"What came next" of an old note changes when a new note comes. Whoever adds a note looks through the notes it cites
+and adds itself there, in both languages.
+
+## 2. The story of a topic
+
+One text for each topic, 600 to 900 words, English and Korean, the first item of its topic. It tells in order of time
+how people came to what is known.
+
+1. **The first question.** Who met it, where, in which year, and what they had expected instead.
+2. **Who tried what, and why.** One paragraph for each step: the idea, the reason they gave, what failed, what the
+   next group did with it. The steps are joined by cause, not by "then".
+3. **Our work.** Where we come in, run by run, with the numbers.
+4. **What is still open.** Also what we have not repeated or not explained.
+
+- Every person, date and number links the note it comes from. What stands in no note is not in the story.
+- Failures are told as fully as successes: they are why the next step was taken.
+- When a result changes the story, the story changes in the same pull request, in both languages, and its `rev` goes up.
+
+How one begins (the whole text: `assets/demo/research/stories/contact.md`, `contact.ko.md`):
+
+```markdown
+# How the ends were understood
+
+## Two rods that should have been one
+
+The story begins with an annoyance. At the Sandmoor Institute of Rods, Mira Arden and Tolo Venn had cut two rods from one bar, turned
+them to the same size and measured how well they carried heat. The two values lay up to 30 % apart. Nothing about the metal could explain
+that, and the ends looked perfect: they had been polished until one could see one's face in them.
+```
+
+```markdown
+# 끝을 이해하기까지
+
+## 하나여야 했던 두 막대
+
+이야기는 성가신 일 하나에서 시작한다. Sandmoor Institute of Rods의 Mira Arden과 Tolo Venn은 봉 하나에서 막대 두 개를 잘라 같은 크기로 깎고,
+열을 얼마나 잘 나르는지 쟀다. 두 값은 최대 30 %나 달랐다. 금속으로는 설명할 수 없었고, 끝면은 완벽해 보였다. 얼굴이 비칠 만큼 연마한 면이었다.
+```
+
+## 3. The path
+
+A few short texts that everybody reads, in stages. A stage has a goal in one line: what one can say after it. The path
+stays under an hour (`"limit"` in the list, in minutes). Something new for everybody takes the place of something
+else.
+
+## 4. An item of the list
+
+`research/catchup.json` holds the path (`"path"`: stages) and the topics (`"topics"`). A topic has its items, the story
+first and then the reports of our own, and its papers. An item:
+
+```json
+{"id": "first-run", "to": "research/reports/2027-01-08-first-profile.md", "part": ["What came out", "What it decided"], "rev": 2,
+ "detail": [{"to": "research/reports/2027-01-08-first-profile.md", "en": "The whole report", "ko": "보고서 전체"}],
+ "check": [{"en": "How much of the heat is lost on the way?", "ko": "열의 얼마가 도중에 새는가?"}],
+ "en": {"title": "The first profile", "text": "Both faults at their full size: 7.3 K and 54 %"},
+ "ko": {"title": "첫 온도 분포", "text": "본래 크기로 드러난 두 결함: 7.3 K와 54 %"}}
+```
+
+| Field | |
+|---|---|
+| `id` | small letters, digits, hyphens. The ticks hang on it: it never changes and is never used again. `research/catchup-ids.txt` keeps all that were ever given out |
+| `to` | a Markdown file of the repository, a page of the site (`#theory/…`) or an address (`https://…`) |
+| `do` | left out where something is read. `watch` (a video), `open` (a place on the site to look around), `try` (a set-up): the button says `Done, next` / `완료, 다음`, and the word stands before the minutes |
+| `part` | headings of the English file, when only a part is to be read. The Korean ones are found by their place in the row, so both files have the same headings in the same order |
+| `en`, `ko` | `title`, and `text`: one line that says what it is, a noun phrase. No urging ("read this first"), no promise |
+| `detail` | up to three longer reports for those who want more: `to`, `part`, and their name in both languages |
+| `check` | questions whose answer stands in the text (optional) |
+| `minutes` | only for a page of the site or an address. For a text they are counted from its words |
+| `added` | the day it came. Left out for what was there when Catch up began: those items are never "New" |
+| `rev` | 1 when it is left out. Goes up when the content really changed (another number, another conclusion), not for a comma: everybody who has read it sees "Updated" |
+| `story` | `true` for the first item of a topic |
+
+A topic with `"rest": true` stands last, in grey.
+
+**The papers of a topic** stand in `"papers"`, a list beside its `"items"`. The page shows them in one fold behind the
+reports, by year, each with a tick of its own; they are not in the minutes that are left.
+
+```json
+"papers": [
+ {"id": "quill-2014", "to": "research/notes/2014-quill-filling-the-gap.md", "title": "Filling the gap", "by": "Quill et al.",
+  "venue": "Proceedings of the Rod Society", "year": 2014},
+ {"as": "oster-2009", "title": "Rods that sag", "by": "Oster", "venue": "Letters on Made-up Measurements", "year": 2009}
+]
+```
+
+| Field | |
+|---|---|
+| `id`, `to` | as for an item; `to` is the note of the paper |
+| `title` | the paper's own title. It stays as it is in Korean |
+| `by`, `venue`, `year` | who (one or two names, then et al.), where, when. The year is a number; the build sorts by it |
+| `as` | in place of `id` and `to`, for a paper that stands in the list already, on the path or in another topic: the two share one tick |
+| `part`, `added`, `rev` | as for an item |
+
+Where the notes are long, `"paperPart": ["Context", "Summary"]` at the top of the list says which headings of every note
+are to be read; a paper with a `part` of its own keeps that.
+
+## 5. New research
+
+A new note or report comes with its place in the same pull request, and with its Context: a paper among the `papers` of its
+topic, a report as an item, or a line in the `detail` of one. Then:
+
+```bash
+python3 build_catchup.py --ids      # writes the new id into research/catchup-ids.txt
+python3 build_catchup.py --check    # one sentence for each thing that is missing
+```
+
+## 6. Words and tone
+
+- Controls are noun phrases or short verbs: `Read, next` / `읽음, 다음`, `Done, next` / `완료, 다음`, `In detail` / `자세히`. All of them are in
+  `assets/site/js/catchup-strings.js`.
+- Texts are plain: short sentences, the field's own terms, numbers with units. Korean running text ends in the plain
+  style (한다); a message to the reader says 합니다. No 해요, no exclamation marks, no nicknames for things.
+- The page has one name: Catch up / 연구 따라잡기. The short tour of the site for a first visit is another thing with
+  another name (Site guide / 사이트 안내).

@@ -1,0 +1,2 @@
+# Every id of research/catchup.json that was ever given out, and what it opens. The members' ticks hang on these ids.
+# python3 build_catchup.py --ids writes new ones here. An item that goes keeps its line with "- " in front, for ever.
