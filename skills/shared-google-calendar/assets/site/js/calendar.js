@@ -10,14 +10,33 @@
 // me():     the signed-in member { id } or null ("added by" is set by the server; me only picks the default owner).
 // nameOf(): a stored member id → the name to show ("Added by Alex").
 // isActive(): is the calendar the tab on screen (arrow keys and polling only then). Default: always.
-// frame:    the element the page starts in (fit() measures from its top). Default: <html>.
+// frame:    the element the page starts in (fit() measures from its top). Default: #app, else <html>.
+// polls():  optional, the group-poll skill's createPolls() result: its open polls stand first in "Upcoming".
 // onEvents(state): optional, called after every render (for a status band, notifications …).
-import { $, $$, esc, api, todayYMD, ymd, parse, dow, addDays, diffDays, pad2, nowMins, clock12, GCOLORS, getPref, setPref } from "./cal-util.js";
-import { t, L, errText, dows, dShort, dLong, monthTitle, stamp } from "./cal-strings.js";
-import { MAX_LANES, DAY0, off, calToday, place, layoutWeek, packDay } from "./cal-layout.js";
+//
+// What makes it quick
+//   - The status and the events are asked for side by side, and the events alone decide what is drawn. Google's answer
+//     about the calendar's name takes as long as the events do; one after the other the page stood empty twice as long.
+//   - One request covers the weeks around today (BACK days before, AHEAD after). The grid and "Upcoming" both come from
+//     it, so ‹ › inside it draw at once. A week further away is asked for by itself.
+//   - The last answer is kept in this browser and drawn first at the next opening, read only, until the new one is there.
+//   - A save shows at once: Google returns the event as it was stored, and that goes into what is loaded.
+import { $, $$, esc, api, todayYMD, ymd, parse, dow, addDays, diffDays, pad2, nowMins, clock, GCOLORS, getPref, setPref, KEPT } from "./cal-util.js";
+import { t, L, errText, dows, dShort, dLong, monthTitle, daySpan, monthSpan, stamp, locale } from "./cal-strings.js";
+import { MAX_LANES, DAY0, off, calToday, place, layoutWeek, packDay, monthLanes, onDay } from "./cal-layout.js";
 import { PREF_PREFIX } from "./cal-config.js";
 
 const POLL_MS = 60_000; // read Google again every minute while the tab is visible
+const BACK = 45, AHEAD = 125, UP_DAYS = 120; // days: the window around today, and how far "Upcoming" looks
+const KEPT_V = 1, KEPT_MAX = 400_000, KEPT_DAYS = 14; // the kept answer: its shape, the most characters, how old it may be
+function readKept() {
+  try {
+    const o = JSON.parse(getPref(KEPT) || "null"), today = todayYMD();
+    if (o && o.v === KEPT_V && Array.isArray(o.events) && o.from <= today && today <= o.to && Date.now() - o.at < KEPT_DAYS * 864e5) return o;
+  } catch (e) { /* not ours, or cut short: do without */ }
+  return null;
+}
+const NO_ACCESS = /^(google-(auth|401|403|404)|sa-)/; // the site can't read the calendar any more: nothing of it stays on the screen
 const HOUR_PX = 46; // week view: height of one hour
 const weekStart = (d) => addDays(d, -dow(d)); // weeks start on Sunday
 // Phones fit the whole week into the screen width (same width as the phone blocks in calendar.css)
@@ -28,8 +47,8 @@ const PH_LINE = 13, PH_TIME = 12, PH_PAD = 4;
 
 export function createCalendar(ctx) {
   // chat (optional): the team-chat skill's createChat() result. With it, the event sheet shows a Comment button.
-  const { owners, me = () => null, nameOf = (x) => x, isActive = () => true, chat = null } = ctx;
-  const frame = ctx.frame || document.documentElement;
+  const { owners, me = () => null, nameOf = (x) => x, isActive = () => true, chat = null, polls = () => null } = ctx;
+  const frame = ctx.frame || document.getElementById("app") || document.documentElement;
   const ownerById = Object.fromEntries(owners.map((o) => [o.id, o]));
   const ownerByColor = Object.fromEntries(owners.map((o) => [o.colorId, o]));
   const t0 = parse(calToday());
@@ -37,16 +56,24 @@ export function createCalendar(ctx) {
     y: t0.y, m: t0.m,
     view: getPref(PREF_PREFIX + "view") === "month" ? "month" : "week", // week (default) | month
     ws: weekStart(calToday()), // first day (Sunday) of the week shown in week view
-    events: [], upcoming: [],
+    events: [], upcoming: [], // out of what is loaded: the grid's, and the next UP_DAYS days'
+    pool: null, // { from, to, events }: the window around today, as loaded (or as kept from the last visit)
+    far: null,  // { from, to, events }: a grid outside that window
+    kept: null, // the calendar's name and id from the last visit, until /api/status answers
     status: null, mode: "loading", // loading | live | preview | error
     hidden: new Set((getPref(PREF_PREFIX + "hidden") || "").split(",").filter(Boolean)),
-    lastSync: 0, busy: false, again: false, editing: null,
+    lastSync: 0, busy: false, again: false, editing: null, wish: null,
   };
+
+  const kept = readKept();
+  if (kept) { S.pool = { from: kept.from, to: kept.to, events: kept.events }; S.kept = kept.cal || null; }
 
   const ownerOf = (ev) => ownerById[ev.owner] || ownerByColor[ev.colorId] || ownerById.team || owners[0];
   const colorOf = (ev) => GCOLORS[ev.colorId] || GCOLORS[ownerOf(ev).colorId] || GCOLORS[9];
   const visible = (ev) => !S.hidden.has(ownerOf(ev).id);
   const writable = () => S.mode === "live";
+  // striped: the official schedule as a preview, with no calendar behind it. Real events are plain, the kept ones too.
+  const isPreview = () => S.mode !== "live" && !S.pool;
 
   /* ---------- loading ---------- */
   function gridRange() {
@@ -70,38 +97,86 @@ export function createCalendar(ctx) {
     try { return (await api("/api/seed")).events; } catch (e) { return []; }
   }
 
+  // the grid's and Upcoming's events, out of what is loaded; false while the grid in view is not loaded
+  function pick() {
+    const today = todayYMD(), g = gridRange(), gTo = addDays(g.end, 1); // the last day runs to DAY0 the next morning
+    const src = [S.pool, S.far].find((r) => r && g.start >= r.from && gTo <= r.to);
+    if (src) S.events = src.events.filter((e) => e.end >= g.start && e.start <= gTo);
+    if (S.pool) S.upcoming = S.pool.events.filter((e) => e.end >= today && e.start <= addDays(today, UP_DAYS));
+    return !!src;
+  }
+
+  async function fetchEvents() {
+    const today = todayYMD(), g = gridRange(), gTo = addDays(g.end, 1);
+    const base = { from: addDays(today, -BACK), to: addDays(today, AHEAD) };
+    const near = g.start >= base.from && gTo <= base.to;
+    const [b, a] = await Promise.all([
+      api(`/api/events?from=${base.from}&to=${base.to}`),
+      near ? null : api(`/api/events?from=${g.start}&to=${gTo}`),
+    ]);
+    return { pool: { ...base, events: b.events }, far: a ? { from: g.start, to: gTo, events: a.events } : null };
+  }
+
+  function keep() {
+    const st = S.status || {};
+    const cal = st.calendarId ? { id: st.calendarId, name: st.calendarName || "" } : S.kept;
+    try {
+      const body = JSON.stringify({ v: KEPT_V, at: Date.now(), from: S.pool.from, to: S.pool.to, events: S.pool.events, cal });
+      if (body.length <= KEPT_MAX) setPref(KEPT, body);
+    } catch (e) { /* works without it */ }
+  }
+
+  // /api/status answered after the events were drawn: the card gets the calendar's name, and if the official schedule has
+  // just been put in, the events are read once more
+  function statusLanded() {
+    if (S.mode !== "live") return;
+    renderGcal();
+    keep();
+    if (S.status && S.status.seed) { delete S.status.seed; load({ quiet: true }); } // once per answer
+  }
+
   async function load({ quiet = false } = {}) {
     // one request at a time; a load asked for meanwhile (other dates in view) runs right after
     if (S.busy) { S.again = true; return; }
     S.busy = true;
     setSync(quiet ? null : "busy");
+    const wasLive = S.mode === "live";
     try {
-      if (!S.status || !quiet) await loadStatus();
-      const st = S.status;
-      const today = todayYMD();
-      if (!st.configured || st.ok === false) {
+      // The events decide what is drawn; the status fills the card on the right, and says what is wrong when the events
+      // can't be read.
+      const stP = !S.status || !quiet || !S.status.configured || S.status.ok === false ? loadStatus() : null; // after a failure too
+      let got = null, err = null;
+      try { got = await fetchEvents(); } catch (e) { err = e; }
+      if (got) {
+        S.pool = got.pool;
+        S.far = got.far;
+        S.mode = "live";
+        S.lastSync = Date.now();
+        keep();
+        if (stP) stP.then(statusLanded);
+      } else {
+        if (stP) await stP;
+        const st = S.status || {};
+        if (st.configured && st.ok !== false) throw err;
+        // offline, or Google has a bad minute: what is loaded or kept stays, read only, however often it is asked again
+        if (S.pool && (st.noApi || (st.configured && !NO_ACCESS.test(st.code || "")))) throw err;
         const seed = await seedPreview();
+        S.pool = S.far = null;
+        setPref(KEPT, ""); // the kept copy is not the calendar any more
         S.events = seed;
         S.upcoming = seed;
         S.mode = st.configured ? "error" : "preview";
-      } else {
-        const g = gridRange();
-        const [a, b] = await Promise.all([
-          api(`/api/events?from=${g.start}&to=${addDays(g.end, 1)}`), // the last day runs to DAY0 the next morning
-          api(`/api/events?from=${today}&to=${addDays(today, 120)}`),
-        ]);
-        S.events = a.events;
-        S.upcoming = b.events;
-        S.mode = "live";
-        S.lastSync = Date.now();
       }
     } catch (e) {
       S.mode = "error";
-      S.status = { ...(S.status || {}), ok: false, error: e.message, code: e.code };
+      S.status = { ...(S.status || {}), ok: false, error: e.message, code: e.code, noApi: !e.status }; // no answer at all: offline
     } finally {
       S.busy = false;
     }
     render();
+    // an event opened from the kept copy was read only: now that the calendar answered, it can be edited
+    if (!wasLive && S.mode === "live" && dlg.open && S.editing) openEditor(findEv(S.editing.id, S.editing.start) || S.editing);
+    if (S.wish && S.mode !== "loading") { const w = S.wish; S.wish = null; if (!dlg.open) openEditor(null, w); }
     if (S.again) { S.again = false; load({ quiet: true }); }
   }
 
@@ -116,7 +191,7 @@ export function createCalendar(ctx) {
     }
     if (S.mode === "live") {
       el.className = "sync ok";
-      el.lastElementChild.textContent = t("sync.ok", { t: clock12(S.lastSync) });
+      el.lastElementChild.textContent = t("sync.ok", { t: clock(S.lastSync, locale()) });
       el.title = t("sync.okTitle");
     } else if (S.mode === "preview") {
       el.className = "sync warn";
@@ -146,7 +221,8 @@ export function createCalendar(ctx) {
       b.hidden = false;
     } else if (S.mode === "error") {
       b.className = "banner bad";
-      b.innerHTML = `<b>${esc(t("banner.error"))}</b> ${esc(errText(st.code, st.error))}`;
+      // nothing answered at all (offline): the plain line; otherwise what Google said
+      b.innerHTML = st.noApi ? esc(t("banner.noapi")) : `<b>${esc(t("banner.error"))}</b> ${esc(errText(st.code, st.error))}`;
       b.hidden = false;
     } else b.hidden = true;
   }
@@ -159,7 +235,7 @@ export function createCalendar(ctx) {
     const cls = ["ev", it.bar ? "allday" : "timed"];
     if (contL) cls.push("cont-l");
     if (contR) cls.push("cont-r");
-    if (S.mode !== "live") cls.push("preview");
+    if (isPreview()) cls.push("preview");
     const time = !e.allDay && e.startTime ? `<span class="tm">${e.startTime}</span>` : "";
     const tip = `${e.title}${e.allDay ? "" : ` · ${e.startTime}–${e.endTime}`}${e.location ? ` · ${e.location}` : ""}`;
     return `<button type="button" class="${cls.join(" ")}" style="--c:${col};grid-column:${it.s + 1}/${it.en + 2};grid-row:${it.lane + 1}" data-ev="${esc(e.id)}" data-st="${e.start}" title="${esc(tip)}">${time}<span class="t">${esc(e.title)}</span></button>`;
@@ -177,19 +253,36 @@ export function createCalendar(ctx) {
   function paintView() {
     $$("#cal-view [data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === S.view)));
     $("#cal-grid").classList.toggle("is-week", S.view === "week");
+    // ‹ and › say what they move by
+    const unit = t(S.view === "week" ? "cal.week" : "cal.month");
+    for (const [id, k] of [["#cal-prev", "cal.prev"], ["#cal-next", "cal.next"]]) {
+      $(id).title = `${t(k)} · ${unit}`;
+      $(id).setAttribute("aria-label", `${t(k)} · ${unit}`);
+    }
     $("#cal-today .tdy").textContent = parse(calToday()).d; // phones show Today as a small calendar page with the date
   }
 
+  // how many event lines a week of the month view has room for (a computer; phones draw thin bars, three at most)
+  let lanes = MAX_LANES;
+  function roomForLanes(weeks) {
+    const g = $("#cal-grid");
+    if (phone() || !g.offsetParent) return MAX_LANES;
+    const head = $(".dow", g) ? $(".dow", g).offsetHeight : 31;
+    return monthLanes((parseFloat(getComputedStyle(g).minHeight) || 520) - head, weeks); // calendar.css gives the month its height
+  }
+
   function renderGrid() {
+    pick();
     paintView();
     if (S.view === "week") { renderWeekView(); return; }
     $("#cal-title").textContent = phone() ? shortTitle(ymd(S.y, S.m, 1), ymd(S.y, S.m, 1)) : monthTitle(S.y, S.m);
     const g = gridRange();
     const today = calToday();
+    lanes = roomForLanes(g.weeks);
     let html = `<div class="dow">${dows().map((d) => `<span>${d}</span>`).join("")}</div>`;
     for (let w = 0; w < g.weeks; w++) {
       const ws = addDays(g.start, w * 7);
-      const { items, hiddenPerDay } = layoutWeek(ws, S.events, visible);
+      const { items, hiddenPerDay } = layoutWeek(ws, S.events, visible, lanes);
       let days = "";
       for (let i = 0; i < 7; i++) {
         const d = addDays(ws, i);
@@ -200,7 +293,7 @@ export function createCalendar(ctx) {
         const more = moreBtn(d, hiddenPerDay[i]);
         days += `<div class="${cls.join(" ")}" data-day="${d}"><span class="dn">${p.d === 1 ? esc(dShort(d)) : p.d}</span>${more}</div>`;
       }
-      const bars = items.filter((it) => it.lane < MAX_LANES).map((it) => evButton(it, ws)).join("");
+      const bars = items.filter((it) => it.lane < lanes).map((it) => evButton(it, ws)).join("");
       html += `<div class="week"><div class="days">${days}</div><div class="lanes">${bars}</div></div>`;
     }
     $("#cal-grid").innerHTML = html;
@@ -209,18 +302,9 @@ export function createCalendar(ctx) {
   }
 
   /* ---------- week view: time slots (team time), all-day row on top ---------- */
-  function weekTitle(ws) {
-    const we = addDays(ws, 6), a = parse(ws), b = parse(we);
-    if (a.y !== b.y) return `${dShort(ws)}, ${a.y} – ${dShort(we)}, ${b.y}`;
-    if (a.m !== b.m) return `${dShort(ws)} – ${dShort(we)}, ${b.y}`;
-    return `${dShort(ws)} – ${b.d}, ${b.y}`;
-  }
+  const weekTitle = (ws) => daySpan(ws, addDays(ws, 6)); // "Dec 6 – 12, 2026"
   // phones: only the month ("November", "Nov – Dec"), the year when it isn't this year; the dates are in the day strip
-  function shortTitle(a, b) {
-    const pa = parse(a), pb = parse(b), yr = pb.y !== parse(calToday()).y ? ` ${pb.y}` : "";
-    if (pa.m === pb.m) return monthTitle(pa.y, pa.m).replace(/ \d+$/, "") + yr;
-    return `${dShort(a).split(" ")[0]} – ${dShort(b).split(" ")[0]}${yr}`;
-  }
+  const shortTitle = (a, b) => monthSpan(a, b, parse(b).y !== parse(calToday()).y);
 
   function timedBlock(it) {
     const e = it.e;
@@ -229,7 +313,7 @@ export function createCalendar(ctx) {
     // the block may grow past its end time to show all its text, up to where the next event of the day starts
     const room = Math.max(h, ((it.next - it.s) / 60) * HOUR_PX - 2);
     const cls = ["wv-ev"];
-    if (S.mode !== "live") cls.push("preview");
+    if (isPreview()) cls.push("preview");
     const tm = `${e.startTime}${e.endTime ? `–${e.endTime}` : ""}`;
     const tip = `${e.title} · ${tm}${e.location ? ` · ${e.location}` : ""}`;
     const w = 100 / it.n;
@@ -265,9 +349,9 @@ export function createCalendar(ctx) {
     const more = t("cal.more", { n: g.length - 1 }).replace(/ .*/, ""); // "+1"
     const tip = g.map((it) => `${it.e.title} · ${it.e.startTime}${it.e.endTime ? `–${it.e.endTime}` : ""}`).join("\n");
     const cls = ["wv-ev", "wv-grp"];
-    if (S.mode !== "live") cls.push("preview");
+    if (isPreview()) cls.push("preview");
     if (!two) cls.push("tight");
-    return `<button type="button" class="${cls.join(" ")}" style="--c:${colorOf(first.e)};--hh:${h.toFixed(1)}px;--hmax:${h.toFixed(1)}px;--cl:${lines};top:${top.toFixed(1)}px;left:1px;width:calc(100% - 2px)" data-grp="${date}" title="${esc(tip)}" aria-label="${esc(`${g.length} events: ${g.map((it) => it.e.title).join(", ")}`)}">${two ? "" : `<span class="n">${more}</span>`}<span class="t">${esc(first.e.title)}</span>${two ? `<span class="n">${more}</span>` : ""}</button>`;
+    return `<button type="button" class="${cls.join(" ")}" style="--c:${colorOf(first.e)};--hh:${h.toFixed(1)}px;--hmax:${h.toFixed(1)}px;--cl:${lines};top:${top.toFixed(1)}px;left:1px;width:calc(100% - 2px)" data-grp="${date}" title="${esc(tip)}" aria-label="${esc(t("cal.nEvents", { n: g.length, l: g.map((it) => it.e.title).join(", ") }))}">${two ? "" : `<span class="n">${more}</span>`}<span class="t">${esc(first.e.title)}</span>${two ? `<span class="n">${more}</span>` : ""}</button>`;
   }
 
   function renderWeekView() {
@@ -281,7 +365,7 @@ export function createCalendar(ctx) {
     // all-day row: all-day events and anything that runs over more than one calendar day
     const bars = S.events.filter((e) => !place(e).grid);
     const { items, hiddenPerDay } = layoutWeek(ws, bars, visible);
-    const lanes = items.filter((it) => it.lane < MAX_LANES).map((it) => evButton(it, ws)).join("");
+    const allDay = items.filter((it) => it.lane < MAX_LANES).map((it) => evButton(it, ws)).join("");
 
     let head = `<div class="wv-corner"></div>`, cells = "", cols = "";
     for (let i = 0; i < 7; i++) {
@@ -305,11 +389,12 @@ export function createCalendar(ctx) {
     const nowLbl = today >= ws && today <= addDays(ws, 6) ? `<span class="wv-nowlbl" aria-hidden="true"></span>` : "";
     const hasMore = hiddenPerDay.some((k) => k > 0) ? " has-more" : "";
 
-    $("#cal-grid").innerHTML = `<div class="wv-body" data-ws="${ws}" style="--wv-h:${HOUR_PX}px">
+    // data-on (still.js): on a phone the hours fill the screen, and at their end a finger moves on to the page below
+    $("#cal-grid").innerHTML = `<div class="wv-body" data-on data-ws="${ws}" style="--wv-h:${HOUR_PX}px">
       <div class="wv-inner">
         <div class="wv-top">
           <div class="wv-head">${head}</div>
-          <div class="wv-all"><div class="wv-gut">all-day</div><div class="wv-allarea${hasMore}">${cells}<div class="wv-alllanes">${lanes}</div></div></div>
+          <div class="wv-all"><div class="wv-gut">${esc(t("cal.alldayRow"))}</div><div class="wv-allarea${hasMore}">${cells}<div class="wv-alllanes">${allDay}</div></div></div>
         </div>
         <div class="wv-grid"><div class="wv-hours">${hours}${nowLbl}</div>${cols}${mid}</div>
       </div>
@@ -342,7 +427,7 @@ export function createCalendar(ctx) {
     const lbl = $("#cal-grid .wv-nowlbl");
     if (lbl) { lbl.style.top = y; lbl.textContent = `${pad2(Math.floor(m / 60))}:${pad2(m % 60)}`; }
     // the hour label under the now label fades out, so the two never overlap
-    $$("#cal-grid .wv-hours [data-h]").forEach((h) => h.classList.toggle("near", !!lbl && Math.abs(+h.dataset.h * 60 - o) < 14));
+    $$("#cal-grid .wv-hours [data-h]").forEach((h) => h.classList.toggle("near", !!lbl && Math.abs(+h.dataset.h * 60 - o) < 21));
   }
   setInterval(updateNow, 30_000);
 
@@ -385,11 +470,14 @@ export function createCalendar(ctx) {
   function fit() {
     const g = $("#cal-grid");
     if (!g.offsetParent) return; // another tab is showing
-    g.style.setProperty("--cal-top", `${Math.round(g.getBoundingClientRect().top - frame.getBoundingClientRect().top)}px`);
+    // rounded up: a grid that begins half a pixel lower than it thinks makes the page a pixel too tall, and it scrolls
+    g.style.setProperty("--cal-top", `${Math.ceil(g.getBoundingClientRect().top - frame.getBoundingClientRect().top)}px`);
+    // the month view: a taller or shorter window changes how many event lines a week has room for
+    if (S.view === "month" && roomForLanes(gridRange().weeks) !== lanes) renderGrid();
   }
   if (window.ResizeObserver) {
     const ro = new ResizeObserver(() => fit());
-    [$(".cal-head"), $("#cal-banner"), $(".bar")].forEach((el) => el && ro.observe(el));
+    [$(".cal-head"), $("#cal-banner"), $("#poll-bar"), $(".bar")].forEach((el) => el && ro.observe(el));
   }
   addEventListener("resize", fit);
 
@@ -424,8 +512,8 @@ export function createCalendar(ctx) {
 
   function listItems(evs) {
     return evs.map((e) => `<li><button type="button" data-ev="${esc(e.id)}" data-st="${e.start}" style="--c:${colorOf(e)}">
-      <span class="up-d"><b>${stamp(e.start).big}</b>${esc(stamp(e.start).small)}</span>
-      <span class="up-t"><span class="tt"><span>${esc(e.title)}</span></span><span class="mt">${esc(evMeta(e))}</span></span></button></li>`).join("");
+      <span class="up-d"><b>${stamp(e.start).big}</b>${esc(stamp(e.start).mon)}</span>
+      <span class="up-t"><span class="tt"><span>${esc(e.title)}</span></span><span class="mt">${esc(`${stamp(e.start).dow} · ${evMeta(e)}`)}</span></span></button></li>`).join("");
   }
 
   function renderSide() {
@@ -434,7 +522,9 @@ export function createCalendar(ctx) {
       .filter((e) => e.end >= today && visible(e))
       .sort((a, b) => a.start.localeCompare(b.start) || (a.allDay ? -1 : 0) - (b.allDay ? -1 : 0) || (a.startTime || "").localeCompare(b.startTime || ""))
       .slice(0, 7);
-    $("#up-list").innerHTML = up.length ? listItems(up) : `<li class="up-empty">${esc(t("side.none"))}</li>`;
+    // the open polls come first (group-poll), at most three, so the list keeps its length and the column its height
+    const asks = (polls() ? polls().lines() : []).slice(0, 3);
+    $("#up-list").innerHTML = asks.join("") + (up.length ? listItems(up.slice(0, 7 - asks.length)) : asks.length ? "" : `<li class="up-empty">${esc(t("side.none"))}</li>`);
 
     $("#legend").innerHTML = owners.map((o) => `<button type="button" data-owner="${o.id}" class="${S.hidden.has(o.id) ? "off" : ""}" style="--c:${GCOLORS[o.colorId]}" aria-pressed="${!S.hidden.has(o.id)}">${esc(L(o.label))}</button>`).join("");
 
@@ -445,15 +535,17 @@ export function createCalendar(ctx) {
     const el = $("#gcal-card");
     const st = S.status || {};
     const h = `<h3 class="card-h"><span class="gmark" aria-hidden="true"></span>${esc(t("gcal.h"))}</h3>`;
-    if (S.mode === "live") {
-      const add = `https://calendar.google.com/calendar/u/0/r?cid=${encodeURIComponent(st.calendarId || "")}`;
-      el.innerHTML = `${h}<p>${t("gcal.live", { name: esc(st.calendarName || t("gcal.shared")) })}</p>
-        <div class="acts"><a class="btn ghost small" href="${add}" target="_blank" rel="noopener">${esc(t("gcal.open"))}<span class="ext" aria-hidden="true">↗</span></a>
-        ${st.seeded === false ? `<button class="btn primary small" type="button" id="seed-btn">${esc(t("gcal.seed"))}</button>` : ""}</div>`;
+    if (S.mode === "live" || (S.mode === "loading" && S.kept)) {
+      const was = S.kept || {}; // until /api/status answers: as on the last visit
+      const add = `https://calendar.google.com/calendar/u/0/r?cid=${encodeURIComponent(st.calendarId || was.id || "")}`;
+      el.innerHTML = `${h}<p>${t("gcal.live", { name: esc(st.calendarName || was.name || t("gcal.shared")) })}</p>
+        <div class="acts"><a class="btn ghost small" href="${add}" target="_blank" rel="noopener">${esc(t("gcal.open"))}<span class="ext" aria-hidden="true">↗</span></a></div>`;
     } else if (S.mode === "preview") {
       el.innerHTML = `${h}<p class="muted">${esc(t("gcal.preview"))}</p>`;
+    } else if (S.mode === "loading") {
+      el.innerHTML = `${h}<p class="muted">${esc(t("gcal.checking"))}</p>`;
     } else {
-      el.innerHTML = `${h}<p>${esc(errText(st.code, st.error) || t("gcal.checking"))}</p><div class="acts"><button class="btn ghost small" type="button" id="retry-btn">${esc(t("gcal.retry"))}</button></div>`;
+      el.innerHTML = `${h}<p>${esc(st.noApi ? t("banner.noapi") : errText(st.code, st.error) || t("gcal.checking"))}</p><div class="acts"><button class="btn ghost small" type="button" id="retry-btn">${esc(t("gcal.retry"))}</button></div>`;
     }
   }
 
@@ -473,6 +565,7 @@ export function createCalendar(ctx) {
   }
 
   function openEditor(ev, defaults = {}) {
+    if (S.mode === "loading" && !ev) { S.wish = defaults; return; } // the kept answer is on the screen: opens with the new one, in a moment
     if (!writable() && !ev) { flashBanner(); return; }
     S.editing = ev || null;
     form.reset();
@@ -519,10 +612,15 @@ export function createCalendar(ctx) {
     $("#ev-note").textContent = notes.join(" · ");
     $$("input,textarea", form).forEach((el) => (el.disabled = !writable()));
     $("#ev-save").hidden = !writable();
-    dlg.showModal();
+    const ask = $("#ev-poll"); // group-poll: a time is asked for from a new event
+    if (ask) ask.hidden = !!ev || !polls();
+    dlg.toggleAttribute("data-keep", false);
+    if (!dlg.open) dlg.showModal();
     if (writable()) setTimeout(() => f("title").focus(), 30);
   }
 
+  // something typed is not saved yet: a press outside or a pull down does not throw it away (sheet.js, data-keep)
+  form.addEventListener("input", () => dlg.toggleAttribute("data-keep", true));
   form.addEventListener("change", (e) => {
     if (e.target.name === "allDay") syncAllDay();
     if (e.target.name === "start" && f("end").value < f("start").value) f("end").value = f("start").value;
@@ -554,11 +652,13 @@ export function createCalendar(ctx) {
     save.disabled = true;
     save.textContent = t("ev.saving");
     try {
-      if (S.editing) await api(`/api/events/${encodeURIComponent(S.editing.id)}`, { method: "PATCH", body: JSON.stringify(body) });
-      else await api("/api/events", { method: "POST", body: JSON.stringify(body) });
+      const was = S.editing;
+      const d = was ? await api(`/api/events/${encodeURIComponent(was.id)}`, { method: "PATCH", body: JSON.stringify(body) })
+        : await api("/api/events", { method: "POST", body: JSON.stringify(body) });
       dlg.close();
       const cd = place(body).ds, p = parse(cd); // its calendar day (02:00 belongs to the day before)
-      if (!S.editing) { S.y = p.y; S.m = p.m; S.ws = weekStart(cd); }
+      if (!was) { S.y = p.y; S.m = p.m; S.ws = weekStart(cd); }
+      patchLoaded(was, d && d.event);
       await load({ quiet: true });
     } catch (x) {
       err.textContent = t("err.save", { m: errText(x.code, x.message) });
@@ -578,8 +678,10 @@ export function createCalendar(ctx) {
     }
     b.disabled = true;
     try {
-      await api(`/api/events/${encodeURIComponent(S.editing.id)}`, { method: "DELETE" });
+      const was = S.editing;
+      await api(`/api/events/${encodeURIComponent(was.id)}`, { method: "DELETE" });
       dlg.close();
+      patchLoaded(was, null);
       await load({ quiet: true });
     } catch (x) {
       $("#ev-err").textContent = t("err.delete", { m: errText(x.code, x.message) });
@@ -601,7 +703,7 @@ export function createCalendar(ctx) {
   });
 
   $$("#ev-dlg [data-close], #day-dlg [data-close]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
-  [$("#ev-dlg"), $("#day-dlg")].forEach((d) => d.addEventListener("click", (e) => { if (e.target === d) d.close(); })); // a click on the backdrop
+  // a press outside and a pull down are the design system's (sheet.js sheetDialogs)
 
   /* ---------- one day ---------- */
   const dayDlg = $("#day-dlg");
@@ -617,6 +719,18 @@ export function createCalendar(ctx) {
     dayDlg.showModal();
   }
   $("#day-add").addEventListener("click", () => { dayDlg.close(); openEditor(null, { date: dayDate }); });
+
+  // A save or a delete has been answered: what is loaded gets the change at once (the event as Google returned it, or
+  // gone), so it shows without waiting for the calendar to be read again. A recurring series is left to that read.
+  function patchLoaded(was, ev) {
+    if ((was && was.recurring) || (ev && ev.recurring)) return;
+    for (const r of [S.pool, S.far]) {
+      if (!r) continue;
+      if (was) r.events = r.events.filter((e) => e.id !== was.id);
+      if (ev && ev.end >= r.from && ev.start <= r.to) r.events.push(ev);
+    }
+    render();
+  }
 
   function findEv(id, st) {
     return [...S.events, ...S.upcoming].find((e) => e.id === id && (!st || e.start === st)) || [...S.events, ...S.upcoming].find((e) => e.id === id);
@@ -702,15 +816,6 @@ export function createCalendar(ctx) {
       renderSide();
       return;
     }
-    if (tg.closest("#seed-btn")) {
-      const b = tg.closest("#seed-btn");
-      b.disabled = true;
-      b.textContent = t("gcal.seeding");
-      api("/api/seed", { method: "POST", body: JSON.stringify({ who: me() ? me().id : "" }) })
-        .then(() => load())
-        .catch((x) => { b.textContent = t("gcal.fail", { m: errText(x.code, x.message) }); });
-      return;
-    }
     if (tg.closest("#retry-btn")) load();
   });
 
@@ -730,5 +835,26 @@ export function createCalendar(ctx) {
   setInterval(() => { if (document.visibilityState === "visible" && isActive() && !dlg.open) load({ quiet: true }); }, POLL_MS);
   window.addEventListener("focus", () => { if (isActive() && Date.now() - S.lastSync > 15_000 && !dlg.open) load({ quiet: true }); });
 
-  return { load, render, focus, openEditor, setView, state: S };
+  // another language: the words in the markup are i18n.js's (data-i18n), the rest is drawn again
+  window.addEventListener("site:lang", () => { paintOwners(); render(); });
+
+  // the timed events that touch a day (midnight to midnight), in minutes, with title and colour: for a poll
+  const eventsOn = (day) => [S.pool, S.far].filter(Boolean).flatMap((r) => r.events)
+    .filter((e, i, all) => all.findIndex((o) => o.id === e.id && o.start === e.start) === i)
+    .map((e) => { const at = onDay(e, day); return at && { ...at, title: e.title, color: colorOf(e) }; }).filter(Boolean);
+
+  // also for a poll: is that event on the calendar (yes, for a day that was not read)? And an event it has just made: shown at
+  // once, then the calendar is read again
+  function onCalendar(day, id) {
+    const read = [S.pool, S.far].filter((r) => r && day >= r.from && day <= r.to);
+    return !read.length || read.some((r) => r.events.some((e) => e.id === id));
+  }
+  async function added(ev) {
+    if (ev) patchLoaded(null, ev);
+    await settle();
+    await load({ quiet: true });
+  }
+
+  render(); // at once: the frame of the week, or what was kept
+  return { load, render, renderSide, focus, openEditor, setView, eventsOn, onCalendar, added, state: S };
 }

@@ -1,10 +1,15 @@
-// Bottom sheets on phones: the page behind stays still, and a sheet closes with a tap outside or a pull down.
+// Dialogs, and the bottom sheets they become on phones: the page behind stays still on every screen, and nothing closes
+// unless somebody means it: the cross, Esc, a press that begins and ends outside, a pull down on a phone.
 //
 // Every <dialog class="dlg"> becomes a bottom sheet at <= 760 px (components.css). The team chat is a sheet too, but
 // not a <dialog> (it stays open beside the page on a laptop), so it calls lockPage / pullToClose itself.
 //
 //   import { sheetDialogs } from "./sheet.js";
 //   sheetDialogs();               // once, after the dialogs are in the page
+//
+// Two attributes a page sets by itself:
+//   data-keep     on the dialog, while something typed or marked is not saved: neither a press outside nor a pull closes it
+//   data-nopull   on a part of a sheet where a finger draws or scrolls (a poll's grid): no pull starts there
 //
 // Why each piece exists is in references/mobile.md §2 and §3.
 
@@ -16,8 +21,8 @@ export const PHONE_Q = "(max-width: 760px)";
 // Safari, iPads and phones with a home button: nothing is set.
 export const HOME_PREPAINT = `try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone===true)&&/iPhone|iPod/.test(navigator.userAgent)&&Math.max(screen.width,screen.height)>=812)document.documentElement.style.setProperty("--home","34px")}catch(e){}`;
 
-/* ---------- lock the page behind a sheet ---------- */
-// overflow:hidden on <html> (html.locked, components.css) is not enough: iPhone Safari and the Home Screen app still
+/* ---------- hold the page behind a dialog or a sheet ---------- */
+// overflow:hidden on <html> (html.locked, tokens.css) is not enough: iPhone Safari and the Home Screen app still
 // scroll the page under a finger. So every touchmove is stopped too, unless it scrolls something inside the sheet
 // that still has room to move that way. Counted, so two sheets can overlap (a dialog over the chat).
 // Chosen over body{position:fixed}, which jumps the page to the top and moves the sticky header.
@@ -48,15 +53,41 @@ function touchMove(e) {
 }
 export function lockPage() {
   if (locks++) return;
-  document.documentElement.classList.add("locked");
+  const root = document.documentElement, bar = innerWidth - root.clientWidth;
+  // a computer whose scrollbar takes room (Windows, a Mac with a mouse): the room stays, so nothing moves sideways
+  root.style.setProperty("--sbar", `${Math.max(0, bar)}px`);
+  root.classList.toggle("sbar", bar > 0);
+  root.classList.add("locked");
   document.addEventListener("touchstart", touchStart, { passive: true, capture: true });
   document.addEventListener("touchmove", touchMove, { passive: false, capture: true });
 }
 export function unlockPage() {
   if (!locks || --locks) return;
-  document.documentElement.classList.remove("locked");
+  document.documentElement.classList.remove("locked", "sbar");
   document.removeEventListener("touchstart", touchStart, { capture: true });
   document.removeEventListener("touchmove", touchMove, { capture: true });
+}
+
+/* ---------- a press outside ---------- */
+// A press on the dimmed page closes a dialog only when it begins and ends there. A drag that begins inside (marking free
+// times, selecting the words of a title) and is let go outside also makes a click whose target is the dialog, the one
+// element that holds both ends; with a plain "click on the dialog closes it" such a drag closed the window in the
+// middle of the work. While what was written is not saved (data-keep) a press outside only puts the keyboard away.
+export function closeOutside(d, close = () => d.close()) {
+  let began = false;
+  const outside = (e) => {
+    if (e.target !== d) return false;
+    const r = d.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
+  d.addEventListener("pointerdown", (e) => { began = outside(e); });
+  d.addEventListener("click", (e) => {
+    const both = began && outside(e);
+    began = false;
+    if (!both) return;
+    if (d.hasAttribute("data-keep")) { const f = document.activeElement; if (f && d.contains(f)) f.blur(); return; }
+    close();
+  });
 }
 
 /* ---------- pull down to close ---------- */
@@ -69,9 +100,9 @@ export function pullToClose(sheet, { scroller, close }) {
   const ease = "transform .26s cubic-bezier(.2,.8,.2,1)";
   sheet.addEventListener("touchstart", (e) => {
     on = false;
-    if (!matchMedia(PHONE_Q).matches || e.touches.length !== 1) return;
+    if (!matchMedia(PHONE_Q).matches || e.touches.length !== 1 || sheet.hasAttribute("data-keep")) return;
     const tg = e.target;
-    if (tg.closest("input,textarea,select,[contenteditable]")) return;
+    if (tg.closest("input,textarea,select,[contenteditable],[data-nopull]")) return;
     const sc = scroller ? scroller() : sheet;
     if (sc && sc.contains(tg) && sc.scrollTop > 0) return;
     if (sc !== sheet && sheet.scrollTop > 0) return;
@@ -113,20 +144,20 @@ export function pullToClose(sheet, { scroller, close }) {
 }
 
 /* ---------- every dialog.dlg ---------- */
-// While a dialog is open on a phone the page is locked; a tap on the dim area closes it (a click on the ::backdrop
-// reports the dialog itself as its target); so does a pull down. Safe to call twice: a dialog is wired once.
-export function sheetDialogs(selector = "dialog.dlg", { tapOutside = true } = {}) {
+// While a dialog is open the page behind it is held, on a computer too: a wheel over the dimmed part scrolled the page
+// under the window. Safe to call twice: a dialog is wired once. A dialog added later is wired by another call.
+export function sheetDialogs(selector = "dialog.dlg") {
   document.querySelectorAll(selector).forEach((d) => {
     if (d.dataset.sheet) return;
     d.dataset.sheet = "1";
     let held = false;
     const sync = () => {
-      const want = d.open && matchMedia(PHONE_Q).matches;
-      if (want && !held) { held = true; lockPage(); } else if (!want && held) { held = false; unlockPage(); }
+      if (d.open && !held) { held = true; lockPage(); } else if (!d.open && held) { held = false; unlockPage(); }
     };
     new MutationObserver(sync).observe(d, { attributes: true, attributeFilter: ["open"] });
     d.addEventListener("close", sync);
-    if (tapOutside) d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
+    closeOutside(d);
     pullToClose(d, { close: () => d.close() });
+    sync();
   });
 }

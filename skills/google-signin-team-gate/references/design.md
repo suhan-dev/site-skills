@@ -14,6 +14,8 @@ thing. It should look like the start of the site, not like a login form. All sty
 | Hint (grey) | any in-app browser | "Google sign-in works in Safari, not inside this app." (Android: "…in your browser…") |
 | Message (red, `role="alert"`) | after a refused or failed sign-in; or alone when sign-in is not set up | "This site is for the {{SITE_NAME}} team only." / "Couldn't sign in. Try again." / the setup line |
 
+The page is English, also for somebody who has set the site to Korean: it has no other words.
+
 No title, no logo, no form, no "forgot password", no footer. The site's name is in the tab title and in the link
 preview. The poster is the site's own intro picture, so the page already says what the site is.
 

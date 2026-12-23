@@ -1,26 +1,32 @@
 <!-- ios-webapp-push markup. Three parts:
-     1. the bell, in the header's .bar-right, first in the row (bell · name · language · theme · chat · sign-out);
-     2. the "App & notifications" sheet;
+     1. the bell, in the header's .bar-right, first in the row (bell · language · light and dark · chat · Catch up);
+     2. the "App & notifications" sheet, with the member's name, Site guide and Sign out at its foot;
      3. the "Add to Home Screen" pop-up.
      Put 2 and 3 at the end of <body>. Any element with data-push-open opens the sheet (the bell, a menu entry).
      Texts are filled from push-strings.js by data-i18n keys; the English here is only what shows before scripts run. -->
 
-<!-- 1. the bell (its title stays English with the rest of the header) -->
-<button class="icon-btn bell-btn" type="button" id="push-btn" data-push-open title="App &amp; notifications" aria-label="App &amp; notifications">
+<!-- 1. the bell (its words are the design system's: "bell" in i18n.js) -->
+<button class="icon-btn bell-btn" type="button" id="push-btn" data-push-open data-i18n-title="bell" data-i18n-aria="bell" title="App &amp; notifications" aria-label="App &amp; notifications">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6c-2.95 0-5.1 2.3-5.1 5.25v3.6l-1.55 2.7c-.24.42.06.95.55.95h12.2c.49 0 .79-.53.55-.95l-1.55-2.7v-3.6C17.1 5.9 14.95 3.6 12 3.6z"/><path d="M9.75 18.6a2.3 2.3 0 0 0 4.5 0"/></svg>
 </button>
 
-<!-- 2. App & notifications: the two switches, a status line, and the iPhone steps when the app isn't installed -->
+<!-- 2. App & notifications: the switches (the third one only on a site with polls, group-poll, the fourth only with the chat, team-chat), a status line, and the iPhone steps when the app isn't installed -->
 <dialog class="dlg push-dlg" id="push-dlg" aria-labelledby="push-dlg-h" tabindex="-1">
   <div class="dlg-in">
-    <div class="dlg-top"><h2 id="push-dlg-h" data-i18n="push.h">App &amp; notifications</h2><button class="icon-btn" type="button" data-close data-i18n-title="close" data-i18n-aria="close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
+    <div class="dlg-top"><h2 id="push-dlg-h" data-i18n="bell">App &amp; notifications</h2><button class="icon-btn" type="button" data-close data-i18n-title="close" data-i18n-aria="close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
     <p class="push-status" id="push-status" role="status" aria-live="polite"></p>
     <div class="push-rows">
       <button type="button" class="sw-row push-row" role="switch" aria-checked="true" data-pref="notifyNew">
-        <span class="push-txt"><b data-i18n="push.new">New events</b><small data-i18n="push.newSub">When someone adds an event</small></span><i class="sw" aria-hidden="true"></i>
+        <span class="push-txt"><b data-i18n="push.new">New events</b><small data-i18n="push.newSub">When someone adds, moves or deletes an event</small></span><i class="sw" aria-hidden="true"></i>
       </button>
       <button type="button" class="sw-row push-row" role="switch" aria-checked="true" data-pref="notifyBefore">
         <span class="push-txt"><b data-i18n="push.before">30 minutes before</b><small data-i18n="push.beforeSub">Before each timed event</small></span><i class="sw" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="sw-row push-row" role="switch" aria-checked="true" data-pref="notifyTeam">
+        <span class="push-txt"><b data-i18n="push.team">Polls and team news</b><small data-i18n="push.teamSub">When somebody looks for a time</small></span><i class="sw" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="sw-row push-row" role="switch" aria-checked="true" data-pref="notifyChat">
+        <span class="push-txt"><b data-i18n="push.chat">Chat messages</b><small data-i18n="push.chatSub">When someone writes in the team chat</small></span><i class="sw" aria-hidden="true"></i>
       </button>
     </div>
     <div class="push-act">
@@ -38,6 +44,14 @@
         <li><span data-i18n-html="push.s4">Tap the bell → <b>Turn on notifications</b> → <b>Allow</b>.</span></li>
       </ol>
     </details>
+    <!-- the foot: who is signed in, the tour again, the way out. Site guide stays hidden until the site's guide shows it
+         (first-visit-spotlight-guide, menuItem: "#push-guide"); a site without a sign-in leaves out the name and the link.
+         Where the bell opens part 3 (an iPhone's browser), push.js puts this line there. -->
+    <div class="push-me" id="push-me">
+      <span class="push-who" id="push-who"></span>
+      <button type="button" id="push-guide" data-i18n="guide.open" hidden>Site guide</button>
+      <a href="/__logout" id="push-out" data-i18n="logout">Sign out</a>
+    </div>
   </div>
 </dialog>
 

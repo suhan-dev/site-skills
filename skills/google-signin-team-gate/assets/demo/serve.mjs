@@ -92,7 +92,7 @@ const me = await import(path.join(TMP, "functions/api/me.js"));
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml" };
 function staticFile(p) {
   const map = { "/": path.join(HERE, "home.html"), "/assets/poster.svg": path.join(ASSETS, "site/assets/poster.svg"),
-    "/assets/poster-tall.svg": path.join(ASSETS, "site/assets/poster-tall.svg"), "/css/tokens.css": path.join(DS, "tokens.css") };
+    "/assets/poster-tall.svg": path.join(ASSETS, "site/assets/poster-tall.svg"), "/css/tokens.css": path.join(DS, "tokens.css"), "/js/still.js": path.join(DS, "still.js") };
   const f = map[p];
   if (!f || !fs.existsSync(f)) return new Response("not found", { status: 404, headers: { "Content-Type": "text/plain" } });
   return new Response(fs.readFileSync(f), { headers: { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream", "Cache-Control": "no-store" } });

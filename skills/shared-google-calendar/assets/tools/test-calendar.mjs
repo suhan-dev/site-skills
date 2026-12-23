@@ -1,6 +1,6 @@
 // Offline tests for the shared calendar: the Pages Functions against tools/mock-google.mjs (real JWT signing, real
 // request shapes), and the pure layout code (the 07:00 day, lanes, overlap columns).
-//   node tools/test-calendar.mjs          (Node 20 or later; no network, nothing to install)
+//   node tools/test-calendar.mjs          (Node 22.13 or later; no network, nothing to install)
 // The placeholders are filled into a temporary copy, as a project would fill them, and the whole run is repeated in
 // two zones: Asia/Seoul (no DST) and America/New_York (DST), so nothing assumes a fixed offset.
 import { spawn } from "node:child_process";
@@ -8,6 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { DatabaseSync } from "node:sqlite";
 
 const ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let pass = 0, failed = 0;
@@ -30,6 +31,9 @@ function filledCopy(tz) {
       fs.writeFileSync(dst, fs.readFileSync(src, "utf8").replaceAll("{{TIMEZONE}}", tz));
     }
   }
+  fs.writeFileSync(path.join(dir, "lib/news.js"), `export const on = true, told = [];
+export const notifyCreated = async (env, ev) => { told.push(["created", ev]); };
+export const notifyChanged = async (env, was, is, by) => { told.push(["changed", was, is, by]); };`);
   return dir;
 }
 
@@ -49,6 +53,15 @@ function readVars(file) {
     if (m) env[m[1]] = m[2].replace(/^'(.*)'$/, "$1");
   }
   return env;
+}
+
+// D1 on SQLite in memory: only what lib/seed.js asks for
+class D1 {
+  constructor() { this.db = new DatabaseSync(":memory:"); this.asked = 0; }
+  prepare(sql) {
+    const st = (args = []) => ({ bind: (...a) => st(a), first: async () => { this.asked++; return this.db.prepare(sql).get(...args) || null; }, run: async () => { this.asked++; this.db.prepare(sql).run(...args); } });
+    return st();
+  }
 }
 
 const req = (url, method = "GET", body) => new Request("http://site.test" + url, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
@@ -82,7 +95,10 @@ async function serverTests(tz, port) {
     eq(r.body.configured, false, T("status without variables"));
     r = await out(await status.onRequestGet({ env }));
     ok(r.body.ok === true && r.body.calendarName === "Example Lab (mock)", T("status connected"), r.body);
-    eq(r.body.seeded, false, T("not seeded yet"));
+    const list = seedLib.seedEvents();
+    eq(r.body.seed, { added: list.length, restored: 0, kept: 0, skipped: 0, left: 0 }, T("the official dates go in by themselves with the first status"));
+    r = await out(await status.onRequestGet({ env }));
+    eq([r.body.ok, r.body.seed], [true, undefined], T("and only once"));
 
     // events: not configured → 503 not-configured
     r = await out(await events.onRequestGet({ request: req("/api/events?from=2026-12-01&to=2026-12-31"), env: {} }));
@@ -96,6 +112,22 @@ async function serverTests(tz, port) {
     // without a session the body's who is used (local runs)
     r = await out(await events.onRequestPost({ request: req("/api/events", "POST", { title: "Lab session", start: "2026-12-23", startTime: "13:00", endTime: "14:00", who: "blair" }), env }));
     eq(r.body.event.author, "blair", T("who without a session"));
+
+    // with notifications on the site, the others hear of a new, a changed and a deleted event (lib/news.js; here a recorder)
+    {
+      const news = await imp("lib/news.js"), on = { ...env, DB: {} }, waiting = [], waitUntil = (p) => waiting.push(p), put = (o) => req("/api/events/x", "PATCH", o);
+      const base = { title: "Tour", start: "2026-12-28", startTime: "10:00", endTime: "11:00" };
+      const made = (await out(await events.onRequestPost({ request: req("/api/events", "POST", base), env: on, data: signedIn, waitUntil }))).body.event;
+      await one.onRequestPatch({ request: put({ ...base, startTime: "12:00", endTime: "13:00" }), env: on, params: { id: made.id }, data: { user: { member: "casey" } }, waitUntil });
+      await one.onRequestDelete({ env: on, params: { id: made.id }, data: signedIn, waitUntil });
+      await one.onRequestDelete({ env: on, params: { id: made.id }, data: signedIn, waitUntil });
+      await Promise.all(waiting);
+      const hour = (g) => g && gcal.fromGoogle(g).startTime;
+      eq(news.told.map(([k, a, b, by]) => [k, hour(a), hour(b), by]), [["created", "10:00", undefined, undefined], ["changed", "10:00", "12:00", "casey"], ["changed", "12:00", null, "alex"]], T("the others hear of it, with before and after, once each"));
+      await one.onRequestPatch({ request: put(base), env, params: { id: timed.id }, data: signedIn });
+      eq(news.told.length, 3, T("without a database nobody is told"));
+      await one.onRequestPatch({ request: put({ title: "Design review", start: "2026-12-22", startTime: "10:00", endTime: "11:30" }), env, params: { id: timed.id }, data: signedIn });
+    }
 
     // a late night across midnight keeps its real dates
     r = await out(await events.onRequestPost({ request: req("/api/events", "POST", { title: "Late run", start: "2026-12-22", end: "2026-12-23", startTime: "23:30", endTime: "01:30" }), env, data: signedIn }));
@@ -137,18 +169,36 @@ async function serverTests(tz, port) {
     r = await out(await events.onRequestGet({ request: req("/api/events?from=2027-03-14&to=2027-03-14"), env }));
     eq(r.body.events.map((e) => [e.start, e.startTime, e.endTime]), [["2027-03-14", "09:00", "10:00"]], T("DST day keeps local times"));
 
-    // seed: a hand-made kickoff on the kickoff day counts as seeded and is skipped
-    const list = seedLib.seedEvents();
-    await events.onRequestPost({ request: req("/api/events", "POST", { title: "Kickoff (hand-made)", allDay: true, start: list[0].start }), env });
-    r = await out(await status.onRequestGet({ env }));
-    eq(r.body.seeded, true, T("hand-made twin counts as seeded"));
-    r = await out(await seed.onRequestPost({ request: req("/api/seed", "POST", {}), env, data: signedIn }));
-    eq(r.body, { added: list.length - 1, restored: 0, kept: 0, skipped: 1 }, T("seed first press"));
-    r = await out(await seed.onRequestPost({ request: req("/api/seed", "POST", {}), env, data: signedIn }));
-    eq(r.body, { added: 0, restored: 0, kept: list.length - 1, skipped: 1 }, T("seed again adds nothing"));
+    // the official schedule and what a team does with it: nothing comes back that somebody deleted
+    const ids = async () => (await gcal.listRange(env, list[0].start, list.at(-1).start)).map((e) => e.id).filter((id) => id.startsWith(seedLib.SEED_PREFIX)).sort();
+    const all = list.map((e) => e.id).sort();
+    eq(await ids(), all, T("every official date is there once"));
     await one.onRequestDelete({ env, params: { id: list[1].id } });
+    seedLib.forgetSeedVersion(); // a new isolate, as after a deploy, without a database
+    r = await out(await status.onRequestGet({ env }));
+    eq([r.body.seed, await ids()], [undefined, all.filter((id) => id !== list[1].id)], T("deleted by the team: it stays deleted"));
+    // with D1: one row says which version of the list is in
+    const DB = new D1(), withDb = { ...env, DB };
+    seedLib.forgetSeedVersion();
+    await status.onRequestGet({ env: withDb });
+    eq(DB.db.prepare("SELECT v FROM site_meta WHERE k = 'official_seed'").get().v, seedLib.seedVersion(), T("D1 remembers the version of the list"));
+    DB.asked = 0;
+    seedLib.forgetSeedVersion();
+    await status.onRequestGet({ env: withDb });
+    eq(DB.asked, 1, T("a new isolate asks D1 one question"));
+    await status.onRequestGet({ env: withDb });
+    eq(DB.asked, 1, T("the same isolate asks nothing more"));
+    ok(seedLib.seedVersion(list.slice(1)) !== seedLib.seedVersion(list), T("another list, another version"));
+    // on purpose: POST /api/seed brings the deleted one back
     r = await out(await seed.onRequestPost({ request: req("/api/seed", "POST", {}), env, data: signedIn }));
-    eq(r.body, { added: 0, restored: 1, kept: list.length - 2, skipped: 1 }, T("seed restores a deleted one"));
+    eq([r.body, await ids()], [{ added: 0, restored: 1, kept: list.length - 1, skipped: 0, left: 0 }, all], T("POST /api/seed restores a deleted one"));
+    r = await out(await seed.onRequestPost({ request: req("/api/seed", "POST", {}), env, data: signedIn }));
+    eq(r.body, { added: 0, restored: 0, kept: list.length, skipped: 0, left: 0 }, T("again: nothing to do"));
+    // a hand-made event of the same kind on that day stands
+    await one.onRequestDelete({ env, params: { id: list[0].id } });
+    await events.onRequestPost({ request: req("/api/events", "POST", { title: "Kickoff (hand-made)", allDay: true, start: list[0].start }), env });
+    r = await out(await seed.onRequestPost({ request: req("/api/seed", "POST", {}), env, data: signedIn }));
+    eq(r.body, { added: 0, restored: 0, kept: list.length - 1, skipped: 1, left: 0 }, T("a hand-made kickoff is not doubled"));
     r = await out(await seed.onRequestGet());
     ok(r.body.events.length === list.length && !("match" in r.body.events[0]), T("seed preview has no regexes"));
 
@@ -198,11 +248,43 @@ async function layoutTests() {
   // a bar from the week before is cut at the week's first day
   const long = L.layoutWeek("2026-12-20", [ev({ allDay: true, start: "2026-12-18", end: "2026-12-21", startTime: "" })]);
   eq([long.items[0].s, long.items[0].en], [0, 1], "bar clipped to the week");
+  // a computer's month view shows more lines when its rows are taller
+  const roomy = L.layoutWeek("2026-12-20", bars, undefined, 5);
+  eq(roomy.hiddenPerDay, [0, 0, 0, 0, 0, 0, 0], "five lines of room: nothing hidden");
+  eq([L.monthLanes(900, 5), L.monthLanes(600, 5), L.monthLanes(400, 6), L.monthLanes(2000, 4)], [5, 3, 1, 5], "how many lines a week has room for: 1 to 5");
+  // the part of an event on one day, for a poll
+  eq(L.onDay(ev({ start: "2026-12-22", end: "2026-12-23", startTime: "23:30", endTime: "01:30" }), "2026-12-22"), { t0: 1410, t1: 1440 }, "a late night until midnight");
+  eq(L.onDay(ev({ start: "2026-12-22", end: "2026-12-23", startTime: "23:30", endTime: "01:30" }), "2026-12-23"), { t0: 0, t1: 90 }, "and after it");
+  eq([L.onDay(ev({ allDay: true, start: "2026-12-22" }), "2026-12-22"), L.onDay(ev({ start: "2026-12-22", startTime: "10:00", endTime: "11:00" }), "2026-12-23")], [null, null], "all day, or another day: nothing");
   // hidden owners
   eq(L.layoutWeek("2026-12-20", bars, () => false).items.length, 0, "hidden owners drop out");
 }
 
+// the words: every key in both languages, and the dates (i18n.js comes from the design system: beside the calendar's files in a
+// site, in the skill next door in this library)
+async function wordTests() {
+  const dir = filledCopy("Asia/Seoul");
+  const shared = [path.join(ASSETS, "site/js"), path.resolve(ASSETS, "../../team-site-design-system/assets")].find((d) => fs.existsSync(path.join(d, "i18n.js")));
+  for (const f of ["i18n.js", "theme.js"]) fs.copyFileSync(path.join(shared, f), path.join(dir, "site/js", f));
+  const imp = (f) => import(pathToFileURL(path.join(dir, "site/js", f)).href);
+  const I = await imp("i18n.js"), W = await imp("cal-strings.js");
+  eq(I.check(), [], "every word in both languages");
+  const html = fs.readFileSync(path.join(ASSETS, "site/calendar.html"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
+  eq([...html.matchAll(/data-i18n[a-z-]*="([^"]+)"/g)].map((m) => m[1]).filter((k) => !(k in I.D.en)), [], "every key of the markup is there");
+  const js = fs.readFileSync(path.join(ASSETS, "site/js/calendar.js"), "utf8");
+  eq([...js.matchAll(/\bt\("([a-z]+\.[A-Za-z]+)"/g)].map((m) => m[1]).filter((k) => !(k in I.D.en)), [], "every key of calendar.js is there");
+  eq([W.daySpan("2026-12-06", "2026-12-12"), W.daySpan("2026-11-29", "2026-12-05"), W.daySpan("2026-12-27", "2027-01-02")], ["Dec 6 – 12, 2026", "Nov 29 – Dec 5, 2026", "Dec 27, 2026 – Jan 2, 2027"], "a week in one line");
+  globalThis.document = { documentElement: {}, querySelectorAll: () => [] };
+  globalThis.window = globalThis.window || { dispatchEvent() {} };
+  globalThis.CustomEvent = globalThis.CustomEvent || class {};
+  I.setLang("ko");
+  eq([W.daySpan("2026-12-06", "2026-12-12"), W.dLong("2026-12-22"), W.monthTitle(2026, 11), W.monthSpan("2026-11-29", "2026-12-05"), W.t("cal.today"), W.L({ en: "Team", ko: "팀" })], ["2026년 12월 6 – 12일", "12월 22일 (화)", "2026년 12월", "11월 – 12월", "오늘", "팀"], "Korean, from the same switch as the page");
+  I.setLang("en");
+  delete globalThis.document;
+}
+
 await layoutTests();
+await wordTests();
 await serverTests("Asia/Seoul", 18790);
 await serverTests("America/New_York", 18791);
 console.log(failed ? `✗ ${failed} failed, ${pass} passed` : `✓ all ${pass} calendar tests passed`);

@@ -19,6 +19,10 @@ const TMP = mkdtempSync(join(tmpdir(), "push-test-"));
 const put = (rel, text) => { mkdirSync(dirname(join(TMP, rel)), { recursive: true }); writeFileSync(join(TMP, rel), text.replaceAll("{{SITE_ORIGIN}}", ORIGIN)); };
 for (const f of ["lib/push.js", "lib/webpush.js", "functions/api/push/index.js", "functions/api/push/tick.js"]) put(f, readFileSync(join(ASSETS, f), "utf8"));
 for (const f of ["gcal.js", "auth.js"]) put("lib/" + f, readFileSync(join(HERE, "stubs", f), "utf8"));
+const STORE = [join(ASSETS, "lib/store.js"), join(ASSETS, "../../cloudflare-free-plan/assets/lib/store.js")].find(existsSync);
+if (!STORE) { console.error("lib/store.js is missing: copy it from the skill cloudflare-free-plan."); process.exit(1); }
+put("lib/store.js", readFileSync(STORE, "utf8"));
+put("lib/due.js", "export const dueNews = async (env) => { if (env.dueFails) throw new Error('made up'); return env.due || []; };"); // what lib/due.js would find
 const load = (rel) => import(pathToFileURL(join(TMP, rel)).href);
 const { encryptPayload, b64u, unb64u } = await load("lib/webpush.js");
 const push = await load("lib/push.js");
@@ -200,11 +204,11 @@ let res = await pushApi.onRequestGet({ env });
 let j = await res.json();
 ok(j.ready && /^[\w-]{87}$/.test(j.publicKey), "GET /api/push gives a VAPID public key (made on first use, kept in D1)");
 res = await pushApi.onRequestPost({ request: post("/api/push", { ...A.json, who: "alex", notifyNew: true, notifyBefore: true }), env });
-eq(await res.json(), { registered: true, notifyNew: true, notifyBefore: true }, "device A (alex) is saved with both switches on");
+eq(await res.json(), { registered: true, notifyNew: true, notifyBefore: true, notifyTeam: true, notifyChat: true }, "device A (alex) is saved with every switch on");
 await pushApi.onRequestPost({ request: post("/api/push", { ...B.json, who: "blair" }), env });
 await pushApi.onRequestPost({ request: post("/api/push", { ...C.json, who: "casey", notifyNew: false }), env });
 res = await pushApi.onRequestPost({ request: post("/api/push?read", C.json), env });
-eq(await res.json(), { registered: true, notifyNew: false, notifyBefore: true }, "?read returns device C's switches (new events off)");
+eq(await res.json(), { registered: true, notifyNew: false, notifyBefore: true, notifyTeam: true, notifyChat: true }, "?read returns device C's switches (new events off)");
 res = await pushApi.onRequestPost({ request: post("/api/push", { endpoint: "https://evil.example/x", keys: A.json.keys }), env });
 eq(res.status, 400, "an endpoint that isn't a known push service is refused");
 res = await pushApi.onRequestPost({ request: post("/api/push", { ...A.json, who: "mallory" }), env, data: { user: { member: "alex" } } });
@@ -310,7 +314,107 @@ for (let m = 0; m < 20; m++) { NOW += MIN; await tick(); }
 eq(reminders(), { A: 1, B: 0, C: 1 }, "all-day events get none; B with the switch off gets none");
 clear();
 
-/* ---------- 6. gone devices and members ---------- */
+/* ---------- 6. the team's own news, and languages ---------- */
+section("Team news (notifyMembers, and what lib/due.js finds)");
+{
+  const poll = (o) => ({ key: "poll:new:1", to: null, by: "alex", title: { en: "Find a time", ko: "일정 투표" }, body: { en: "Kick-off · Jan 5", ko: "Kick-off · 1월 5일" }, url: "/?poll=1#calendar", expires: NOW + 5 * 3600e3, ...o });
+  await pushApi.onRequestPost({ request: post("/api/push", { ...C.json, lang: "ko" }), env });
+  clear();
+  await push.notifyMembers(env, poll(), NOW);
+  eq(inboxes(), { A: 0, B: 1, C: 1 }, "a poll that alex asks goes to the others at once");
+  eq([B.inbox[0].title, B.inbox[0].body, B.inbox[0].url, C.inbox[0].title, C.inbox[0].body], ["Find a time", "Kick-off · Jan 5", "/?poll=1#calendar", "일정 투표", "Kick-off · 1월 5일"], "each device in its own language");
+  eq(B.inbox[0].ttl, 5 * 3600, "and the push service gives it up when the poll is over");
+  await push.notifyMembers(env, poll(), NOW);
+  eq(inboxes(), { A: 0, B: 1, C: 1 }, "the same key again: nothing");
+  await push.notifyMembers(env, poll({ key: "poll:old", expires: NOW }), NOW);
+  await push.notifyMembers(env, poll({ key: "poll:away", url: "https://example.com/" }), NOW);
+  eq(inboxes(), { A: 0, B: 1, C: 1 }, "nothing that is over, and no address outside the site");
+  env.due = [poll({ key: "poll:remind:1:blair", to: ["blair"], by: "" })];
+  await tick(); await tick();
+  eq(inboxes(), { A: 0, B: 2, C: 1 }, "a reminder that the tick finds minute after minute goes out once, to the member it names");
+  env.dueFails = true;
+  r = await tick();
+  eq([r.teamError, !!r.delivery], ["made up", true], "a tool that fails does not stop the rest of the tick");
+  env.due = null; env.dueFails = false;
+  await pushApi.onRequestPost({ request: post("/api/push", { ...B.json, notifyTeam: false }), env });
+  await push.notifyMembers(env, poll({ key: "poll:new:2" }), NOW);
+  eq(inboxes(), { A: 0, B: 2, C: 2 }, "a device with the switch off gets none");
+  await pushApi.onRequestPost({ request: post("/api/push", { ...B.json, notifyTeam: true }), env });
+  await pushApi.onRequestPost({ request: post("/api/push", { ...C.json, notifyNew: true }), env });
+  clear();
+  gAdd({ title: "Lab tour", start: Date.parse("2027-01-19T10:00:00+09:00") });
+  NOW += MIN; await tick();
+  eq([B.inbox.at(-1).title, B.inbox.at(-1).body, C.inbox.at(-1).title, C.inbox.at(-1).body], ["New event", "Tue 1/19 · 10:00 · Lab tour", "새 일정", "1/19 (화) 10:00 · Lab tour"], "events are worded in the device's language too");
+  await pushApi.onRequestPost({ request: post("/api/push", { ...C.json, lang: "en" }), env });
+}
+section("Changed and deleted events (notifyChanged)");
+{
+  const e = gAdd({ title: "Dry run", start: Date.parse("2027-01-20T14:00:00+09:00"), author: "alex" });
+  const wait = async (min) => { for (let i = 0; i < min; i++) { NOW += MIN; await tick(); } };
+  const change = async (by, f, ev = e) => { const was = structuredClone(strip(ev)); f(ev); gPut(ev); await push.notifyChanged(env, was, structuredClone(strip(ev)), by, NOW); };
+  await push.notifyCreated(env, strip(e), NOW);
+  clear();
+  await change("alex", () => gMove(e.id, Date.parse("2027-01-20T15:00:00+09:00")));
+  await wait(2);
+  await change("alex", (x) => { x.summary = "Dry run, room 2"; });
+  await wait(2);
+  eq(inboxes(), { A: 0, B: 0, C: 0 }, "a change waits five minutes for the next one");
+  await wait(1);
+  eq([inboxes(), B.inbox[0].title, B.inbox[0].body, B.inbox[0].url], [{ A: 0, B: 1, C: 1 }, "Event changed", "Wed 1/20 · 15:00 · Dry run, room 2", `/?event=${e.id}&date=2027-01-20#calendar`], "then the others hear of both at once, with the last state");
+  await wait(8);
+  await change("alex", (x) => { x.location = "Room 101"; });
+  await wait(6);
+  eq(inboxes(), { A: 0, B: 1, C: 1 }, "never twice, and nobody hears of a new place");
+  clear();
+  await change("alex", (x) => { x.summary = "Dry run A"; });
+  await change("blair", (x) => { x.summary = "Dry run B"; });
+  await wait(6);
+  eq([inboxes(), A.inbox[0].body], [{ A: 1, B: 0, C: 1 }, "Wed 1/20 · 15:00 · Dry run B"], "two members one after the other: the last one to change it hears nothing");
+  clear();
+  const near = gAdd({ title: "Stand-up", start: NOW + 13 * MIN, author: "alex" });
+  await push.notifyCreated(env, strip(near), NOW);
+  clear();
+  await change("alex", (x) => { x.summary = "Stand-up, online"; }, near);
+  await wait(2);
+  eq(inboxes().B, 0, "one that starts soon");
+  await wait(1);
+  eq(inboxes().B, 1, "is told ten minutes before it starts at the latest");
+  clear();
+  await change("alex", (x) => { x.summary = "Dry run C"; });
+  await push.notifyChanged(env, structuredClone(strip(e)), null, "casey", NOW);
+  eq([inboxes(), B.inbox[0].title, B.inbox[0].body], [{ A: 1, B: 1, C: 0 }, "Event cancelled", "Wed 1/20 · 15:00 · Dry run C"], "a deleted event is told at once");
+  gDelete(e.id);
+  await wait(6);
+  eq(inboxes(), { A: 1, B: 1, C: 0 }, "and what waited about it is not sent any more");
+  const past = gAdd({ title: "Over", start: NOW - 3 * 3600e3, author: "alex" });
+  await wait(1);
+  clear();
+  await change("alex", (x) => { x.summary = "Was over"; }, past);
+  await wait(6);
+  eq(inboxes(), { A: 0, B: 0, C: 0 }, "nothing about an event that is over");
+}
+section("Chat messages");
+{
+  const say = (id, o) => ({ key: "chat:" + id, kind: "chat", to: null, by: "alex", title: "Alex", body: "Have a look at eq. 3", url: "/?chat=" + id, tag: "chat", expires: NOW + 3600e3, ...o });
+  clear();
+  await push.notifyMembers(env, say(1), NOW);
+  eq([inboxes(), B.inbox[0].title, B.inbox[0].body, B.inbox[0].tag], [{ A: 0, B: 1, C: 1 }, "Alex", "Have a look at eq. 3", "chat"], "who wrote it and the first words, under one tag");
+  await pushApi.onRequestPost({ request: post("/api/push", { ...B.json, notifyChat: false }), env });
+  await push.notifyMembers(env, say(2), NOW);
+  await push.notifyMembers(env, { key: "poll:new:9", to: null, by: "alex", title: "Find a time", body: "x", url: "/", expires: NOW + 3600e3 }, NOW);
+  eq([B.inbox.map((m) => m.title), C.inbox.map((m) => m.title)], [["Alex", "Find a time"], ["Alex", "Alex", "Find a time"]], "its switch stops the chat and nothing else");
+  await pushApi.onRequestPost({ request: post("/api/push", { ...B.json, notifyChat: true }), env });
+}
+section("A database from before the switch and the language");
+{
+  const old = new D1();
+  old.db.exec("CREATE TABLE push_subs (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, who TEXT NOT NULL DEFAULT '', notify_new INTEGER NOT NULL DEFAULT 1, notify_before INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)");
+  old.db.exec(`INSERT INTO push_subs VALUES ('${A.endpoint}', '${A.json.keys.p256dh}', '${A.json.keys.auth}', 'alex', 0, 1, 1, 1)`);
+  const again = await import(pathToFileURL(join(TMP, "lib/push.js")).href + "?old");
+  eq(await again.readSub({ DB: old }, { endpoint: A.endpoint, auth: A.json.keys.auth }), { registered: true, notifyNew: false, notifyBefore: true, notifyTeam: true, notifyChat: true }, "the devices stay, with what they had chosen");
+}
+
+/* ---------- 7. gone devices and members ---------- */
 section("Unsubscribed devices and members who left");
 C.replies.push({ status: 410, title: "In 30 minutes" });
 gAdd({ title: "C is gone", start: Date.parse("2027-01-20T10:00:00+09:00") });
@@ -327,7 +431,7 @@ eq(db.rows("SELECT who FROM push_subs ORDER BY who").map((x) => x.who), ["alex",
 res = await pushApi.onRequestDelete({ request: new Request(ORIGIN + "/api/push", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: B.endpoint }) }), env });
 eq(db.rows("SELECT count(*) n FROM push_subs")[0].n, 1, "DELETE /api/push forgets device B");
 
-/* ---------- 7. the minute tick and the sign-in gate ---------- */
+/* ---------- 8. the minute tick and the sign-in gate ---------- */
 section("Tick secret (the gate's MACHINE entry: \"/api/push/tick\": { header: \"X-Push-Tick\", allowed: tickAllowed })");
 const tickReq = (init) => new Request(ORIGIN + "/api/push/tick", init);
 eq(await push.tickAllowed(env, tickReq({ method: "POST", headers: { "X-Push-Tick": "wrong" } })), false, "the tick with a wrong secret is refused");

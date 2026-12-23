@@ -64,8 +64,8 @@ POST <endpoint>
 Authorization: vapid t=…, k=…
 Content-Encoding: aes128gcm
 Content-Type: application/octet-stream
-TTL: <seconds>            reminders: until the event starts (at least 60); new events: 86400
-Urgency: high | normal    reminders are high (they must arrive on time), new events normal
+TTL: <seconds>            reminders: until the event starts; the rest: until the job expires, at most 86400. At least 60
+Urgency: high | normal    reminders are high (they must arrive on time), new events and team news normal
 ```
 
 Answers: `201` accepted; `404` / `410` the subscription is gone (the device is forgotten); `400` / `403` / `413` will

@@ -9,12 +9,16 @@
        ?ua=ios | kakao | oldios | desktop   which browser to pretend to be (default: the real one)
        ?app=1                               pretend to be the app opened from the Home Screen (standalone)
        ?state=off | on | server | denied    the server's and the device's state (default off)
-       ?prefs=11 | 10 | 01 | 00             the two switches (New events, 30 minutes before) the server has saved
+       ?prefs=1111 | 1011 | …              the four switches, in the order of the sheet, as the server has them
        ?open=push | install                 open the sheet or the pop-up at once
        ?lang=ko                             the second language
      With ?ua=ios (or kakao) the "Add to Home Screen" pop-up opens by itself half a second after the page, once per
      member in this browser; ?open=install shows it again. -->
-<script>try{var t=localStorage.getItem("site_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<script>
+(function(d,t){try{t=localStorage.getItem("site_theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";try{localStorage.setItem("site_theme",t)}catch(e){}}d.setAttribute("data-theme",t);var m=[].slice.call(document.querySelectorAll('meta[name="theme-color"]')),c;m.forEach(function(x){if((x.media||"").indexOf(t)>0)c=x.content});if(c)m.forEach(function(x){x.content=c;x.removeAttribute("media")});try{if(localStorage.getItem("site_lang")==="ko")d.lang="ko"}catch(e){}})(document.documentElement);
+try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone===true)&&/iPhone|iPod/.test(navigator.userAgent)&&Math.max(screen.width,screen.height)>=812)document.documentElement.style.setProperty("--home","34px")}catch(e){}
+</script>
+<script src="../../../team-site-design-system/assets/still.js"></script>
 <script>
 /* ---- the fake device and the fake server (demo only; push.js itself has no demo switches) ---- */
 (function () {
@@ -32,7 +36,7 @@
   if (q.get("lang") === "ko" || q.get("lang") === "en") try { localStorage.setItem("site_lang", q.get("lang")); } catch (e) {}
 
   var perm = state === "on" ? "granted" : state === "denied" ? "denied" : "default";
-  var saved = { registered: state === "on", notifyNew: prefs[0] !== "0", notifyBefore: prefs[1] !== "0" };
+  var saved = { registered: state === "on", notifyNew: prefs[0] !== "0", notifyBefore: prefs[1] !== "0", notifyTeam: prefs[2] !== "0", notifyChat: prefs[3] !== "0" };
   var fakeSub = { endpoint: "https://push.example.com/demo", toJSON: function () { return { endpoint: this.endpoint, keys: { p256dh: "demo", auth: "demo" } }; } };
   var sub = state === "on" ? fakeSub : null;
   if ("Notification" in window) {
@@ -54,6 +58,8 @@
       if (u.search === "?read") return reply(sub ? saved : { registered: false });
       if (typeof b.notifyNew === "boolean") saved.notifyNew = b.notifyNew;
       if (typeof b.notifyBefore === "boolean") saved.notifyBefore = b.notifyBefore;
+      if (typeof b.notifyTeam === "boolean") saved.notifyTeam = b.notifyTeam;
+      if (typeof b.notifyChat === "boolean") saved.notifyChat = b.notifyChat;
       saved.registered = true;
       return reply(saved);
     }
@@ -74,51 +80,59 @@
   .ev{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:14px;align-items:baseline;padding:13px 0;border-top:.5px solid var(--sep2)}
   .ev time{color:var(--ink3);font-size:13px;font-variant-numeric:tabular-nums}
   .ev b{font-weight:600;letter-spacing:-.012em}
-  .ev span{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink3)}
-  .ev span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+  .ev>span{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink3)}
+  .ev>span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
 </style>
 </head>
 <body>
-<header class="bar" data-lang-fixed>
+<div id="app" class="app">
+<header class="bar">
   <div class="bar-in">
     <button class="brand" type="button"><span>Example Lab</span></button>
-    <nav class="tabs" role="tablist" aria-label="Sections">
-      <a role="tab" href="#" aria-selected="true">Calendar</a>
-      <a role="tab" href="#">Notes</a>
-      <a role="tab" href="#">References</a>
+    <nav class="tabs" role="tablist" data-i18n-aria="nav" aria-label="Sections">
+      <a role="tab" href="#" aria-selected="true" data-i18n="tab.calendar">Calendar</a>
+      <a role="tab" href="#" data-i18n="tab.records">Research log</a>
+      <a role="tab" href="#" data-i18n="tab.refs">References</a>
     </nav>
     <div class="bar-right">
-      <!-- the bell is inserted here from ../site/push-dialogs.html -->
-      <button class="me set" type="button" id="me-btn" style="--c:var(--gc-7)"><span class="me-dot"></span><span id="me-name">Alex</span></button>
-      <button class="lang-btn" type="button" id="lang-btn">EN</button>
-      <button class="icon-btn theme-btn" type="button" id="theme-btn" title="Light or dark" aria-pressed="false">
+      <button class="lang-btn" type="button" id="lang-btn" title="Switch to Korean" aria-label="Language: English. Switch to Korean">EN</button>
+      <button class="icon-btn theme-btn" type="button" id="theme-btn" data-i18n-title="theme" data-i18n-aria="theme" title="Light or dark" aria-label="Light or dark" aria-pressed="false">
         <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 14.6A8.5 8.5 0 0 1 9.4 3.6a8.5 8.5 0 1 0 11 11z"/></svg>
         <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
       </button>
-      <button class="icon-btn chat-btn" type="button" id="chat-btn" title="Team chat" aria-label="Team chat" aria-expanded="false">
+      <button class="icon-btn chat-btn" type="button" id="chat-btn" data-i18n-title="chat" data-i18n-aria="chat" title="Team chat" aria-label="Team chat" aria-expanded="false" aria-controls="chat">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.2c-4.7 0-8.3 3-8.3 6.9 0 2.2 1.2 4.1 3 5.4-.1 1.3-.7 2.5-1.6 3.4 1.9 0 3.6-.7 4.8-1.8.7.2 1.4.2 2.1.2 4.7 0 8.3-3 8.3-7.2S16.7 4.2 12 4.2z"/></svg>
+        <i class="chat-dot" hidden></i>
       </button>
-      <a class="icon-btn out-btn" href="#" title="Sign out" aria-label="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16.5 14.5 12 10 7.5M14.5 12H4"/></svg></a>
+      <a class="icon-btn" id="catchup-btn" href="#catchup" data-i18n-title="catchup" data-i18n-aria="catchup" title="Catch up" aria-label="Catch up">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 6.7 9.2 4.4l5.6 2.3 5.4-2.3v12.9l-5.4 2.3-5.6-2.3-5.4 2.3zM9.2 4.4v12.9M14.8 6.7v12.9"/></svg>
+        <i class="btn-dot" hidden></i>
+      </a>
     </div>
   </div>
 </header>
 
 <main class="main">
   <section class="wk">
-    <h1>This week</h1>
-    <div class="ev"><time>Tue 10:00</time><b>Weekly sync</b><span style="--c:var(--gc-9)">Team</span></div>
-    <div class="ev"><time>Wed 14:00</time><b>Design review</b><span style="--c:var(--gc-7)">Alex</span></div>
-    <div class="ev"><time>Thu 13:00</time><b>Lab session</b><span style="--c:var(--gc-10)">Blair</span></div>
-    <div class="ev"><time>Fri 16:00</time><b>Reading group</b><span style="--c:var(--gc-6)">Casey</span></div>
+    <h1 data-i18n="demo.week">This week</h1>
+    <div class="ev"><time><span data-i18n="demo.tue">Tue</span> 10:00</time><b>Weekly sync</b><span style="--c:var(--gc-9)" data-i18n="demo.team">Team</span></div>
+    <div class="ev"><time><span data-i18n="demo.wed">Wed</span> 14:00</time><b>Design review</b><span style="--c:var(--gc-7)">Alex</span></div>
+    <div class="ev"><time><span data-i18n="demo.thu">Thu</span> 13:00</time><b>Lab session</b><span style="--c:var(--gc-10)">Blair</span></div>
+    <div class="ev"><time><span data-i18n="demo.fri">Fri</span> 16:00</time><b>Reading group</b><span style="--c:var(--gc-6)">Casey</span></div>
   </section>
 </main>
 <footer class="foot"><span>Example Lab · demo data</span><span>?ua=ios · ?ua=kakao · ?app=1 · ?state=on · ?open=push</span></footer>
+</div>
 
 <script type="module">
   import { initTheme, lockPhoneZoom } from "../../../team-site-design-system/assets/theme.js";
-  import { wireLangButton, apply } from "../../../team-site-design-system/assets/i18n.js";
+  import { D, wireLangButton } from "../../../team-site-design-system/assets/i18n.js";
   import { createPush } from "../site/js/push.js";
   import { sheetDialogs } from "../../../team-site-design-system/assets/sheet.js";
+
+  // the words of the placeholder page
+  Object.assign(D.en, { "demo.week": "This week", "demo.team": "Team", "demo.tue": "Tue", "demo.wed": "Wed", "demo.thu": "Thu", "demo.fri": "Fri" });
+  Object.assign(D.ko, { "demo.week": "이번 주", "demo.team": "팀", "demo.tue": "화", "demo.wed": "수", "demo.thu": "목", "demo.fri": "금" });
 
   // the real markup: the bell goes first in the header's right side, the two dialogs at the end of <body>
   const html = await (await fetch("../site/push-dialogs.html")).text();
@@ -129,13 +143,19 @@
   // in a site the icon is /icons/apple-touch-icon.png; here it comes from ./icons
   document.documentElement.style.setProperty("--app-icon", `url("${new URL("icons/apple-touch-icon.png", location.href)}")`);
 
-  initTheme({ button: document.getElementById("theme-btn") });
-  wireLangButton();
-  lockPhoneZoom();
-  sheetDialogs(); // phones: the page stays still behind the two sheets; tap outside or pull down to close
+  // the foot of the sheet. In a site the guide shows its own button (first-visit-spotlight-guide, menuItem: "#push-guide"), and
+  // the link goes to the sign-in gate's /__logout; here the button is shown by hand, and signing out loads the page again
+  const guide = document.getElementById("push-guide");
+  guide.hidden = false;
+  guide.addEventListener("click", () => { guide.closest("dialog").close(); console.log("the site guide starts here"); });
+  document.getElementById("push-out").href = location.pathname;
 
-  const push = createPush({ appName: "Lab", member: "alex", seen: { install: false }, onOpen: (url) => console.log("open", url) });
-  apply();
+  const push = createPush({ appName: "Lab", member: "alex", name: "Alex", seen: { install: false }, onOpen: (url) => console.log("open", url),
+    onSignOut: () => { sessionStorage.clear(); } }); // a site: forgetKept() of the calendar, and what else it keeps for a member
+  initTheme({ button: document.getElementById("theme-btn") });
+  wireLangButton(); // after createPush: it puts the saved language on every word that is there
+  lockPhoneZoom();
+  sheetDialogs(); // the page stays still behind the two sheets; a press outside closes them, on phones a pull down too
 
   const q = new URLSearchParams(location.search);
   if (q.get("open") === "push") push.open();

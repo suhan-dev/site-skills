@@ -121,22 +121,33 @@ deployment**. Wait until it says Success (about a minute).
 
 ## 10. Check that it works
 
-1. Open `{{SITE_ORIGIN}}/api/status` while signed in. You should see:
-   `{"configured":true,"ok":true,"calendarName":"Example Lab", … ,"seeded":false}`.
+1. Open `{{SITE_ORIGIN}}/api/status` while signed in. You should see
+   `{"configured":true, … ,"calendarName":"Example Lab", … ,"ok":true}`. The very first time it also ends with
+   `"seed":{"added":9, … }`: the official schedule has just gone in (section 11).
 2. Open the Calendar tab. The sync note shows a green dot and "Synced …". The **Google Calendar** card says
    "Connected to **Example Lab**".
 3. Add a test event on the site. Open Google Calendar: it is there, in the owner's colour.
 4. Change its time in Google Calendar. Within a minute (or when you switch back to the tab) the site shows the change.
 5. Delete the test event on the site (Delete, then Click again to delete).
 
-## 11. Add the official schedule (optional)
+## 11. The official schedule (optional)
 
-1. Edit `lib/seed.js` first: put your program's fixed dates there (kickoff, the weekly session, the last day), each with
-   a title, a date and a `match` regex for its kind. Commit and deploy.
-2. On the Calendar tab, the Google Calendar card shows **Add official schedule** while the first official date is
-   missing. Press it once. It answers with what it added.
-3. Pressing it again adds nothing twice. A date that already has a hand-made event of the same kind (by the `match`
-   regex) is skipped. An official event someone deleted is restored.
+The dates in `lib/seed.js` go into the shared calendar by themselves, with the first visit to the Calendar tab after a
+deploy with a new or longer list. There is nothing to press.
+
+1. **Before step 8**, put your program's fixed dates there (kickoff, the weekly session, the last day), each with a
+   title, a date and a `match` regex for its kind. No official schedule: leave the list empty. The example dates that
+   come with the skill would go into the team's calendar like any others.
+2. Commit and deploy. Open the Calendar tab: the dates are there within a few seconds, in red.
+3. From then on the calendar decides. Set a time or a place on the events there. A date that already has a hand-made
+   event of the same kind (by the `match` regex) is skipped. An official event that someone deletes stays deleted.
+4. New dates later: add them to the list and deploy. A date you change in the list comes as a new event; delete the old
+   one by hand.
+5. To bring deleted official events back on purpose, open the site signed in, then the browser's console, and run
+   `fetch("/api/seed", { method: "POST" })`.
+
+If the site has a D1 database bound as `DB` (the sign-in gate needs one), one row there remembers which list is in.
+Without it the site looks in the calendar instead.
 
 ## Run it on your own computer
 
@@ -151,7 +162,7 @@ deployment**. Wait until it says Success (about a minute).
   403 and any other id but `mock-calendar` answers 404, so you can see the error texts.
 - **Against the real calendar:** copy `.dev.vars.example` to `.dev.vars` (git-ignored) and fill
   `GOOGLE_CALENDAR_ID` and `GOOGLE_SA_JSON` (on one line, in single quotes). Leave the two mock variables empty.
-  Delete `.dev.vars` when you are done.
+  Delete `.dev.vars` when you are done. The official schedule of your copy of `lib/seed.js` goes in from here as well.
 
 ## Common errors
 
@@ -160,15 +171,16 @@ The page shows a sentence for each code (see [api.md](api.md#errors)).
 | What you see | Code | Cause | Fix |
 |---|---|---|---|
 | "Not connected", striped events, orange dot | `configured:false` | one of the two variables is missing in this environment | step 8 (check Production vs Preview), then step 9 |
-| "Couldn't reach the events API." | – | the Functions are not deployed, or the page is on a static server | deploy with `functions/`; locally use `wrangler pages dev` |
+| "Couldn't reach the calendar." | – | the Functions are not deployed, the page is on a static server, or this device is offline | deploy with `functions/`; locally use `wrangler pages dev` |
 | "GOOGLE_SA_JSON is not valid. Paste the whole key file again." | `sa-json` | only part of the file was pasted, or it was wrapped in quotes | paste the whole file again, as Secret, then Retry deployment |
-| "Couldn't read the service account key." | `sa-key` | the `private_key` text was changed (line breaks lost) | download a new key (step 5) and paste it |
+| "Couldn't read the service account key. Paste the key JSON again." | `sa-key` | the `private_key` text was changed (line breaks lost) | download a new key (step 5) and paste it |
 | "Google sign-in failed. Check the service account key." | `google-auth` | the key was deleted in Google Cloud, or the project was deleted | make a new key, paste it, Retry deployment |
-| "Google refused the credentials." | `google-401` | same as above | same as above |
+| "Google refused the credentials. Check the service account key." | `google-401` | same as above | same as above |
 | "The service account has no access to this calendar." | `google-403` | the calendar is not shared with the robot, it has "See all event details" only, or the Calendar API is off | step 6 with **Make changes to events**, and step 3 |
 | "Calendar not found. Check GOOGLE_CALENDAR_ID and the sharing." | `google-404` | a typo in the ID, the main calendar's ID, or a deleted calendar | step 7, then step 8 and 9 |
 | "Service account key creation is disabled" (in Google Cloud) | – | a Workspace organisation policy | use a personal Gmail account (section 0) |
 | "Sharing with people outside … is not allowed" (in Google Calendar) | – | Workspace external sharing is off | use a personal Gmail account, or ask the Workspace admin |
+| Kickoff and weekly sessions that nobody knows are in the calendar | – | the example dates of `lib/seed.js` went in | delete them in the calendar (they stay deleted), and put your own dates or an empty list into the file |
 | Events show at the wrong hour | – | the calendar's time zone and `{{TIMEZONE}}` differ | step 1, point 3; and `TZ` in `lib/gcal.js`, `TIMEZONE` in `cal-config.js` |
 
 ## Rotate the key

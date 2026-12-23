@@ -9,5 +9,6 @@ export const TIMEZONE = "{{TIMEZONE}}";
 // 7 means 07:00 → 07:00. 0 gives an ordinary midnight-to-midnight day.
 export const DAY_START_HOUR = 7;
 
-// localStorage keys: <prefix>view (week | month) and <prefix>hidden (owner ids turned off in "Calendars")
+// localStorage keys: <prefix>view (week | month), <prefix>hidden (owner ids turned off in "Calendars") and <prefix>kept (the
+// last answer, so the next opening draws at once; cal-util.js forgetKept() drops it on sign-out)
 export const PREF_PREFIX = "cal_";

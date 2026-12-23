@@ -1,0 +1,16 @@
+# The chat's live line (worker.js). A Durable Object can't be part of a Pages project, so it is a Worker of its own.
+# Deploy: cd tools/live && npx wrangler deploy
+# Then in the dashboard: Pages project → Settings → Bindings → Durable Object, name LIVE, class Live. Deploy the site once more.
+name = "{{PAGES_PROJECT}}-live"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+workers_dev = false # no address: only the Pages project reaches it, through its binding LIVE
+preview_urls = false
+
+[[durable_objects.bindings]]
+name = "LIVE"
+class_name = "Live"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Live"] # the only kind the free plan has; nothing is stored in it

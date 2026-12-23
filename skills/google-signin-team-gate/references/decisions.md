@@ -51,6 +51,11 @@ changed.
 - **Back where you were.** The nonce cookie carries the path you opened, so a shared link to a chapter lands on that
   chapter after signing in.
 - **The address never reaches a page.** `/api/me` answers with the member id; functions read `data.user.member`.
+- **Fail closed (December 2026).** The gate is a Function, and the free plan runs Functions a fixed number of times a day.
+  With "Fail open" the site would stay up after that, without its sign-in. A private site that is down until 00:00 UTC is
+  better than one that is open.
+- **Sign out clears the browser too.** The site keeps the calendar's last answer in the browser so that it opens at
+  once. Deleting the session alone would leave that on a shared computer, so Sign out runs `onSignOut` first.
 - **Removing someone is a variable change.** The allow-list is read on every request, so a removed address is out on
   its next request; no code change, no database edit.
 

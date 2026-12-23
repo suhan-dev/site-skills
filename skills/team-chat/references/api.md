@@ -1,16 +1,17 @@
-# Team chat: API, storage, polling and anchors
+# Team chat: API, storage, polling, the live line and anchors
 
-## Endpoint
+## Endpoints
 
 Everything goes through `functions/_middleware.js` (`google-signin-team-gate`) first: no session → 401, a write from
-another origin → 403. The endpoint then reads the member from `data.user.member`.
+another origin → 403. The endpoints then read the member from `data.user.member`.
 
 | Request | Answer |
 |---|---|
-| `GET /api/messages` | `{ messages: [Msg], rev, me }`: the newest 500 messages that are not deleted, oldest first |
-| `GET /api/messages?since=REV` | `{ messages: [Msg \| Gone], rev, me }`: every row with `rev > REV`, by rev, 1,000 at most |
+| `GET /api/messages` | `{ messages: [Msg], rev, me, live? }`: the newest 500 messages that are not deleted, oldest first |
+| `GET /api/messages?since=REV` | `{ messages: [Msg \| Gone], rev, me, live? }`: every row with `rev > REV`, by rev, 1,000 at most |
 | `POST /api/messages` `{ text, page?, title?, anchor?, quote?, prefix?, suffix? }` | `201 { message: Msg, rev }` |
 | `DELETE /api/messages?id=ID` | `{ deleted: ID, rev }`; only the author |
+| `GET /api/chat-live` with `Upgrade: websocket` | `101`, the page's live line (see "The live line") |
 
 ```
 Msg  = { id, rev, ts, member, text, page, title, anchor, quote, prefix, suffix }
@@ -18,6 +19,7 @@ Gone = { id, rev, deleted: true }
 rev  = the highest rev in the table (0 when empty). A since answer cut at 1,000 rows gives the last row's rev instead,
        so the next poll goes on from there and skips nothing.
 me   = the signed-in member
+live = true when the server has a live line; left out otherwise. The page opens /api/chat-live only then
 ```
 
 Errors are `{ error, message }`:
@@ -70,8 +72,62 @@ Made on the first request of each isolate (and again after a failure). There is 
   `prefix`, `suffix`, `title`. D1 runs one write at a time, so no two changes share a rev.
 - A row appears once in a `since` answer, at its newest rev: a message posted and then deleted comes back as `Gone`.
 - The client keeps the highest `rev` it has seen and polls `?since=rev`: every 4 s while the chat is open, 45 s while
-  closed, 5 min while the API is missing, and at once when the tab becomes visible again. It never polls a hidden tab.
+  closed, 5 min while the API is missing, and at once when the tab becomes visible again. While the live line is up it
+  asks every 60 s and every 5 min instead. It never polls a hidden tab.
+- One request at a time. A question asked meanwhile is asked again when the answer is there.
+- The client remembers which ids were deleted, so an answer from before the deletion does not bring a message back.
 - A `since` past the end (the table was reset) returns no rows and the real `rev`.
+
+## The live line
+
+Optional. One Durable Object (`Live`, in a Worker of its own) holds a WebSocket for every open page and hands each
+change to all of them. It is bound to the Pages project as `LIVE` and has no address of its own.
+
+```
+POST /api/messages ─► D1 ─► answer 201 ─► (waitUntil) tell() ─► Live ─► every open page
+page ─► GET /api/chat-live ─► the gate ─► openLine() ─► Live
+```
+
+**Opening** (`functions/api/chat-live.js`):
+
+| Status | `error` | When |
+|---|---|---|
+| 101 | – | the socket is open. It belongs to the signed-in member, whatever the page says |
+| 401 | `auth` | no signed-in member |
+| 403 | `origin` | the `Origin` is missing or another site's |
+| 426 | `upgrade` | not a WebSocket |
+| 503 | `live` | no binding `LIVE`, or the Worker did not answer |
+
+**What is sent.** The server sends one kind of message, the change as the API gives it:
+
+```
+{ "chat": { "messages": [Msg | Gone], "rev": REV } }
+```
+
+The page sends only `ping` and gets `pong`, which Cloudflare answers without waking the object. Anything else a page
+says is dropped: messages are written through `POST /api/messages`.
+
+**What the page does with it** (`chat.js`). Changes are numbered without gaps. When the number is the next one, the
+change is put in and nothing is asked. When a number is missing, the page asks `?since=rev`. It also asks each time the
+line comes up, for what happened while it was not.
+
+**Keeping it alive** (`site/js/chat-live.js`):
+
+| When | Then |
+|---|---|
+| every 25 s | a ping. No answer for 10 s (3 s for a page that was just brought back): the line counts as dead |
+| opening takes more than 8 s | given up, tried again |
+| the line breaks | again after 1 s, 2 s, 4 s … at most a minute, each time a little different, so that not all pages come back together after a deploy |
+| a phone goes to the background | the line is let go, and opened again on return |
+| the socket is older than an hour | after the next message the Worker closes it with code 4001, and the page opens a new one at once, through the sign-in |
+| a member has more than 20 sockets | the oldest go |
+
+**When it fails.** `tell()` never throws and gives up after 2.5 s; the message is stored and answered before. One line
+in the log. The pages go on asking as if there were no line.
+
+**What it costs.** The object keeps nothing in memory and hibernates: while nobody writes it costs nothing. It stores
+nothing; its SQLite class is only the kind that the free plan has. The numbers are in
+[cloudflare-free-plan](../../cloudflare-free-plan/references/traffic.md#the-live-line).
 
 ## How a quote finds its place again
 

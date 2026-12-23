@@ -1,7 +1,12 @@
-// Tests for the team chat (lib/chat.js, functions/api/messages.js, and the sign-in gate in front of it when present).
-//   node tools/test-chat.mjs        (from the folder that holds functions/ and lib/)
+// Tests for the team chat (lib/chat.js, functions/api/messages.js, the sign-in gate in front of it when present, and the
+// words of the panel in both languages, site/js/chat-strings.js).
+//   node tools/test-chat.mjs        (from the folder that holds functions/, lib/ and site/)
 // Runs offline: D1 is SQLite in memory (node:sqlite, Node 22.13+). The members and the address are made up.
 import { DatabaseSync } from "node:sqlite";
+import { readFileSync, mkdtempSync, mkdirSync, cpSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 
 const api = await import("../functions/api/messages.js");
@@ -278,10 +283,46 @@ if (!gate) {
   eq([g.status, g.j.error], [401, "auth"], "on the live address (DEV_MEMBER ignored) without a session → 401 from the gate");
 }
 
+/* ---------- 10b. with notifications on the site ---------- */
+section("A message tells the others (lib/news.js of ios-webapp-push)");
+{
+  const at = mkdtempSync(join(tmpdir(), "chat-news-")), here = new URL("..", import.meta.url);
+  for (const f of ["lib/chat.js", "lib/chat-live.js", "functions/api/messages.js"]) { mkdirSync(dirname(join(at, f)), { recursive: true }); cpSync(new URL(f, here), join(at, f)); }
+  writeFileSync(join(at, "package.json"), '{"type":"module"}');
+  writeFileSync(join(at, "lib/news.js"), "export const on = true, items = []; export const notifyMembers = async (env, x) => { if (env.fails) throw new Error('made up'); items.push(x); };");
+  const load = (f) => import(pathToFileURL(join(at, f)).href), mod = await load("functions/api/messages.js"), { items } = await load("lib/news.js");
+  const team = { fetch: async () => new Response(JSON.stringify({ members: [{ id: "alex", name: "Alex" }] })) };
+  const say = async (env, text) => {
+    const waiting = [];
+    const res = await mod.onRequest({ request: new Request(ORIGIN + "/api/messages", { method: "POST", body: JSON.stringify({ text }) }), env, data: { user: user("alex") }, waitUntil: (p) => waiting.push(p) });
+    await Promise.all(waiting);
+    return res.status;
+  };
+  const DB = new D1();
+  eq([await say({ DB, ASSETS: team }, "Have a look at eq. 3"), items.length], [201, 1], "one item for each message");
+  eq([items[0].kind, items[0].by, items[0].title, items[0].body, items[0].url, items[0].tag], ["chat", "alex", "Alex", "Have a look at eq. 3", "/?chat=1", "chat"], "with the shown name, the words and the way there");
+  await say({ DB }, "no files");
+  eq(items[1].title, "alex", "without the site's files, the member's id");
+  const w = console.warn;
+  console.warn = () => {};
+  eq(await say({ DB, ASSETS: team, fails: true }, "x"), 201, "a notification that fails does not fail the message");
+  console.warn = w;
+}
+
 /* ---------- 11. no address anywhere ---------- */
 section("No email address");
 ok(seen.length > 50 && seen.every((t) => !t.includes(EMAIL) && !t.includes("@")), `none of the ${seen.length} answers holds an email address`);
 const tableCols = local.DB.rows("PRAGMA table_info(chat_messages)").map((c) => c.name);
 eq(tableCols, ["id", "rev", "ts", "member", "text", "page", "title", "anchor", "quote", "prefix", "suffix", "deleted"], "the table has no email column");
+
+/* ---------- 12. the words of the panel ---------- */
+section("Words");
+await import("../site/js/chat-strings.js");
+const { D } = await import("../site/js/i18n.js");
+const words = (l) => Object.keys(D[l]).filter((k) => k.startsWith("chat."));
+eq(words("en"), words("ko"), "both languages hold the same words, in the same order");
+const used = [...readFileSync(new URL("../site/js/chat.js", import.meta.url), "utf8").matchAll(/"(chat\.[A-Za-z]+)"/g)].map((m) => m[1]);
+eq(used.filter((k) => !(k in D.en)), [], "chat.js uses no key without words");
+eq(words("ko").filter((k) => /[!！]|당신|(?<![필개주중])요(?=[\s.,?…)]|$)/.test(D.ko[k])), [], "Korean: no 해요, no exclamation mark, no 당신");
 
 console.log(`\n${pass} checks passed`);

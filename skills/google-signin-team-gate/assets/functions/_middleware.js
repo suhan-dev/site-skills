@@ -269,10 +269,11 @@ async function googleSignIn(request, env, url) {
   // state is the nonce of the sign-in page that started this, so a post this browser didn't start is refused
   const credential = nonce && field("state") === nonce ? field("id_token") : "";
   const idt = await verifyIdToken(env, credential, nonce || "").catch((e) => { console.warn("auth", e && e.message); return { ok: false, why: "token" }; });
-  const token = idt.ok ? await startSession(env, idt).catch((e) => { console.warn("auth", e && e.message); return null; }) : null;
+  let broken = false; // the database, not the member: "team only" would be wrong (D1's free rows of the day are used up, say)
+  const token = idt.ok ? await startSession(env, idt).catch((e) => { console.warn("auth", e && e.message); broken = true; return null; }) : null;
   if (!token) {
-    const msg = idt.ok || idt.why === "team" || idt.why === "verified" ? TEAM_ONLY : TRY_AGAIN;
-    return googleGatePage(request, env, url, { next, msg, status: 403 });
+    const msg = !broken && (idt.ok || idt.why === "team" || idt.why === "verified") ? TEAM_ONLY : TRY_AGAIN;
+    return googleGatePage(request, env, url, { next, msg, status: broken ? 503 : 403 });
   }
   const h = new Headers({ Location: next, "Cache-Control": "no-store" });
   h.append("Set-Cookie", sessionCookie(request, token));

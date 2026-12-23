@@ -42,6 +42,14 @@
 .push-steps .btn{display:flex;width:max-content;margin:10px 0 6px}
 .push-steps small{display:block;font-size:12.5px;color:var(--ink3)}
 
+/* the foot, one line of 44 px: the member's name at the left, two quiet links at the right. A long name is cut, never the
+   links. The switches end in a hairline of their own; after the iPhone steps and the pop-up's buttons the foot brings one. */
+.push-me{display:flex;align-items:center;gap:20px;margin-top:6px;font-size:13.5px}
+:is(.push-ios:not([hidden]),.install-act)+.push-me{margin-top:12px;border-top:.5px solid var(--sep2)}
+.push-who{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--ink3)}
+.push-me :is(a,button){flex:none;display:inline-flex;align-items:center;min-height:44px;font-weight:500;white-space:nowrap;color:var(--ink2);text-decoration:none}
+@media (hover:hover){.push-me :is(a,button):hover{color:var(--ink);text-decoration:none}}
+
 /* the Share glyph after the word, as Safari draws it (a box with an arrow up) */
 .g-share::after{content:"";display:inline-block;width:.86em;height:1.08em;margin-left:.3em;vertical-align:-.14em;background:currentColor;
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 25' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 15.5V2.2M5.6 6.3 10 1.9l4.4 4.4M6.4 9.6H4.2a2 2 0 0 0-2 2v9.6a2 2 0 0 0 2 2h11.6a2 2 0 0 0 2-2v-9.6a2 2 0 0 0-2-2h-2.2'/%3E%3C/svg%3E") center/contain no-repeat;
@@ -62,11 +70,11 @@
 .install-steps li::before{top:10px}
 .install-steps .btn{height:36px;padding:0 16px;font-size:14px}
 .btn.tint{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
-.btn.tint:hover{background:color-mix(in srgb,var(--accent) 18%,transparent);text-decoration:none}
+@media (hover:hover){.btn.tint:hover{background:color-mix(in srgb,var(--accent) 18%,transparent);text-decoration:none}}
 .install-act{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-top:16px}
 .install-act .btn{height:36px;padding:0 18px;font-size:14px}
 .install-later{color:var(--ink2)}
-.install-later:hover{background:var(--fill)}
+@media (hover:hover){.install-later:hover{background:var(--fill)}}
 /* phones: "Got it" across the sheet, "Not now" under it, both easy to reach with a thumb */
 @media (max-width:760px){
   .install-act{flex-direction:column-reverse;align-items:stretch;gap:2px;margin-top:18px}

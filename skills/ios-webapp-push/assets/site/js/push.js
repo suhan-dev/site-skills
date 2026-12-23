@@ -1,23 +1,27 @@
 // App & notifications: the sheet behind the bell in the header, and the "Add to Home Screen" pop-up.
 // - Registers /sw.js (notifications only, no caching).
-// - Two switches, both on by default, saved per device: "New events" and "30 minutes before". Before notifications
-//   are on they are only remembered here (PREFS_KEY) and sent along when the device subscribes.
+// - Four switches, all on by default, saved per device: "New events", "30 minutes before", "Polls and team news" and "Chat
+//   messages". Before notifications are on they are only remembered here (PREFS_KEY) and sent along when the device
+//   subscribes. A site without polls or without the chat leaves that row out of the markup.
+// - The device's language goes along, and again when it changes: the notifications are worded in it.
 // - iPhone: notifications work only in the app added to the Home Screen (iOS 16.4+). In Safari the sheet shows the four
 //   steps; inside KakaoTalk, whose browser can't add to the Home Screen, step 1 is an "Open in Safari" button.
 // - The permission is asked from the "Turn on notifications" tap itself (iOS allows it only from a tap).
 // - "Add to Home Screen": in an iPhone or iPad browser (Safari, KakaoTalk, …) a sheet with the four steps opens by itself
 //   once per member, and the bell opens it there instead of the switches (they can't work before the app is installed).
 //   "Once" is kept twice: in this browser (INSTALL_KEY + member) and on the server (/api/me seen.install, any device).
-// Server side: functions/api/push/* and lib/push.js. The sheet follows EN / KO; the bell in the header stays English.
+// - The foot of what the bell opens holds the account: the member's name, Site guide (when the site has a guide) and Sign out.
+// Server side: functions/api/push/* and lib/push.js. Everything follows the header's EN | KO button.
 //
 // Needs: i18n.js from team-site-design-system next to this file (t, D, apply), push-strings.js, push.css, and the
 // markup in push-dialogs.html.
-import { t, D, apply } from "./i18n.js";
+import { t, D, LANG, apply } from "./i18n.js";
 import { pushStrings } from "./push-strings.js";
 
 const PREFS_KEY = "push_prefs";
 const INSTALL_KEY = "install_seen_";   // + member id
 const WELCOME_KEY = "push_welcomed";   // the installed app opened the sheet once by itself
+const LANG_KEY = "push_lang";          // the language that the server has for this device
 
 const $ = (q, el = document) => el.querySelector(q);
 const $$ = (q, el = document) => [...el.querySelectorAll(q)];
@@ -26,6 +30,7 @@ const setPref = (k, v) => { try { localStorage.setItem(k, v); } catch { /* priva
 async function api(path, init = {}) {
   const r = await fetch(path, { credentials: "same-origin", ...init, headers: { "content-type": "application/json", ...(init.headers || {}) } });
   const body = await r.json().catch(() => ({}));
+  if (r.status === 401 && body.error === "auth") location.reload(); // the sign-in has ended: into the sign-in page
   if (!r.ok) throw Object.assign(new Error(body.error || "HTTP " + r.status), { status: r.status });
   return body;
 }
@@ -38,14 +43,12 @@ const KAKAO = /KAKAOTALK/i.test(UA);
 const CAN_PUSH = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 export const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 
+const SWITCHES = ["notifyNew", "notifyBefore", "notifyTeam", "notifyChat"];
+const onlyPrefs = (v) => Object.fromEntries(SWITCHES.map((k) => [k, !v || v[k] !== false])); // on, unless it says off
 function localPrefs() {
-  try {
-    const v = JSON.parse(getPref(PREFS_KEY) || "null");
-    if (v && typeof v.notifyNew === "boolean" && typeof v.notifyBefore === "boolean") return v;
-  } catch (e) { /* default */ }
-  return { notifyNew: true, notifyBefore: true };
+  try { return onlyPrefs(JSON.parse(getPref(PREFS_KEY) || "null")); } catch (e) { return onlyPrefs(null); }
 }
-const keepPrefs = (p) => setPref(PREFS_KEY, JSON.stringify({ notifyNew: p.notifyNew, notifyBefore: p.notifyBefore }));
+const keepPrefs = (p) => setPref(PREFS_KEY, JSON.stringify(onlyPrefs(p)));
 function keyBytes(b64) {
   const s = b64.replace(/-/g, "+").replace(/_/g, "/");
   return Uint8Array.from(atob(s + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
@@ -54,10 +57,13 @@ function keyBytes(b64) {
 /**
  * appName  the Home Screen name (manifest short_name), used in the steps
  * member   the signed-in member's id ("" when unknown): the install pop-up is once per member
+ * name     the member's name as it is shown, for the foot of the sheet
  * seen     { install: boolean } from GET /api/me, or null when the server can't say (then the pop-up never opens)
  * onOpen   called with an address ("/?date=…&event=…#calendar") when a notification is tapped while the site is open
+ * onSignOut  called when Sign out is pressed, before the page leaves for /__logout: the place to forget what this browser has
+ *          kept for the member (the calendar's forgetKept()). It may return a promise; after 1.5 s the page leaves anyway.
  */
-export function createPush({ appName = "{{SITE_SHORT_NAME}}", member = "", seen = null, onOpen = null } = {}) {
+export function createPush({ appName = "{{SITE_SHORT_NAME}}", member = "", name = "", seen = null, onOpen = null, onSignOut = null } = {}) {
   const words = pushStrings(appName);
   Object.assign(D.en, words.en);
   Object.assign(D.ko, words.ko);
@@ -109,7 +115,7 @@ export function createPush({ appName = "{{SITE_SHORT_NAME}}", member = "", seen 
     });
     const onBtn = $("#push-on");
     onBtn.hidden = m !== "off";
-    onBtn.disabled = S.busy || (!S.prefs.notifyNew && !S.prefs.notifyBefore);
+    onBtn.disabled = S.busy || !SWITCHES.some((k) => S.prefs[k]);
     // iPhone steps: open in an iPhone browser that hasn't installed the app, folded elsewhere, gone inside the app
     const ios = $("#push-ios");
     ios.hidden = standalone();
@@ -135,7 +141,7 @@ export function createPush({ appName = "{{SITE_SHORT_NAME}}", member = "", seen 
       if (S.sub && Notification.permission === "granted" && S.server.ready) {
         const saved = await api("/api/push?read", { method: "POST", body: JSON.stringify(subJson()) });
         S.active = !!saved.registered;
-        if (S.active) { S.prefs = { notifyNew: saved.notifyNew, notifyBefore: saved.notifyBefore }; keepPrefs(S.prefs); }
+        if (S.active) { S.prefs = onlyPrefs(saved); keepPrefs(S.prefs); }
       } else S.active = false;
     } catch (e) {
       S.server = S.server || { ready: false };
@@ -143,8 +149,20 @@ export function createPush({ appName = "{{SITE_SHORT_NAME}}", member = "", seen 
     paint();
   }
 
+  /* ---------- the foot: the member's name, Site guide, Sign out ---------- */
+  const foot = $("#push-me"), who = $("#push-who"), out = $("#push-out");
+  if (who) who.textContent = name;
+  if (out && onSignOut) out.addEventListener("click", (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // another tab: this page stays as it is
+    e.preventDefault();
+    const late = new Promise((r) => setTimeout(r, 1500));
+    Promise.race([new Promise((r) => r(onSignOut())), late]).catch(() => {}).then(() => { location.href = out.href; });
+  });
+
   async function open() {
-    if (installMode()) { openInstall(); return; }
+    const install = installMode();
+    if (foot) $(".dlg-in", install ? inst : dlg).append(foot); // it stands in the window that the bell opens here
+    if (install) { openInstall(); return; }
     S.note = "";
     paint();
     if (!dlg.open) {
@@ -166,9 +184,9 @@ export function createPush({ appName = "{{SITE_SHORT_NAME}}", member = "", seen 
       const r = await navigator.serviceWorker.ready;
       S.sub = (await r.pushManager.getSubscription())
         || (await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(S.server.publicKey) }));
-      const saved = await api("/api/push", { method: "POST", body: JSON.stringify({ ...subJson(), ...S.prefs, who: member }) });
+      const saved = await api("/api/push", { method: "POST", body: JSON.stringify({ ...subJson(), ...S.prefs, lang: LANG, who: member }) });
       S.active = !!saved.registered;
-      S.prefs = { notifyNew: saved.notifyNew, notifyBefore: saved.notifyBefore };
+      S.prefs = onlyPrefs(saved);
       keepPrefs(S.prefs);
       S.note = "";
     }).catch(() => { S.note = t("push.stErr"); })
@@ -184,7 +202,7 @@ export function createPush({ appName = "{{SITE_SHORT_NAME}}", member = "", seen 
     paint();
     try {
       const saved = await api("/api/push", { method: "POST", body: JSON.stringify({ ...subJson(), [pref]: next[pref] }) });
-      S.prefs = { notifyNew: saved.notifyNew, notifyBefore: saved.notifyBefore };
+      S.prefs = onlyPrefs(saved);
       keepPrefs(S.prefs);
     } catch (e) {
       S.prefs = { ...next, [pref]: !next[pref] };
@@ -202,19 +220,32 @@ export function createPush({ appName = "{{SITE_SHORT_NAME}}", member = "", seen 
   });
   $("#push-on").addEventListener("click", turnOn);
   $$("[data-push-open]").forEach((b) => b.addEventListener("click", open)); // the bell, and a menu entry if you add one
-  window.addEventListener("site:lang", () => { if (dlg.open) paint(); });
+  window.addEventListener("site:lang", () => { if (dlg.open) paint(); tellServer({ lang: LANG }); });
+
+  // something about this device is another one than before
+  async function tellServer(what) {
+    if (!S.active || !S.sub) return;
+    try {
+      await api("/api/push", { method: "POST", body: JSON.stringify({ ...subJson(), ...what }) });
+      if (what.lang) setPref(LANG_KEY, what.lang);
+    } catch (e) { /* next save carries it */ }
+  }
 
   /** The member changed (a shared device, a new name): the server skips the author for events they add. */
-  async function whoChanged(id) {
+  async function whoChanged(id, shown) {
     member = id || "";
-    if (!S.active || !S.sub) return;
-    try { await api("/api/push", { method: "POST", body: JSON.stringify({ ...subJson(), who: member }) }); } catch (e) { /* next save carries it */ }
+    if (who && shown !== undefined) who.textContent = shown;
+    await tellServer({ who: member });
   }
-  // at load: learn whether this device is on (quietly), so a name change reaches the server
+  // at load: learn whether this device is on (quietly), so a name change reaches the server. Its language goes along once: the
+  // server may know this device from before languages, and would word the notifications in English
   if (CAN_PUSH && (!IOS || standalone())) {
     reg.then(async (r) => {
       const sub = r && await r.pushManager.getSubscription();
-      if (sub && Notification.permission === "granted") { S.sub = sub; S.active = true; }
+      if (!sub || Notification.permission !== "granted") return;
+      S.sub = sub;
+      S.active = true;
+      if (getPref(LANG_KEY) !== LANG) await tellServer({ lang: LANG });
     }).catch(() => {});
   }
 

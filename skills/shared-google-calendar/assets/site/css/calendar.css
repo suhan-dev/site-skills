@@ -5,25 +5,28 @@
 
 /* ---------- layout and head ---------- */
 .cal-layout{display:grid;grid-template-columns:minmax(0,1fr) 312px;gap:28px;align-items:start}
-/* the sync note and "New event" go to a second line, still on the right, when the column is too narrow for one */
-.cal-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:14px}
-.cal-end{margin-left:auto;display:flex;align-items:center;gap:12px}
-.cal-title{margin:0;font-size:26px;font-weight:700;line-height:1.2;letter-spacing:-.025em;min-width:8.4em}
+/* the title and the sync note on the left, the controls on the right: they keep their place whatever the title says, so
+   Week | Month and ‹ › stay under the pointer. Too narrow for one line: the controls go to a second one, still on the right */
+.cal-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:12px}
+.cal-hd{flex:1 1 200px;min-width:0;display:flex;align-items:baseline;gap:12px}
+.cal-ctl{flex:none;margin-left:auto;display:flex;align-items:center;gap:8px}
+.cal-title{margin:0;flex:0 1 auto;min-width:0;font-size:22px;font-weight:700;line-height:28px;letter-spacing:-.022em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* ‹ Today › in one pill, and Week | Month as a segmented control next to it */
 .cal-nav{display:flex;align-items:center;padding:2px;border-radius:999px;background:var(--fill)}
-.cal-nav .btn.ghost{height:28px;padding:0 12px;font-size:13px;background:none}
-.cal-nav .btn.ghost.sq{width:30px;padding:0}
-.cal-nav .btn.ghost:hover{background:var(--fill)}
-.cal-nav svg{width:16px;height:16px;stroke-width:2.3}
+.cal-nav .btn.ghost{height:24px;padding:0 10px;font-size:12.5px;background:none}
+.cal-nav .btn.ghost.sq{width:26px;padding:0}
+.cal-nav .btn.ghost:active{background:var(--fill2);transition:none}
+.cal-nav svg{width:13px;height:13px;stroke-width:2.4}
 .tdy{display:none}
 .cal-view{display:flex;align-items:center;padding:2px;border-radius:999px;background:var(--fill)}
-.cal-view button{height:28px;min-width:62px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:500;color:var(--ink2);transition:background .15s,color .15s}
-.cal-view button:hover{color:var(--ink)}
-.cal-view button[aria-pressed=true]{background:var(--seg-on);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1),0 0 0 .5px rgba(0,0,0,.04)}
+.cal-view button{height:24px;min-width:56px;padding:0 10px;border-radius:999px;font-size:12.5px;font-weight:500;color:var(--ink2);transition:background .15s,color .15s}
+@media (hover:hover){.cal-view button:hover{color:var(--ink)}}
+.cal-view button[aria-pressed=true]{background:var(--seg-on);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1),0 0 0 .5px rgba(0,0,0,.04)}
 .cal-spacer{flex:1}
-/* sync note: a 7 px dot (grey loading, green synced, orange not connected, red error; pulses while syncing) and a word */
-.sync{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--ink3);white-space:nowrap;font-variant-numeric:tabular-nums}
-.sync i{width:7px;height:7px;border-radius:50%;background:var(--ink4)}
+/* sync note: a 6 px dot (grey loading, green synced, orange not connected, red error; pulses while syncing) and a word */
+.sync{flex:0 99 auto;min-width:0;display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink3);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sync span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.sync i{flex:none;width:6px;height:6px;border-radius:50%;background:var(--ink4)}
 .sync.ok i{background:var(--ok)}
 .sync.warn i{background:var(--warn)}
 .sync.bad i{background:var(--bad)}
@@ -33,21 +36,21 @@
 /* ---------- month view ---------- */
 .cal-grid{border-top:.5px solid var(--sep2);border-bottom:.5px solid var(--sep2)}
 .dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:.5px solid var(--sep2)}
-.dow span{padding:9px 10px 7px;font-size:11.5px;font-weight:600;color:var(--ink3);text-align:right;letter-spacing:.01em}
-.week{position:relative;display:flow-root;min-height:118px;border-bottom:.5px solid var(--sep)}
+.dow span{padding:7px 9px 6px;font-size:11.5px;font-weight:500;color:var(--ink3);text-align:right}
+.week{position:relative;display:flow-root;min-height:71px;border-bottom:.5px solid var(--sep)}
 .week:last-child{border-bottom:0}
 .days{position:absolute;inset:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
-.day{position:relative;border-right:.5px solid var(--sep);padding:5px 6px;cursor:pointer;text-align:right;transition:background .12s}
+.day{position:relative;border-right:.5px solid var(--sep);padding:4px 5px;cursor:pointer;text-align:right;transition:background .12s}
 .day:last-child{border-right:0}
-.day:hover{background:color-mix(in srgb,var(--fill) 60%,transparent)}
-.dn{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 5px;border-radius:13px;font-size:13px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (hover:hover){.day:hover{background:color-mix(in srgb,var(--fill) 60%,transparent)}}
+.dn{display:inline-grid;place-items:center;height:24px;padding:0 4px;border-radius:12px;font-size:13px;line-height:1;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .day.out .dn{color:var(--ink4);opacity:.7}
-.day.today .dn{background:var(--accent);color:var(--on-accent);font-weight:600}
+.day.today .dn{min-width:24px;background:var(--accent);color:var(--on-accent);font-weight:600}
 .day.sel{box-shadow:inset 0 0 0 2px var(--accent)}
-.more{position:absolute;left:6px;right:6px;bottom:4px;font-size:11.5px;font-weight:600;color:var(--ink3);text-align:left;padding:1px 5px;border-radius:5px}
-.more:hover{background:var(--fill);color:var(--ink)}
+.more{position:absolute;left:5px;right:5px;bottom:3px;font-size:11px;line-height:14px;font-weight:600;color:var(--ink3);text-align:left;padding:1px 5px;border-radius:5px}
+@media (hover:hover){.more:hover{background:var(--fill);color:var(--ink)}}
 /* bars sit in lanes over the day cells; the lanes pass clicks through to the day, the bars take their own */
-.lanes{position:relative;margin-top:34px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(21px,auto);row-gap:3px;padding-bottom:24px;pointer-events:none}
+.lanes{position:relative;margin-top:30px;min-height:41px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(21px,auto);row-gap:3px;padding-bottom:20px;pointer-events:none}
 .ev{pointer-events:auto;display:flex;align-items:flex-start;gap:5px;min-width:0;margin:0 4px;padding:2px 7px;min-height:21px;border-radius:5px;font-size:12px;line-height:17px;font-weight:500;
   text-align:left;overflow:hidden;letter-spacing:-.01em}
 .ev .t{min-width:0}
@@ -62,32 +65,33 @@
 /* a timed event in the month: a 7 px colour dot, the start time, the title, no fill */
 .ev.timed{color:var(--ink)}
 .ev.timed::before{content:"";flex:none;width:7px;height:7px;margin-top:5px;border-radius:50%;background:var(--c)}
-.ev.timed:hover{background:var(--fill)}
-.ev.allday:hover{background:color-mix(in srgb,var(--c) calc(var(--ev-bg) + 8%),var(--paper))}
+@media (hover:hover){.ev.timed:hover{background:var(--fill)}}
+@media (hover:hover){.ev.allday:hover{background:color-mix(in srgb,var(--c) calc(var(--ev-bg) + 8%),var(--paper))}}
 /* preview (Google not connected): diagonal stripes over the event, read only */
 .ev.preview{background-image:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--paper) 55%,transparent) 5px 10px)}
 
 /* ---------- right column: Upcoming · Calendars · Google Calendar ---------- */
-.cal-side{display:grid;gap:26px;position:sticky;top:72px}
+.cal-side{display:grid;gap:18px;position:sticky;top:72px}
 .cal-side .card{padding:14px 0 0;border-top:.5px solid var(--sep2)}
+.cal-side>.card:first-child{padding-top:0;border-top:0} /* its title on the calendar's own first line */
 .up-list{list-style:none;margin:0 -8px;padding:0;display:grid;gap:1px}
-.up-list li button{width:100%;display:grid;grid-template-columns:42px minmax(0,1fr);gap:10px;align-items:start;padding:7px 8px;border-radius:10px;text-align:left}
-.up-list li button:hover{background:var(--fill)}
-.up-d{font-size:10.5px;font-weight:600;line-height:1.2;color:var(--ink3);text-align:center;padding-top:1px;text-transform:uppercase;letter-spacing:.02em}
-.up-d b{display:block;font-size:20px;color:var(--ink);font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;text-transform:none}
+.up-list li button{width:100%;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;padding:6px 8px;border-radius:8px;text-align:left}
+@media (hover:hover){.up-list li button:hover{background:var(--fill)}}
+.up-d{font-size:11px;font-weight:500;line-height:14px;color:var(--ink3);text-align:left}
+.up-d b{display:block;font-size:17px;line-height:19px;color:var(--ink);font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .up-t{min-width:0}
-.up-t .tt{display:flex;align-items:flex-start;gap:7px;font-weight:500;font-size:13.5px;line-height:1.4;letter-spacing:-.01em}
+.up-t .tt{display:flex;align-items:flex-start;gap:7px;font-weight:500;font-size:13px;line-height:19px;letter-spacing:-.008em}
 .up-t .tt::before{content:"";flex:none;width:7px;height:7px;margin-top:6px;border-radius:50%;background:var(--c)}
 .up-t .tt span{min-width:0}
-.up-t .mt{display:block;margin-top:1px;font-size:12px;line-height:1.45;color:var(--ink3);padding-left:14px;font-variant-numeric:tabular-nums}
+.up-t .mt{display:block;font-size:12px;line-height:14px;color:var(--ink3);padding-left:14px;font-variant-numeric:tabular-nums}
 .up-empty{color:var(--ink3);font-size:13px;padding:6px 8px}
 .legend{display:flex;flex-wrap:wrap;gap:2px 14px}
-.legend button{display:inline-flex;align-items:center;gap:7px;height:28px;font-size:13px;font-weight:500;color:var(--ink)}
+.legend button{display:inline-flex;align-items:center;gap:6px;height:24px;font-size:13px;font-weight:500;color:var(--ink)}
 .legend button::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
-.legend button:hover{color:var(--ink2)}
+@media (hover:hover){.legend button:hover{color:var(--ink2)}}
 .legend button.off{color:var(--ink4)}
 .legend button.off::before{background:none;box-shadow:inset 0 0 0 1.5px var(--c)}
-.gcal-card p{margin:0 0 12px;font-size:13px;line-height:1.5;color:var(--ink2)}
+.gcal-card p{margin:0 0 10px;font-size:12.5px;line-height:1.45;color:var(--ink3)}
 .gcal-card p b{color:var(--ink);font-weight:600}
 .gcal-card .acts{display:flex;flex-wrap:wrap;gap:6px}
 .gcal-card code{font-family:var(--mono);font-size:11.5px;word-break:break-all;color:var(--ink3)}
@@ -96,31 +100,35 @@
 .gmark::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;border-radius:4px 4px 0 0;background:var(--ink3)}
 
 /* ---------- week view ---------- */
-.cal-grid.is-week{overflow:hidden}
-/* the grid runs from where it starts to the bottom of the window (--cal-top: calendar.js fit()); with a mouse its hours
-   scroll on their own, on touch screens a scroll that reaches the top or bottom carries on with the page */
-.wv-body{--wv-gut:56px;position:relative;overflow:auto;height:max(440px,calc(100vh - var(--cal-top,170px) - 28px));scrollbar-width:thin}
-@media (hover:hover) and (pointer:fine){.wv-body{overscroll-behavior:contain}}
-/* the month fills the same height, its weeks share it */
-.cal-grid:not(.is-week){display:flex;flex-direction:column;min-height:max(520px,calc(100vh - var(--cal-top,170px) - 28px))}
-.cal-grid:not(.is-week) .week{flex:1 0 auto}
+/* The grid runs from where it starts to the bottom of the window (--cal-top: calendar.js fit(); --cal-bot: the room kept
+   under it, for the footer), so the calendar is one screen and the page itself has nothing to scroll. Its hours scroll on
+   their own and stop at their ends; on a phone a finger that starts there moves the page (data-on, still.js). */
+.cal-grid{--cal-h:max(400px,calc(100vh - var(--cal-top,150px) - var(--cal-bot,45px)))}
+@supports (height:100dvh){.cal-grid{--cal-h:max(400px,calc(100dvh - var(--cal-top,150px) - var(--cal-bot,45px)))}}
+.cal-grid.is-week{overflow:hidden;height:var(--cal-h)}
+.wv-body{--wv-gut:52px;position:relative;overflow:auto;overscroll-behavior:none;height:100%;scrollbar-width:thin}
+/* the month fills the same height and its weeks share it equally; calendar.js shows as many event lines in a week as the
+   row has room for (cal-layout.js monthLanes), so a row never grows past its share */
+.cal-grid:not(.is-week){display:flex;flex-direction:column;min-height:var(--cal-h)}
+.cal-grid:not(.is-week) .week{flex:1 1 0;min-height:auto}
 .wv-inner{min-width:100%}
 .wv-top{position:sticky;top:0;z-index:4;background:var(--paper);border-bottom:.5px solid var(--sep2)}
 .wv-head,.wv-all,.wv-grid{display:grid;grid-template-columns:var(--wv-gut) repeat(var(--wv-n,7),minmax(0,1fr))}
 .wv-corner,.wv-gut,.wv-hours{position:sticky;left:0;z-index:2;background:var(--paper)}
-.wv-dh{display:flex;align-items:baseline;justify-content:center;gap:6px;padding:9px 4px 8px;border-left:.5px solid var(--sep);color:var(--ink3);cursor:pointer}
-.wv-dh:hover .wv-dn{background:var(--fill)}
-.wv-dw{font-size:11.5px;font-weight:600;letter-spacing:.01em}
-.wv-dn{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 5px;border-radius:14px;font-size:17px;font-weight:600;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.wv-dh{display:flex;align-items:baseline;justify-content:center;gap:5px;padding:7px 4px 6px;border-left:.5px solid var(--sep);color:var(--ink3);cursor:pointer}
+@media (hover:hover){.wv-dh:hover .wv-dn{background:var(--fill)}}
+.wv-dw{font-size:11.5px;font-weight:500}
+.wv-dn{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 5px;border-radius:13px;font-size:16px;line-height:1;font-weight:500;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
 .wv-dh.today .wv-dw{color:var(--accent)}
-.wv-dh.today .wv-dn,.wv-dh.today:hover .wv-dn{background:var(--accent);color:var(--on-accent)}
+.wv-dh.today .wv-dn{background:var(--accent);color:var(--on-accent)}
+@media (hover:hover){.wv-dh.today:hover .wv-dn{background:var(--accent);color:var(--on-accent)}}
 .wv-all{border-top:.5px solid var(--sep)}
 .wv-gut{font-size:10.5px;font-weight:500;color:var(--ink4);text-align:right;padding:6px 8px 0 0;white-space:nowrap}
 .wv-allarea{grid-column:2/-1;position:relative;min-height:30px}
 /* --i: the cell's column (0 = first day shown), set inline */
 .wv-allcell{position:absolute;top:0;bottom:0;left:calc(var(--i,0) * 100% / var(--wv-n,7));width:calc(100% / var(--wv-n,7));border-left:.5px solid var(--sep);cursor:pointer}
 .wv-allcell.today{background:color-mix(in srgb,var(--accent) var(--today),transparent)}
-.wv-allcell:hover{background:color-mix(in srgb,var(--fill) 60%,transparent)}
+@media (hover:hover){.wv-allcell:hover{background:color-mix(in srgb,var(--fill) 60%,transparent)}}
 .wv-allcell .more{left:4px;right:4px;bottom:2px}
 .wv-alllanes{position:relative;display:grid;grid-template-columns:repeat(var(--wv-n,7),minmax(0,1fr));grid-auto-rows:minmax(21px,auto);row-gap:3px;padding:4px 0 5px;pointer-events:none}
 .wv-alllanes:empty{padding:0;min-height:30px}
@@ -136,18 +144,20 @@
 .wv-col{position:relative;border-left:.5px solid var(--sep);cursor:pointer;
   background-image:repeating-linear-gradient(to bottom,transparent 0 calc(var(--wv-h) - 1px),var(--sep) calc(var(--wv-h) - 1px) var(--wv-h))}
 .wv-col.today{background-color:color-mix(in srgb,var(--accent) var(--today),transparent)}
-.wv-col:hover{background-color:color-mix(in srgb,var(--fill) 35%,transparent)}
+@media (hover:hover){.wv-col:hover{background-color:color-mix(in srgb,var(--fill) 35%,transparent)}}
 /* a timed block: --hh its own height, --hmax the room up to the next event (it grows into it to show all its words) */
 .wv-ev{position:absolute;z-index:1;display:flex;flex-direction:column;gap:1px;padding:3px 6px 3px 9px;border-radius:6px;overflow:hidden;min-height:var(--hh);max-height:var(--hmax);text-align:left;cursor:pointer;
   font-size:12px;line-height:1.25;letter-spacing:-.01em;background:color-mix(in srgb,var(--c) var(--ev-bg),var(--paper));color:color-mix(in srgb,var(--c) var(--ev-ink),var(--ev-mix));
   box-shadow:inset 3px 0 0 var(--c),0 0 0 1px var(--paper)}
-.wv-ev:hover,.wv-ev:focus-visible{background-color:color-mix(in srgb,var(--c) calc(var(--ev-bg) + 8%),var(--paper));z-index:5;max-height:none;
+.wv-ev:focus-visible{background-color:color-mix(in srgb,var(--c) calc(var(--ev-bg) + 8%),var(--paper));z-index:5;max-height:none;
   box-shadow:inset 3px 0 0 var(--c),0 0 0 1px var(--paper),0 8px 22px rgba(0,0,0,.14)}
+@media (hover:hover){.wv-ev:hover{background-color:color-mix(in srgb,var(--c) calc(var(--ev-bg) + 8%),var(--paper));z-index:5;max-height:none;
+  box-shadow:inset 3px 0 0 var(--c),0 0 0 1px var(--paper),0 8px 22px rgba(0,0,0,.14)}}
 .wv-ev .t{font-weight:600;overflow-wrap:break-word}
 .wv-ev .tm{font-size:11px;font-weight:500;opacity:.8;font-variant-numeric:tabular-nums}
 .wv-ev.preview{background-image:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--paper) 55%,transparent) 5px 10px)}
-.wv-now{position:absolute;left:-1px;right:0;height:0;border-top:2px solid var(--accent);z-index:3;pointer-events:none}
-.wv-now::before{content:"";position:absolute;left:-5px;top:-6px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.wv-now{position:absolute;left:-1px;right:0;height:0;border-top:1.5px solid var(--accent);z-index:3;pointer-events:none}
+.wv-now::before{content:"";position:absolute;left:-4px;top:-5px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
 
 /* ---------- event sheet ---------- */
 /* wider screens: Starts and Ends side by side. The event editor is a little wider than the other dialogs (620 vs 560) and a
@@ -156,15 +166,39 @@
 .dt-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end}
 /* date and time fields: no built-in minimum width (iOS Safari keeps one and spills into the next column). A plain block,
    with one line of room between the top and bottom paddings, so the value sits in the middle in every browser; text from the left */
-.dt-row input{display:block;min-width:0;max-width:100%;padding-block:8px;-webkit-appearance:none;appearance:none}
+.dt-row input{display:block;min-width:0;max-width:100%;padding-block:6px;-webkit-appearance:none;appearance:none}
 .dt-row input::-webkit-date-and-time-value{text-align:left}
-.dt-arrow{padding-bottom:9px;color:var(--ink4)}
-.dt-row.allday .t{visibility:hidden}
+.dt-arrow{display:grid;place-items:center;height:32px;color:var(--ink4)}
+.dt-arrow svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* Safari on a Mac draws a date or a time as a row of small fields with paddings of their own, at the top of the input, so
+   the value sat a little right of and below the text in the other fields. Here the input centres its row, and the row has
+   no padding: the value starts and sits like every other field's. */
+@supports (font:-apple-system-body) and (not (-webkit-touch-callout:none)){
+  .dt-row input{display:flex;align-items:center;padding-block:0}
+  .dt-row input::-webkit-datetime-edit{padding:0;margin:0;line-height:normal}
+  .dt-row input::-webkit-datetime-edit-fields-wrapper{padding:0;margin:0}
+  .dt-row input::-webkit-datetime-edit-month-field:first-child,.dt-row input::-webkit-datetime-edit-day-field:first-child,
+  .dt-row input::-webkit-datetime-edit-year-field:first-child,.dt-row input::-webkit-datetime-edit-hour-field:first-child{margin-left:0;padding-left:0}
+}
+/* all day: no times, each date takes both columns */
+.dt-row.allday .t{display:none}
+.dt-row.allday .fld:not(.t){grid-column:span 2}
 /* Comment (team-chat, optional): the word, then the number of comments when there are some */
 #ev-comment .n{color:var(--ink3);font-variant-numeric:tabular-nums}
 #ev-comment .n:empty{display:none}
 /* the one-day list reuses the Upcoming rows */
 .day-dlg .up-list{margin:0 -8px}
+
+/* ---------- one screen on a computer: calendar and side column next to each other ---------- */
+/* The grid ends 20 px above the bottom edge of the window, the footer stays off this tab, and the side column keeps to the
+   same height (a scroll of its own only when a long list ever needs it). Nothing on the page scrolls. */
+@media (min-width:1101px){
+  .main:has(>#pane-calendar:not([hidden])){padding-top:20px;padding-bottom:20px}
+  .app:has(#pane-calendar:not([hidden])) .foot{display:none}
+  .cal-grid{--cal-bot:21px}
+  .cal-side{max-height:calc(100vh - 92px);overflow-y:auto;overscroll-behavior:none;scrollbar-width:none}
+  .cal-side::-webkit-scrollbar{display:none}
+}
 
 /* ---------- one column below 1101 px ---------- */
 @media (max-width:1100px){
@@ -174,12 +208,13 @@
 
 /* ---------- phones (≤ 760 px) ---------- */
 @media (max-width:760px){
-  /* one row on top (month, ‹ Today ›, Week | Month); the sync note and New event stay on wider screens, a tap on the
+  /* one row on top (month, ‹ Today ›, Week | Month); the sync note and New event are for wider screens, a tap on the
      calendar adds an event */
   .main:has(>#pane-calendar:not([hidden])){padding-top:8px}
   .cal-head{flex-wrap:nowrap;gap:8px;margin-bottom:8px;min-height:44px}
-  .cal-title{font-size:20px;min-width:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .cal-end{display:none}
+  .cal-hd{flex:1 1 auto}
+  .cal-title{font-size:20px}
+  .cal-hd .sync,#cal-add{display:none}
   .week{min-height:88px}
   /* month view: each event is a thin colour bar (no words to break); tap the day for its week */
   .lanes{grid-auto-rows:5px;row-gap:3px;margin-top:32px}
@@ -208,10 +243,10 @@
 
   /* week view: the whole week fits the width, no sideways scrolling. One screen: the grid ends at the bottom edge;
      sideways swipes change the week (calendar.js), nothing pans or zooms */
-  .cal-grid{touch-action:pan-y}
+  .cal-grid{touch-action:pan-y;--cal-h:max(320px,calc(100vh - var(--cal-top,160px) - 1px))}
+  @supports (height:100dvh){.cal-grid{--cal-h:max(320px,calc(100dvh - var(--cal-top,160px) - 1px))}}
   .cal-grid.is-week{border-bottom:0}
-  .wv-body{--wv-gut:36px;overflow-x:hidden;height:max(320px,calc(100vh - var(--cal-top,160px) - 1px));height:max(320px,calc(100dvh - var(--cal-top,160px) - 1px))}
-  .cal-grid:not(.is-week){min-height:calc(100vh - var(--cal-top,160px) - 1px);min-height:calc(100dvh - var(--cal-top,160px) - 1px)}
+  .wv-body{--wv-gut:36px;overflow-x:hidden}
   /* day header: the weekday letter over the date */
   .wv-dh{flex-direction:column;align-items:center;gap:1px;padding:6px 0}
   .wv-dw{font-size:11px;line-height:14px}
@@ -220,7 +255,8 @@
   .wv-hours span{right:4px;font-size:9.5px}
   .wv-hours .wv-nowlbl{right:1px;padding:1px 2px}
   /* timed blocks keep their own height; a small title cut with an ellipsis, never split inside a word */
-  .wv-ev,.wv-ev:hover,.wv-ev:focus-visible{max-height:var(--hh)}
+  .wv-ev,.wv-ev:focus-visible{max-height:var(--hh)}
+  @media (hover:hover){.wv-ev:hover{max-height:var(--hh)}}
   .wv-ev{gap:1px;padding:2px 1px 2px 5px;border-radius:4px;font-size:10.5px;line-height:13px;letter-spacing:-.015em}
   .wv-ev .t{flex:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--cl,1);overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
   .wv-ev .tm{font-size:10px;line-height:12px;white-space:nowrap;overflow:hidden}
@@ -279,4 +315,4 @@
 @media (prefers-reduced-motion:reduce){
   .sync.busy i{animation:none;opacity:.6}
 }
-@media print{.cal-side,.cal-end{display:none}}
+@media print{.cal-side,.cal-ctl,.sync{display:none}}

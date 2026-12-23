@@ -3,7 +3,8 @@
 import { DAY_START_HOUR } from "./cal-config.js";
 import { addDays, diffDays, mins, nowMins, todayYMD } from "./cal-util.js";
 
-// at most this many bar rows per week (month view, and the week view's all-day row); the rest is "+n more"
+// at most this many bar rows per week (the week view's all-day row and a phone's month view); the rest is "+n more". A
+// computer's month view shows as many as its rows have room for (monthLanes)
 export const MAX_LANES = 3;
 
 // A calendar day runs DAY0 → DAY0 the next morning (team time), so a late night stays on the day it started: the week
@@ -34,8 +35,8 @@ export function place(e) {
 }
 
 // Bars of one week in lanes (rows): all-day before timed, earlier first, longer first. Each bar takes the first lane
-// that is free on all its days. hiddenPerDay: how many bars of each day fall below MAX_LANES ("+n more").
-export function layoutWeek(weekStart, evs, visible = () => true) {
+// that is free on all its days. hiddenPerDay: how many bars of each day fall below the last lane that is shown ("+n more").
+export function layoutWeek(weekStart, evs, visible = () => true, most = MAX_LANES) {
   const weekEnd = addDays(weekStart, 6);
   const items = evs
     .filter((e) => place(e).ds <= weekEnd && place(e).de >= weekStart && visible(e))
@@ -61,9 +62,23 @@ export function layoutWeek(weekStart, evs, visible = () => true) {
     }
     for (let d = it.s; d <= it.en; d++) lanes[lane][d] = true;
     it.lane = lane;
-    if (lane < MAX_LANES) for (let d = it.s; d <= it.en; d++) shown[d]++;
+    if (lane < most) for (let d = it.s; d <= it.en; d++) shown[d]++;
   }
   return { items, hiddenPerDay: perDay.map((n, i) => n - shown[i]) };
+}
+
+// A computer's month view fills the window, and its weeks share that height: how many event lines one week has room for,
+// 1 to 5. 30 px for the date, 24 px a line, 17 px for "+n more" (calendar.css .day, .lanes, .more).
+export const monthLanes = (height, weeks) => Math.max(1, Math.min(5, Math.floor((height / weeks - 47) / 24)));
+
+// The part of a timed event that falls on a day, in minutes after midnight, or null: { t0, t1 }. For a poll that shows
+// what is already in the calendar (group-poll).
+export function onDay(ev, day) {
+  if (ev.allDay || !ev.startTime) return null;
+  const a = diffDays(day, ev.start) * 1440 + mins(ev.startTime);
+  let b = diffDays(day, ev.end || ev.start) * 1440 + mins(ev.endTime || ev.startTime);
+  if (b <= a) b = a + 30;
+  return b <= 0 || a >= 1440 ? null : { t0: Math.max(0, a), t1: Math.min(1440, b) };
 }
 
 // Side-by-side columns for overlapping timed blocks in one day. list: [{ s, en }] in minutes after DAY0.

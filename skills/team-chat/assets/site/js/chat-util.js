@@ -12,7 +12,10 @@ export async function api(path, opts = {}) {
   const r = await fetch(path, { credentials: "same-origin", ...opts, headers: { "Content-Type": "application/json", ...(opts.headers || {}) } });
   let d = null;
   try { d = await r.json(); } catch (e) { /* no body */ }
-  if (r.status === 401 && d && d.error === "auth") { location.reload(); throw new Error("Signed out."); }
+  if (r.status === 401 && d && d.error === "auth") { // with the calendar on the site, call its forgetKept() here first: what it keeps is for members
+    location.reload();
+    throw new Error("Signed out.");
+  }
   if (!r.ok || !d) {
     const e = new Error((d && d.message) || (r.status === 404 ? "API not found." : "HTTP " + r.status));
     e.status = r.status;

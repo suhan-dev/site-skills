@@ -1,7 +1,7 @@
 // GET    /api/push               { publicKey, ready } — ready: the server can send (the D1 database DB is bound)
-// POST   /api/push               { endpoint, keys, notifyNew?, notifyBefore?, who? } → save this device and its settings
+// POST   /api/push               { endpoint, keys, notifyNew?, notifyBefore?, notifyTeam?, notifyChat?, lang?, who? } → save this device and its settings
 //                                 (with Google sign-in `who` is the signed-in member, not the body's)
-// POST   /api/push?read          { endpoint, keys } → { registered, notifyNew, notifyBefore } (nothing is changed)
+// POST   /api/push?read          { endpoint, keys } → { registered, notifyNew, notifyBefore, notifyTeam, notifyChat } (nothing is changed)
 // DELETE /api/push               { endpoint } → forget this device
 // Behind the sign-in like every other API (functions/_middleware.js). Logic: lib/push.js. JSON helpers: lib/gcal.js.
 import { json, fail, ApiError } from "../../../lib/gcal.js";

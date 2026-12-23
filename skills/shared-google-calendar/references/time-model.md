@@ -36,8 +36,8 @@ Everything below lives in `assets/site/js/cal-layout.js`. The hour comes from `D
 ## Everything that follows from it
 
 - **Week columns, month cells, the one-day list, "today" and the now line** all use calendar days.
-- **Loading**: the week's request asks for one extra day (`to = last day + 1`), because the last calendar day runs to
-  07:00 the next morning.
+- **Loading**: a view needs one day more than it shows (its last day + 1), because the last calendar day runs to 07:00 the
+  next morning. The one request around today covers that; a view that ends later than it is asked for by itself.
 - **Hour labels** run 08:00 … 06:00 down the gutter (the top edge is 07:00). Midnight gets a stronger label (`.mid`,
   `--ink3`, 600) and a 1 px `--sep2` line across all days (`.wv-mid`). With `DAY_START_HOUR = 0` there is no midnight line.
 - **First look at a week**: scrolled to the top (07:00). If now is lower than the visible part minus one hour, the
@@ -48,6 +48,9 @@ Everything below lives in `assets/site/js/cal-layout.js`. The hour comes from `D
   that day is a Saturday).
 - **A notification for an event before 07:00 on a Sunday** opens the week before (`focus()` checks `place(ev).ds`).
 - **The day rolls over at 07:00**: `updateNow()` runs every 30 s and redraws the grid when `calToday()` changes.
+- **A poll is the exception** (group-poll): it asks about ordinary dates, midnight to midnight. `onDay(ev, day)` gives
+  the part of a timed event that falls on such a day as `{ t0, t1 }` in minutes after midnight, or null. An event from
+  23:30 to 01:30 is 1410–1440 on its first day and 0–90 on the next.
 
 ## Time zones
 
