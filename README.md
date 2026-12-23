@@ -3,8 +3,9 @@
 **Claude skills that rebuild a private team site, and the team working rules around it.**
 
 A small team (a capstone, a lab, a study group) gets one site that only its members can open: a shared calendar
-everyone can edit, a weekly research log, a references list, a reader for lecture notes, a team chat where you can
-comment on any sentence, and an iPhone Home Screen app that tells you when an event is added. It runs on Cloudflare's
+everyone can edit, polls that find a time, a weekly research log, a references list, a reader for lecture notes, a way
+to catch up with all of the research, a team chat where you can comment on any sentence, and an iPhone Home Screen app
+that tells you when an event is added. It runs on Cloudflare's
 free plan with Google sign-in. Every piece is a skill: working code, a design write-up with every measurement, setup
 steps, tests and a self-check.
 
@@ -38,56 +39,71 @@ detail), `assets/` (code to copy, a demo with placeholder data) and `screenshots
 </tr>
 <tr>
 <td>3</td>
+<td><a href="skills/cloudflare-free-plan/SKILL.md"><b>Inside Cloudflare's free plan</b></a><br><code>cloudflare-free-plan</code><br>Tables, indexes, polling, caching and deploys that keep every feature within the free limits, a calculator for a busy day, and every limit with its source and date.</td>
+<td></td>
+</tr>
+<tr>
+<td>4</td>
 <td><a href="skills/team-site-design-system/SKILL.md"><b>Design system</b></a><br><code>team-site-design-system</code><br>Apple-like greys, a soft dark mode, hairlines instead of boxes, pills, sheets on phones, 44 px taps, the header at every width, EN/KO.</td>
 <td><img src="skills/team-site-design-system/screenshots/styleguide-1440-light.png" width="260" alt="Design system"></td>
 </tr>
 <tr>
-<td>4</td>
+<td>5</td>
 <td><a href="skills/google-signin-team-gate/SKILL.md"><b>Google sign-in gate</b></a><br><code>google-signin-team-gate</code><br>Only the team's Google accounts get in, for 180 days, in the browser and the Home Screen app. One button, one refusal line.</td>
 <td><img src="skills/google-signin-team-gate/screenshots/signin-390-dark.png" width="260" alt="Google sign-in gate"></td>
 </tr>
 <tr>
-<td>5</td>
-<td><a href="skills/shared-google-calendar/SKILL.md"><b>Shared Google Calendar</b></a><br><code>shared-google-calendar</code><br>Week and month views over one shared Google Calendar that everyone edits from the site or from Google.</td>
+<td>6</td>
+<td><a href="skills/shared-google-calendar/SKILL.md"><b>Shared Google Calendar</b></a><br><code>shared-google-calendar</code><br>Week and month views over one shared Google Calendar that everyone edits from the site or from Google. Official dates go in by themselves.</td>
 <td><img src="skills/shared-google-calendar/screenshots/week-1440-light.png" width="260" alt="Shared Google Calendar"></td>
 </tr>
 <tr>
-<td>6</td>
+<td>7</td>
+<td><a href="skills/group-poll/SKILL.md"><b>Find a time</b></a><br><code>group-poll</code><br>A poll in the calendar: everybody drags over the half hours they can make, the overlap shows in one blue, and one press puts a time on the shared calendar. Nothing closes by itself.</td>
+<td></td>
+</tr>
+<tr>
+<td>8</td>
 <td><a href="skills/weekly-research-log/SKILL.md"><b>Weekly research log</b></a><br><code>weekly-research-log</code><br>One Markdown file per person per week, rendered as a log; a week locks after its last day, enforced in CI.</td>
 <td><img src="skills/weekly-research-log/screenshots/log-1440-light.png" width="260" alt="Weekly research log"></td>
 </tr>
 <tr>
-<td>7</td>
+<td>9</td>
 <td><a href="skills/references-library/SKILL.md"><b>References library</b></a><br><code>references-library</code><br>Papers from a CSV and a link list, with search, filters and a contents column.</td>
 <td><img src="skills/references-library/screenshots/papers-1440-light.png" width="260" alt="References library"></td>
 </tr>
 <tr>
-<td>8</td>
+<td>10</td>
 <td><a href="skills/lecture-notes-reader/SKILL.md"><b>Lecture-notes reader</b></a><br><code>lecture-notes-reader</code><br>Markdown + KaTeX chapters with numbered sections and equations, an outline that follows you, resume where you stopped, print.</td>
 <td><img src="skills/lecture-notes-reader/screenshots/reader-1440-light.png" width="260" alt="Lecture-notes reader"></td>
 </tr>
 <tr>
-<td>9</td>
-<td><a href="skills/ios-webapp-push/SKILL.md"><b>iPhone app + notifications</b></a><br><code>ios-webapp-push</code><br>Add to Home Screen, web push for new events and 30 minutes before, a cron Worker, keys made inside D1.</td>
+<td>11</td>
+<td><a href="skills/catch-up/SKILL.md"><b>Catch up</b></a><br><code>catch-up</code><br>The team's whole research in an order somebody can follow, each paper with the context of its researchers, ticked off by member, on every device and offline.</td>
+<td></td>
+</tr>
+<tr>
+<td>12</td>
+<td><a href="skills/ios-webapp-push/SKILL.md"><b>iPhone app + notifications</b></a><br><code>ios-webapp-push</code><br>Add to Home Screen, web push for new and changed events, 30 minutes before, polls and chat, in each device's language, a cron Worker, keys made inside D1.</td>
 <td><img src="skills/ios-webapp-push/screenshots/bell-sheet-390-light.png" width="260" alt="iPhone app + notifications"></td>
 </tr>
 <tr>
-<td>10</td>
-<td><a href="skills/team-chat/SKILL.md"><b>Team chat</b></a><br><code>team-chat</code><br>Select any text → Copy · Comment. The passage is underlined, the chat links back to it. D1, polling, soft deletes.</td>
+<td>13</td>
+<td><a href="skills/team-chat/SKILL.md"><b>Team chat</b></a><br><code>team-chat</code><br>Select any text → Copy · Comment. The passage is underlined, the chat links back to it. D1, polling, soft deletes, and an optional live line.</td>
 <td><img src="skills/team-chat/screenshots/chat-1440-light.png" width="260" alt="Team chat"></td>
 </tr>
 <tr>
-<td>11</td>
+<td>14</td>
 <td><a href="skills/first-visit-spotlight-guide/SKILL.md"><b>First-visit guide</b></a><br><code>first-visit-spotlight-guide</code><br>A short spotlight tour that shows a new member each part once, remembered on the server too.</td>
 <td><img src="skills/first-visit-spotlight-guide/screenshots/guide-calendar-1440-light.png" width="260" alt="First-visit guide"></td>
 </tr>
 <tr>
-<td>12</td>
+<td>15</td>
 <td><a href="skills/kakao-link-preview/SKILL.md"><b>Link preview</b></a><br><code>kakao-link-preview</code><br>A sharp 2400 × 1260 card in KakaoTalk and other messengers for a signed-in site, with a versioned image URL.</td>
 <td><img src="skills/kakao-link-preview/screenshots/og-example-2400x1260.jpg" width="260" alt="Link preview"></td>
 </tr>
 <tr>
-<td>13</td>
+<td>16</td>
 <td><a href="skills/scroll-3d-intro/SKILL.md"><b>3D scroll intro</b></a><br><code>scroll-3d-intro</code><br>A three.js scene driven by scrolling, with a quality bar checked on every frame. Optional and the largest.</td>
 <td><img src="skills/scroll-3d-intro/screenshots/chip-1440-dark.png" width="260" alt="3D scroll intro"></td>
 </tr>
@@ -130,15 +146,15 @@ account to a live, signed-in site.
 GitHub repo ──merge to main──▶ Cloudflare Pages ── python3 build.py ──▶ dist/ (static pages + data JSON)
                                      │
                                      ├── functions/_middleware.js   Google sign-in gate on every request
-                                     ├── functions/api/*            calendar · notifications · chat · me
+                                     ├── functions/api/*            calendar · polls · progress · notifications · chat · me
                                      ├── Variables and Secrets      GOOGLE_CLIENT_ID · ALLOWED_EMAILS · GOOGLE_CALENDAR_ID · GOOGLE_SA_JSON
-                                     └── D1 (DB)                    sessions · push devices · chat · "seen once"
+                                     └── D1 (DB)                    sessions · push devices · polls · progress · chat · "seen once"
                                                                        ▲
 Google: sign-in client · service account + shared calendar      cron Worker, every minute (notifications)
 ```
 
-Free plans throughout; a three-person team uses a small fraction of each allowance
-([architecture](skills/team-site-setup/references/architecture.md)).
+Free plans throughout; a busy day of a three-person team is under a fifth of each allowance, calculated feature by feature
+([measuring](skills/cloudflare-free-plan/references/measuring.md)).
 
 ## Security
 
@@ -161,6 +177,7 @@ screenshots, and the checks to run.
 ```bash
 bash tools/privacy-scan.sh     # must print only ✓
 node tools/check-skills.mjs    # frontmatter, sections, links, sizes, marketplace
+node tools/check-ui.mjs        # the interface rules, over every stylesheet and page
 node tools/make-index.mjs      # docs/gallery.md and llms.txt
 ```
 

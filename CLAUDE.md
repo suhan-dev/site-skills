@@ -1,8 +1,9 @@
 # CLAUDE.md
 
-You are working with **site-skills**: a library of Claude skills that rebuild a private team site (calendar, research
-log, references, lecture-notes reader, Google sign-in, iOS app with notifications, team chat, onboarding tour, link
-previews, 3D intro) and the team working rules around it.
+You are working with **site-skills**: a library of Claude skills that rebuild a private team site (calendar, polls, research
+log, references, lecture-notes reader, catching up with the research, Google sign-in, iOS app with notifications, team
+chat, onboarding tour, link previews, 3D intro), the team working rules around it, and how to stay within Cloudflare's
+free plan.
 
 There are two kinds of jobs here. Find out which one the user wants.
 
@@ -27,6 +28,7 @@ There are two kinds of jobs here. Find out which one the user wants.
    ```bash
    bash tools/privacy-scan.sh     # must print only ✓
    node tools/check-skills.mjs    # frontmatter, sections, links, sizes, marketplace
+   node tools/check-ui.mjs        # the interface rules over all stylesheets and pages
    node tools/make-index.mjs      # regenerates docs/gallery.md and llms.txt
    node tools/design-inventory.mjs # after a CSS change: docs/design/tokens.md and motion.md
    ```
@@ -61,7 +63,7 @@ docs/START-HERE.md      build playbook: intake → order → checks
 docs/gallery.md         every screenshot in one page (generated)
 docs/design/            design, UI and UX across all skills: tokens, motion, components, screens, journeys
 skills/<name>/          SKILL.md · references/ · assets/ · screenshots/
-tools/                  shoot.mjs · shoot-screens.mjs · design-inventory.mjs · privacy-scan.sh · check-skills.mjs · make-index.mjs
+tools/                  shoot.mjs · shoot-screens.mjs · design-inventory.mjs · privacy-scan.sh · check-skills.mjs · check-ui.mjs · make-index.mjs
 .claude-plugin/         marketplace.json (install as a Claude Code plugin)
 ```
 

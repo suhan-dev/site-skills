@@ -370,7 +370,7 @@ function tokensMd() {
 
   p("## Tokens on :root");
   p();
-  p("Three blocks carry the same names: `:root` (light), `:root[data-theme=dark]` (dark chosen with the theme button) and `@media (prefers-color-scheme:dark) { :root:not([data-theme=light]) }` (dark from the system when nothing is chosen). An empty cell means the block does not set the token, so the light value is inherited. **Read** counts the `var()` reads in all skill CSS.");
+  p("Three blocks carry the same names: `:root` (light), `:root[data-theme=dark]` (dark chosen with the theme button) and `@media (prefers-color-scheme:dark) { :root:not([data-theme=light]) }` (for a page without the pre-paint script). An empty cell means the block does not set the token, so the light value is inherited. **Read** counts the `var()` reads in all skill CSS.");
   p();
   const mismatch = TOKENS.filter((t) => t.dark.length && t.sysdark.length && val(t, "dark") !== val(t, "sysdark"))
     .concat(TOKENS.filter((t) => !!t.dark.length !== !!t.sysdark.length));
@@ -684,17 +684,20 @@ const covTxt = (r) => (r.none ? "" : r.cov ? `off ${link(r.cov.file, r.cov.line)
 
 /* ---------- hand-written: the motion vocabulary (each row is looked up in the CSS) ---------- */
 const VOCAB = [
-  ["Colour, fill and the tab underline on hover, focus and selection", [
-    ["components.css", ".tabs a"], ["components.css", ".btn"], ["components.css", ".segmented button"], ["components.css", ".fld input,.fld textarea"],
+  ["A press on a control: shaded or dimmed at once, and back when the finger or the mouse button lifts", [
+    ["components.css", ".tabs a,.me,.lang-btn,.icon-btn"], ["components.css", ".btn"], ["tokens.css", ":where(a,button,summary)"]]],
+  ["Colour, fill and underline on hover, focus and selection", [
+    ["components.css", ".segmented button"], ["components.css", ".fld input,.fld textarea"],
     ["calendar.css", ".cal-view button"], ["records.css", ".week-tabs button"], ["guide.css", ".guide-next::before"], ["chat.css", ".cm-del"]]],
   ["Calendar day cell on hover", [["calendar.css", ".day"]]],
   ["Small fades: switch track, guide layer and dots, an hour label under the now label", [
     ["components.css", ".sw"], ["guide.css", ".guide"], ["guide.css", ".guide-dots i"], ["calendar.css", ".wv-hours span"]]],
-  ["Disclosure chevrons turning", [["theory.css", ".th-mtoc summary::after"], ["records.css", ".wk-table summary::after"], ["push.css", ".push-ios summary::after"], ["reader.css", ".rd-bar-btn svg"]]],
+  ["Disclosure chevrons turning", [["theory.css", ".th-mtoc summary::after"], ["records.css", ".wk-table summary::after"], ["push.css", ".push-ios summary::after"], ["reader.css", ".rd-bar-btn svg"], ["catchup.css", ".cu-fold summary::after"]]],
   ["Switch knob sliding 20 px", [["components.css", ".sw::after"]]],
   ["Dialog rising into place (wider than a phone)", [["components.css", ".dlg[open]", "dlg-in"]]],
   ["Chat panel sliding in, and the page making room beside it", [["chat.css", ".chat"], ["chat.css", "body"]]],
   ["Bottom sheet sliding up (phones)", [["components.css", ".dlg[open]", "dlg-sheet"]]],
+  ["Catch up: the guide's low bar opening upwards (below 900 px)", [["catchup.css", ".cu-guide.up", "cu-up"]]],
   ["Copy · Comment bar appearing", [["chat.css", ".selpop"]]],
   ["Highlight after a jump (a message, a commented passage, a section, an equation)", [
     ["chat.css", ".cm.flash"], ["chat.css", "mark.cm-mark.flash"], ["theory.css", ".th-doc .hit"], ["reader.css", ".rd-text :is(.katex-display,figure,h2,h3):target"]]],
@@ -727,7 +730,12 @@ function vocabRows() {
 // them, and what people see.
 const CAL = "skills/shared-google-calendar/assets/site/js/calendar.js";
 const CHAT = "skills/team-chat/assets/site/js/chat.js";
+const LIVE = "skills/team-chat/assets/site/js/chat-live.js";
 const SHEET = DS + "sheet.js";
+const STILL = DS + "still.js";
+const POLLS = "skills/group-poll/assets/site/js/polls.js";
+const CU = "skills/catch-up/assets/site/js/catchup.js";
+const TICKS = "skills/catch-up/assets/site/js/ticks.js";
 const GUIDE = "skills/first-visit-spotlight-guide/assets/site/js/guide.js";
 const FIRST = "skills/first-visit-spotlight-guide/assets/site/js/first-visit.js";
 const PUSH = "skills/ios-webapp-push/assets/site/js/push.js";
@@ -743,15 +751,17 @@ const JS_MOTION = [
   [SHEET, "if (Math.abs(d) < 8 && Math.abs(dx) < 8) return;", /< (\d+) &&/, (m) => `${m[1]} px`, "The pull is decided after this much movement: down is a pull, up or sideways is a scroll."],
   [SHEET, "sheet.style.transform = \"\"; }, 240)", /}, (\d+)\)/, (m) => showMs(m[1]), "After a pull that closes, `close()` runs this long after the slide-out starts."],
   [SHEET, 'setTimeout(() => { sheet.style.transition = ""; }, 280)', /}, (\d+)\)/, (m) => showMs(m[1]), "After a spring back, the inline transition is cleared."],
+  [STILL, "/.test((d.activeElement || {}).tagName)) back(0, 0); }, 120)", /}, (\d+)\)/, (m) => showMs(m[1]),
+    "Touch devices, where `<body>` scrolls: an iPhone still moves the window to show the field that is typed in. This long after the field has lost the focus the window goes back to its top."],
   [CAL, '{ duration: 240, easing: "cubic-bezier(.2,.8,.2,1)" }', /duration: (\d+), easing: "([^"]+)"/, (m) => `${showMs(m[1])}, ${code(m[2])}`,
     "Next or previous week (month): the grid slides in from that side (`translateX(±22px)`, opacity .25 → 1). Skipped with reduced motion."],
   [CAL, "b.animate([{ transform: \"translateX(0)\" }", /duration: (\d+)/, (m) => showMs(m[1]),
     "Adding an event while the calendar cannot be written shows `#cal-banner` and shakes it (translateX 0 → −6 px → 6 px → 0). No reduced-motion check."],
   [CAL, "quick = e.timeStamp - sw.t < 700", /< (\d+);/, (m) => `under ${showMs(m[1])}`,
-    "Phones: a sideways swipe changes the week (month) only if it is this quick, longer than 56 px and clearly sideways (|dx| > 1.8 |dy|)."],
+    "Phones: a sideways swipe changes the week (month) only if it is this quick, longer than 56 px and clearly sideways (more than 1.8 times as far sideways as up or down)."],
   [CAL, 'setTimeout(() => f("title").focus(), 30)', /, (\d+)\)/, (m) => showMs(m[1]), "The event sheet puts the cursor in the title field this long after it opens (only when the calendar can be written)."],
   [CAL, "setInterval(updateNow, 30_000)", /updateNow, ([\d_]+)\)/, (m) => showMs(num(m[1])),
-    "The now line and its time label move; an hour label within 14 minutes of it fades out (`.near`, opacity `.2s` in calendar.css)."],
+    "The now line and its time label move; an hour label within 21 minutes of it fades out (`.near`, opacity `.2s` in calendar.css)."],
   [CHAT, "setTimeout(() => { if (!isOpen) box.hidden = true; }, 260)", /}, (\d+)\)/, (m) => showMs(m[1]),
     "Closing the chat: the panel slides out (`.chat` transform, `.28s` in chat.css) and is hidden (`display:none`) this long after close starts."],
   [CHAT, "const settle = () => { place(); setTimeout(place, 120)", /place, (\d+)\); setTimeout\(place, (\d+)\); setTimeout\(place, (\d+)\)/, (m) => `0, ${m[1]}, ${m[2]} and ${m[3]} ms`,
@@ -767,12 +777,13 @@ const JS_MOTION = [
   [GUIDE, "delay = 400, // after the member is known", /delay = (\d+)/, (m) => showMs(m[1]), "The tour starts this long after the member is known (when it has not been seen yet)."],
   [GUIDE, "setTimeout(() => r.remove(), 240)", /, (\d+)\)/, (m) => showMs(m[1]),
     "Done, Skip or Esc: the layer gets `.is-off` (opacity `.2s` in guide.css) and is removed this long after. With reduced motion it is removed at once."],
-  [GUIDE, "timer = setTimeout(start, 120); // after the menu has closed", /start, (\d+)\)/, (m) => showMs(m[1]), "“Site guide” in the name menu: the tour starts this long after the menu closes."],
+  [GUIDE, "timer = setTimeout(start, 120); // after the menu has closed", /start, (\d+)\)/, (m) => showMs(m[1]), "“Site guide” at the foot of the bell's sheet: the tour starts this long after the sheet closes."],
   [FIRST, "window.addEventListener(introDoneEvent, () => setTimeout(askOnce, 400)", /askOnce, (\d+)\)/, (m) => showMs(m[1]),
     "After the intro ends (`intro:done`), the first-visit step (install sheet, app welcome or tour) starts this long after."],
   [FIRST, "} else setTimeout(askOnce, 600);", /askOnce, (\d+)\)/, (m) => showMs(m[1]), "With no intro, the first-visit step starts this long after the page is up."],
   [PUSH, "if (f) setTimeout(f, 300);", /f, (\d+)\)/, (m) => showMs(m[1]), "When “Add to Home Screen” closes, the next step (the tour, say) starts this long after."],
   [PUSH, "setTimeout(open, 400);", /open, (\d+)\)/, (m) => showMs(m[1]), "First start of the installed app: the notifications sheet opens this long after."],
+  [POLLS, "setTimeout(() => f.title.focus(), 30)", /, (\d+)\)/, (m) => showMs(m[1]), "New poll: the cursor goes into the title field this long after the form is drawn, with a mouse only."],
   [INTRO, "const OUT_S = 0.5", /OUT_S = ([\d.]+)/, (m) => `${m[1]} s`, "Skip: the picture fades into the page colour over this time, then the app shows."],
   [INTRO, "const OUT_S = 0.5", /IN_S = ([\d.]+)/, (m) => `${m[1]} s`, "Replay: the scene fades in out of the page colour over this time."],
   [INTRO, "const OUT_S = 0.5", /LEAVE_MS = (\d+)/, (m) => showMs(m[1]),
@@ -799,13 +810,28 @@ const JS_QUIET = [
   [CAL, "const POLL_MS = 60_000;", "Reads Google again every minute while the tab is visible."],
   [CAL, "Date.now() - S.lastSync > 15_000", "Reads again on return to the tab after 15 s away."],
   [CAL, "setTimeout(r, 80)", "Waits for a running load before opening an event from a notification."],
-  [CHAT, "const POLL_OPEN = 4000, POLL_SHUT = 45000, POLL_OFF = 300000;", "Polling: every 4 s while the chat is open, 45 s while closed, 5 min when the server is off."],
+  [CHAT, "const POLL_OPEN = 4000, POLL_SHUT = 45000, POLL_OFF = 300000;", "Without the live line: asks every 4 s while the chat is open, every 45 s while closed, every 5 min when the server is off."],
+  [CHAT, "const LINE_OPEN = 60000, LINE_SHUT = 300000;", "With the live line up: asks every 60 s while the chat is open, every 5 min while closed."],
+  [LIVE, "late = setTimeout(() => drop(s), OPEN);", "The live line may take 8 s to open."],
+  [LIVE, "beat = setInterval(() => ping(PONG), PING);", "A ping every 25 s keeps the line open…"],
+  [LIVE, "late = setTimeout(() => drop(s), wait);", "…and without an answer for 10 s (3 s for a page that has just come back) the line is dropped."],
+  [LIVE, "if (wanted) again = setTimeout(connect,", "A dropped line opens again after 1, 2, 4 … 60 s, each a little different."],
+  ["skills/team-chat/assets/lib/chat-live.js", "late = setTimeout(() => no(", "On the server: telling the live line gives up after 2.5 s."],
+  [PUSH, "const late = new Promise((r) => setTimeout(r, 1500));", "Sign out: the page leaves after 1.5 s at the latest, also when what the site does first has not ended."],
+  [POLLS, "setInterval(() => { if (document.visibilityState === \"visible\" && Date.now() - loadedAt", "Find a time asks for the polls every 60 s while the page is in view, every 8 s while the window is open."],
+  [CU, "return Promise.race([asked, new Promise((go1) => setTimeout(go1, 1500))]);", "Catch up waits at most 1.5 s for everybody's progress before it draws the list."],
+  [CU, "calm = setTimeout(note, 200);", "Catch up writes down the reader's line 200 ms after scrolling stops."],
+  [TICKS, "timer = setTimeout(send, ms);", "Ticks go to the server 2 s after the last one; after a failure again after 5 s, 30 s and 5 min."],
+  [TICKS, "setInterval(() => { if (!document.hidden && inView()) ask(EVERY - 2_500); }, 5_000);", "Progress is asked for every 30 s while Catch up is in view."],
   ["skills/lecture-notes-reader/assets/site/js/reader.js", "setTimeout(() => { ready = true; }, 600);", "The reader ignores the jump at load, then keeps the reading place…"],
   ["skills/lecture-notes-reader/assets/site/js/reader.js", "tm = setTimeout(keep, 400)", "…400 ms after scrolling stops."],
   ["skills/lecture-notes-reader/assets/site/js/theory-tab.js", "}, 700);", "The Theory tab keeps the reading place 700 ms after scrolling stops."],
   [SCENE, "new Promise(r => setTimeout(r, 1500))", "Waits at most 1.5 s for the fonts before drawing canvas text."],
   [SCENE, "new Promise(r => setTimeout(r, 8000))", "Waits at most 8 s for shader compilation."],
-  ["skills/shared-google-calendar/assets/demo/fake-api.js", "await wait(120);", "Demo only: the fake API answers after 120 ms."],
+  ["skills/shared-google-calendar/assets/demo/fake-api.js", "await wait(+(q.get(\"slow\") || 120));", "Demo only: the fake API answers after 120 ms, or after `?slow=` ms."],
+  ["skills/group-poll/assets/demo/fake-polls.js", "setTimeout(r, 120)", "Demo only: the fake API of the polls answers after 120 ms."],
+  ["skills/group-poll/assets/demo/fake-polls.js", "setTimeout(() => { polls[0] = {", "Demo only: `?other=ends` ends the first poll after 10 s, as another member would."],
+  ["skills/catch-up/assets/demo/fake-api.js", "setTimeout(r, 60)", "Demo only: the fake API of Catch up answers after 60 ms."],
   ["skills/lecture-notes-reader/assets/demo/test-reader.mjs", "await new Promise((r) => setTimeout(r, 500));", "Demo test only: waits 500 ms before checking the page."],
 ];
 // lines that use a value explained above (through a constant or a helper) instead of holding it
@@ -816,7 +842,7 @@ const JS_ALSO = [
   [SHEET, "sheet.style.transition = ease;"],
   ["skills/lecture-notes-reader/assets/site/js/theory-tab.js", "tm = setTimeout(() => {"],
   [CAL, "load({ quiet: true }); }, POLL_MS);"],
-  [CHAT, "off ? POLL_OFF : isOpen ? POLL_OPEN : POLL_SHUT"],
+  [CHAT, "off ? POLL_OFF : line.up() ? (isOpen ? LINE_OPEN : LINE_SHUT) : isOpen ? POLL_OPEN : POLL_SHUT"],
   ["skills/shared-google-calendar/assets/demo/fake-api.js", "const wait = (ms) => new Promise((r) => setTimeout(r, ms));"],
 ];
 // reduced motion in the JS
@@ -828,6 +854,7 @@ const JS_RM = [
   ["skills/lecture-notes-reader/assets/site/js/theory-tab.js", "const still = matchMedia(", "A link inside a chapter jumps without smooth scrolling."],
   ["skills/references-library/assets/site/js/refs.js", "const smooth = !matchMedia(", "The jump row and contents jump without smooth scrolling."],
   [CHAT, 'behavior: mm("(prefers-reduced-motion: reduce)") ? "auto" : "smooth"', "Opening a comment jumps to its mark without smooth scrolling."],
+  ["skills/catch-up/assets/site/js/catchup-text.js", "if (soft && !matchMedia(", "A press on a part to read, or on a link to a heading, jumps there without smooth scrolling."],
   [INTRO, "if (rm || snapMode) sS = sT;", "The scene follows the scroll exactly, with no easing."],
   [INTRO, "if (RMQ.matches || !running) finish(to);", "Skip ends the intro at once, without the fade."],
   [INTRO, 'if (RMQ.matches || html.classList.contains("ix-leave")) { enter(false); return; }', "Replay starts at once, without the fade out and in."],
@@ -1004,10 +1031,10 @@ function motionMd() {
   // an identical copy of a file is explained by the same rows
   const known = new Set(knownAt.flatMap(([f, l]) => [f, ...sameCopies(f)].map((g) => `${g}:${l}`)));
   const calls = [];
-  for (const f of JS_FILES) JS_SRC[f].forEach((l, i) => {
+  for (const f of JS_FILES.filter((x) => !x.includes("/assets/tools/"))) JS_SRC[f].forEach((l, i) => { // not the tests' own waits
     if (/\bset(Timeout|Interval)\s*\(|\.animate\s*\(|\.style\.transition\s*=|\bwait\(\d/.test(l)) calls.push({ f, line: i + 1, text: l.trim() });
   });
-  p(`<details><summary>${calls.length} lines with <code>setTimeout</code>, <code>setInterval</code>, <code>.animate()</code> or an inline transition</summary>`);
+  p(`<details><summary>${calls.length} lines with <code>setTimeout</code>, <code>setInterval</code>, <code>.animate()</code> or an inline transition (the tests in <code>assets/tools/</code> left out)</summary>`);
   p();
   p(table(["Code", "Explained above", "Where"], calls.map((c) => [code(short(c.text, 110)), known.has(`${c.f}:${c.line}`) ? "yes" : "", link(c.f, c.line)])));
   p();

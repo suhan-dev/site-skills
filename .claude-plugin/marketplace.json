@@ -4,8 +4,8 @@
     "name": "suhan-dev"
   },
   "metadata": {
-    "description": "Reusable Claude skills for building a private team site: design system, shared Google Calendar, lecture-notes reader, Google sign-in, iOS web push, team chat, onboarding tour, link previews, weekly records and a 3D scroll intro.",
-    "version": "1.0.0"
+    "description": "Reusable Claude skills for building a private team site: design system, shared Google Calendar, polls that find a time, catching up with a team's research, lecture-notes reader, Google sign-in, iOS web push, team chat, onboarding tour, link previews, weekly records, a 3D scroll intro, and keeping all of it within Cloudflare's free plan.",
+    "version": "1.1.0"
   },
   "plugins": [
     {
@@ -16,12 +16,15 @@
       "skills": [
         "./skills/team-project-playbook",
         "./skills/team-site-setup",
+        "./skills/cloudflare-free-plan",
         "./skills/team-site-design-system",
         "./skills/google-signin-team-gate",
         "./skills/shared-google-calendar",
+        "./skills/group-poll",
         "./skills/weekly-research-log",
         "./skills/references-library",
         "./skills/lecture-notes-reader",
+        "./skills/catch-up",
         "./skills/ios-webapp-push",
         "./skills/team-chat",
         "./skills/first-visit-spotlight-guide",
