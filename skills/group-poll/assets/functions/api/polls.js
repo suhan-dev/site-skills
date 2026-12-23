@@ -2,7 +2,8 @@
 //   GET    /api/polls          → { polls: [Poll], me }   those that nobody has ended, the oldest first
 //   GET    /api/polls?id=ID    → { poll, me }            one, also after it was ended; 404 "none"
 //   POST   /api/polls  { title, from, to }               → 201 { poll }   (the other members are told)
-//   PATCH  /api/polls?id=ID  { slots: "0110…" }          → { poll }       my marks, all of them; 409 "done"
+//   PATCH  /api/polls?id=ID  { slots: "0110…" }          → { poll }       my marks, all of them; "none": no time works for me;
+//                                                          only zeros: my answer is taken back; 409 "done"
 //   PATCH  /api/polls?id=ID  { pick: { day, t0, t1 } }   → { poll, event } the time becomes an event in the shared calendar and
 //                                                          the poll goes on; no event when that very time is there already;
 //                                                          409 "busy" while somebody else is adding one
@@ -11,7 +12,8 @@
 //   DELETE /api/polls?id=ID    → { deleted: ID }          only the member who asked; 403 "owner"
 //   Poll = { id, ts, member, title, from, to, t0, t1, step, done, timed, pick: null | { day, t0, t1, event }, votes: { member: slots } }
 //   pick: the time that is on the calendar, the last one if there were several.
-//   Days are YYYY-MM-DD, t0 and t1 minutes after midnight in the team's zone, slots one 0 or 1 per half hour, day after day.
+//   Days are YYYY-MM-DD, t0 and t1 minutes after midnight in the team's zone, slots one 0 or 1 per half hour, day after day,
+//   or "none".
 import { memberApi, refuse } from "../../lib/api.js";
 import { addDays, hm } from "../../lib/days.js";
 import { team, memberIds } from "../../lib/site.js";
@@ -47,7 +49,7 @@ export const onRequest = memberApi({
     }
     if (poll.done) throw ended();
     if (b.pick) return putOnCalendar(env, me, poll, b.pick, later);
-    if (!P.slotsOk(poll, b.slots)) throw refuse(400, "slots", "One 0 or 1 for every half hour.");
+    if (!P.slotsOk(poll, b.slots)) throw refuse(400, "slots", "One 0 or 1 for every half hour, or none.");
     if (!(await P.vote(env, id, me, b.slots))) throw ended();
     const now = await find(env, id);
     const news = P.newsAnswered(now, await memberIds(env), me);

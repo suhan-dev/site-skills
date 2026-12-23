@@ -8,7 +8,7 @@ answer kept in a cache. The member always comes from the session; a `member` in 
 | `GET /api/polls` | `{ polls, me }`: those that nobody has ended, the oldest first | |
 | `GET /api/polls?id=7` | `{ poll, me }`, also after its end | 404 `none` |
 | `POST /api/polls` `{ title, from, to }` | 201 `{ poll }` | 400 `title` `date` `order` `past` `long` |
-| `PATCH ?id=7` `{ slots: "0110…" }` | `{ poll }`: my marks, all of them | 400 `slots`, 409 `done` |
+| `PATCH ?id=7` `{ slots: "0110…" }` or `{ slots: "none" }` | `{ poll }`: my marks, all of them, or "no time works for me" | 400 `slots`, 409 `done` |
 | `PATCH ?id=7` `{ pick: { day, t0, t1 } }` | `{ poll, event }`: the time is on the calendar and the poll goes on. No `event` when that very time was there already | 400 `pick`, 409 `busy` `done`, 502 `google-…` |
 | `PATCH ?id=7` `{ done: true, timed? }` | `{ poll }`: ended for everybody; `timed`: with the time that is on the calendar | |
 | `PATCH ?id=7` `{ done: false }` | `{ poll }`: open again, with everything that was in it | |
@@ -21,7 +21,10 @@ Poll = { id, ts, member, title, from, to,        days as YYYY-MM-DD
          votes: { alex: "000111…" } }             one 0 or 1 per half hour, day after day
 ```
 
-A member who has marked nothing and saved has a string of zeros and counts as answered. A member who is missing in `votes` has not answered.
+"No time works" is the word `none` in place of the zeros and ones, so it can never come from a grid that was only emptied. It counts as answered: no
+reminder, and "everyone has answered" can come. A string of zeros is no answer: it takes the row away, and the member is asked again. A member who is
+missing in `votes` has not answered. A row of zeros that an earlier version of this skill stored stays what it was, an answer without a time; nobody is made
+to say `none` who did not press it.
 
 ## Tables
 

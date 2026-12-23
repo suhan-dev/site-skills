@@ -18,10 +18,11 @@ Three faces in one dialog, `data-face`: `list` (only when there is more than one
 
 ```
 ‹  Week 1 planning                                  ×
-My times            Everyone   Dec 28 – Jan 3   ‹ ›
-     M  T  W  T …        M  T  W  T …
-09   ▒  █  █  ▒     09   ░  ▓  █  ░
+My times  No time works    Everyone   Dec 28 – Jan 3   ‹ ›
+     M  T  W  T …               M  T  W  T …
+09   ▒  █  █  ▒            09   ░  ▓  █  ░
 …
+                           No time works: Casey
 ● Alex  ● Blair  ○ Casey
 On the calendar  Tue, Dec 29 10:00 – 12:00     End poll with this time
 Delete  End poll                Add to calendar  Save  Done
@@ -29,9 +30,14 @@ Delete  End poll                Add to calendar  Save  Done
 
 - **From 821 px both grids stand side by side.** Below that one at a time with a switch, *My times* first until you have
   answered, then *Everyone*. Only the buttons of the grid in view are shown.
-- **A slot** is `clamp(11px, (100dvh - 270px) / 30, 20px)` high, so all fifteen hours are in view; the days share the width, 96 px at most, with 2 px
+- **A slot** is `clamp(11px, (100dvh - 294px) / 30, 20px)` high, so all fifteen hours are in view; the days share the width, 96 px at most, with 2 px
   between them. The hours stand on the left, two digits, 10 px. A hairline on each hour, half of one on each half hour.
 - **My times:** the accent, full. **Everyone:** the accent over `--fill`, 20 % and up to 80 % more with the share of the team that can.
+- **No time works:** a small button over my grid, on phones too. While it is my answer it is dark (`aria-pressed`), the grid is faint (.4) and the line under
+  it says so and how to change it. With times marked it first asks "Clear my times?". Under *Everyone* a line names those who can make no time; a time that
+  all the others can make reads "Everyone but …" in the line below; when nobody can make any: "No time works for anyone."
+- **The line under each grid** is 20 px, also when it is empty, so nothing moves when it fills. On phones that of *Everyone* stands above its grid, where *My
+  times* has the button: the grid keeps its place when one switches.
 - **The calendar's events** are bars of 4 px on the left edge of their slots, in the event's colour. Hovering or marking there says the title below.
 - **The time taken** is a 2 px frame in `--ink`. A press takes an hour, a drag any length.
 - **The line under the grids** is 20 px and never changes its height: who has answered (a full dot, or a ring), or the time under the pointer with who can make it.

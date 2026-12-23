@@ -1,7 +1,8 @@
 // "Find a time": polls that ask the team when they are free (functions/api/polls.js uses this; the page is site/js/polls.js).
 //
 // A poll has a title, a run of days and the hours of a day it asks about. Every member marks half-hour slots; the marks are
-// kept as one string of 0s and 1s, day after day, so an answer is one row however long the poll is. Anyone on the team can
+// kept as one string of 0s and 1s, day after day, so an answer is one row however long the poll is. "No time works for me" is an
+// answer of its own, the word "none" in place of that string; a grid with nothing marked is no answer. Anyone on the team can
 // put a time from it on the shared Google Calendar.
 // Nothing ends a poll by itself: not a time on the calendar, not that everybody has answered, not its last day. A member
 // ends it, with the time that is on the calendar or without one, and can open it again. Only who asked can delete it.
@@ -17,6 +18,7 @@ export const STEP = 30; // minutes in a slot
 export const DAY_FROM = 9 * 60, DAY_TO = 24 * 60;
 export const MAX_DAYS = 31, MAX_TITLE = 120, AHEAD = 366;
 export const KEEP_DAYS = 14; // so long after its last day a poll that nobody has ended is still in the list
+export const NONE = "none"; // an answer: no time works. The page has the same word (site/js/poll-grid.js)
 const CLAIM = 60_000; // while an event is being made nobody else can take a time; longer than this, and that had failed
 
 const db = store([
@@ -46,8 +48,8 @@ export function readPoll(b, now = Date.now()) {
   return { poll: { title, from, to } };
 }
 
-/** The marks fit the poll: one 0 or 1 for every slot. */
-export const slotsOk = (p, s) => typeof s === "string" && s.length === length(p) && /^[01]*$/.test(s);
+/** The answer fits the poll: one 0 or 1 for every slot, or NONE. */
+export const slotsOk = (p, s) => s === NONE || (typeof s === "string" && s.length === length(p) && /^[01]*$/.test(s));
 
 /** The time asked for lies inside the poll: { day, t0, t1 } in minutes after midnight, on the half hour. */
 export const pickOk = (p, k) => !!k && isDay(k.day) && k.day >= p.from && k.day <= p.to
@@ -90,9 +92,19 @@ export async function add(env, member, p, now = Date.now()) {
   return shape(r, []);
 }
 
-/** A member's marks, all of them; only while the poll is open. → true, or false when it was ended meanwhile. */
+/**
+ * A member's answer, the whole of it; only while the poll is open. Nothing marked takes the answer back: the member is asked
+ * again. → true, or false when the poll was ended meanwhile.
+ */
 export async function vote(env, id, member, slots, now = Date.now()) {
   const d = await db(env);
+  if (slots !== NONE && !slots.includes("1")) {
+    const [, open] = await d.batch([
+      d.prepare("DELETE FROM poll_votes WHERE poll_id = ?1 AND member = ?2 AND EXISTS (SELECT 1 FROM polls WHERE id = ?1 AND done = 0)").bind(id, member),
+      d.prepare("SELECT id FROM polls WHERE id = ? AND done = 0").bind(id),
+    ]);
+    return open.results.length > 0;
+  }
   const r = await d.prepare(
     `INSERT INTO poll_votes (poll_id, member, ts, slots) SELECT id, ?, ?, ? FROM polls WHERE id = ? AND done = 0
      ON CONFLICT (poll_id, member) DO UPDATE SET ts = excluded.ts, slots = excluded.slots`

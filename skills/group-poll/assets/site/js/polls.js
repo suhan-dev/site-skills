@@ -15,6 +15,9 @@
 // time; "End poll" asks once more on the button; one that somebody else ends says so where it is open. Marks that are not
 // saved keep the window open (data-keep, sheet.js closeOutside) and stay in this browser, also over a reload; "Done" saves
 // them and closes.
+//
+// "No time works" over my grid is a whole answer, so it is sent with the press. With times marked it asks once more. Pressed
+// again it takes the answer back; a time that is marked and saved replaces it. A grid with nothing marked is no answer.
 import { $, $$, esc, api, todayYMD, addDays, GCOLORS, getPref, setPref, KEPT } from "./cal-util.js";
 import { t, dLong, dShort, stamp, errText } from "./cal-strings.js";
 import { D } from "./i18n.js";
@@ -26,7 +29,8 @@ const WIDE = matchMedia("(min-width: 821px)"); // my times and everyone's side b
 const CHEV = { l: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg>', r: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg>' };
 
 const KEEP = KEPT + "_polls"; // localStorage: the marks not saved yet, { member: [[poll id, marks], …] }; goes on sign-out (cal-util.js forgetKept)
-const SURE = { delete: ["poll.delete", "poll.deleteSure"], end: ["poll.end", "poll.endSure"], with: ["poll.endWith", "poll.endSure"] }; // asked once more
+const LAST = KEPT + "_polllist"; // localStorage: the list of last time, drawn before the server answers: nothing is pushed down when it does
+const SURE = { none: ["poll.none", "poll.noneSure"], delete: ["poll.delete", "poll.deleteSure"], end: ["poll.end", "poll.endSure"], with: ["poll.endWith", "poll.endSure"] }; // asked once more
 const why = (e) => (D.en["poll.err." + e.code] ? t("poll.err." + e.code) : e.status ? errText(e.code, e.message) : t("poll.err.net"));
 
 export function createPolls({ team, me, nameOf, cal, openEvent = (day, id) => cal.focus(day, id) }) {
@@ -35,20 +39,22 @@ export function createPolls({ team, me, nameOf, cal, openEvent = (day, id) => ca
   const ids = team.members.map((m) => m.id);
   const colorOf = (id) => GCOLORS[(team.members.find((m) => m.id === id) || {}).colorId] || "var(--ink4)";
   const drafts = new Map(); // poll id → my marks not saved yet
-  let polls = [], loadedAt = 0, busy = false, writes = 0, read = false;
+  let polls = [], loadedAt = 0, busy = false, writes = 0, read = false, seen = null; // seen: whose list of last time it is
   let asked = ""; // the event for which the calendar was read once more (drawPoll)
   let face = "", poll = null, page = 0, view = "mine", pick = null, cur = null, drag = null, line = null;
 
-  const myId = () => (me() ? me().id : "");
+  const myId = () => (me() ? me().id : (seen && seen.me) || "");
+  const keepList = () => setPref(LAST, JSON.stringify({ me: myId(), polls }));
   function readDrafts() { // once it is known whose browser this is
-    if (read || !myId()) return;
+    if (read || !me()) return;
     read = true;
-    try { for (const [id, s] of JSON.parse(getPref(KEEP) || "{}")[myId()] || []) if (id > 0 && /^[01]+$/.test(s)) drafts.set(id, s); } catch (e) { /* nothing readable */ }
+    try { for (const [id, s] of JSON.parse(getPref(KEEP) || "{}")[myId()] || []) if (id > 0 && /^([01]+|none)$/.test(s)) drafts.set(id, s); } catch (e) { /* nothing readable */ }
   }
   const over = (p) => p.to < todayYMD(); // its last day has passed: it asks nobody any more, and stays until somebody ends it
   const waiting = (p) => !p.done && !over(p) && !!myId() && !(myId() in p.votes);
   const saved = (p) => p.votes[myId()] || G.blank(p);
-  const marks = (p) => { const d = drafts.get(p.id); return d && d.length === saved(p).length ? d : saved(p); };
+  const marks = (p) => { const d = drafts.get(p.id); return d && (d === G.NONE || d.length === G.blank(p).length) ? d : saved(p); }; // my answer
+  const grid = (p) => (marks(p) === G.NONE ? G.blank(p) : marks(p)); // what my grid shows of it
   const dirty = (p) => marks(p) !== saved(p);
   // the marks changed, or were saved: what is left to save keeps the window open and stays in this browser
   function keep() {
@@ -63,6 +69,10 @@ export function createPolls({ team, me, nameOf, cal, openEvent = (day, id) => ca
   /* ---------- loading ---------- */
   async function load() {
     if (busy) return;
+    if (!seen) {
+      try { seen = JSON.parse(getPref(LAST) || "{}"); } catch (e) { seen = {}; }
+      if (Array.isArray(seen.polls)) { polls = seen.polls; changed(); }
+    }
     readDrafts();
     busy = true;
     const w = writes;
@@ -71,6 +81,7 @@ export function createPolls({ team, me, nameOf, cal, openEvent = (day, id) => ca
       if (w !== writes) { busy = false; return; } // something was sent meanwhile: this answer is older
       polls = d.polls;
       loadedAt = Date.now();
+      keepList();
       for (const id of drafts.keys()) if (!polls.some((p) => p.id === id) && !(poll && poll.id === id)) drafts.delete(id);
       if (dlg.open && face === "poll" && poll) await again(); else if (dlg.open && face === "list") drawList();
       changed();
@@ -91,7 +102,7 @@ export function createPolls({ team, me, nameOf, cal, openEvent = (day, id) => ca
     if (other) drawPoll(); else paintAll();
   }
   const changed = () => { cal.renderSide(); paintBar(); };
-  const put = (p) => { polls = polls.filter((x) => x.id !== p.id); if (!p.done) { polls.push(p); polls.sort((a, b) => a.id - b.id); } changed(); };
+  const put = (p) => { polls = polls.filter((x) => x.id !== p.id); if (!p.done) { polls.push(p); polls.sort((a, b) => a.id - b.id); } keepList(); changed(); };
 
   /* ---------- the window ---------- */
   function setFace(f, title) {
@@ -188,8 +199,8 @@ export function createPolls({ team, me, nameOf, cal, openEvent = (day, id) => ca
     const turn = (n, k) => `<button class="btn ghost sq" type="button" data-turn="${n}" aria-label="${esc(t(k))}" title="${esc(t(k))}">${n < 0 ? CHEV.l : CHEV.r}</button>`;
     body.innerHTML = `<div class="pg-bar">${seg()}<span class="pg-span"></span>${ps.length > 1 ? `<div class="cal-nav">${turn(-1, "poll.prev")}${turn(1, "poll.next")}</div>` : ""}</div>
       <div class="pg-two" data-v="${view}">
-        <section data-g="mine"><h3>${esc(t("poll.mine"))}</h3><div class="pg"></div></section>
-        <section data-g="all"><h3>${esc(t("poll.all"))}</h3><div class="pg"></div></section>
+        <section data-g="mine"><div class="pg-hd"><h3>${esc(t("poll.mine"))}</h3>${poll.done ? "" : act("none", "poll.none", "ghost small")}</div><div class="pg"></div><p class="pg-say" aria-live="polite"></p></section>
+        <section data-g="all"><div class="pg-hd"><h3>${esc(t("poll.all"))}</h3></div><div class="pg"></div><p class="pg-say"></p></section>
       </div>
       <p class="pg-line" aria-live="polite"></p>
       ${putLine()}<p class="dlg-err" role="alert"></p>
@@ -239,7 +250,7 @@ export function createPolls({ team, me, nameOf, cal, openEvent = (day, id) => ca
 
   // the cells, the buttons and the line under the grids, from the state
   function paintAll() {
-    const R = G.rows(poll), m = marks(poll), v = votes(poll), N = ids.length;
+    const R = G.rows(poll), m = grid(poll), v = votes(poll), N = ids.length, no = marks(poll) === G.NONE;
     for (const c of $$('[data-g="mine"] .pg-c', body)) {
       const d = Number(c.dataset.d);
       for (let s = 0; s < R; s++) {
@@ -256,8 +267,13 @@ export function createPolls({ team, me, nameOf, cal, openEvent = (day, id) => ca
         i.className = `${k ? "on" : ""}${inPick ? " pk" : ""}${inPick && s === pick.s0 ? " p0" : ""}${inPick && s === pick.s1 ? " p1" : ""}${cur && cur.g === "all" && cur.d === d && cur.s === s ? " cur" : ""}`;
       }
     }
+    $('[data-g="mine"]', body).classList.toggle("no", no);
+    const never = G.never(v, ids);
+    $('[data-g="mine"] .pg-say', body).textContent = no ? t("poll.noneMine") : "";
+    $('[data-g="all"] .pg-say', body).textContent = !never.length ? "" : never.length === N ? t("poll.noneAll") : t("poll.noneOf", { n: never.map(nameOf).join(", ") });
     if (!poll.done) {
-      $("[data-do=save]", body).disabled = !dirty(poll) && !waiting(poll);
+      $("[data-do=none]", body).setAttribute("aria-pressed", String(no));
+      $("[data-do=save]", body).disabled = !dirty(poll);
       $("[data-do=take]", body).disabled = !pick;
     }
     keep();
@@ -270,7 +286,11 @@ export function createPolls({ team, me, nameOf, cal, openEvent = (day, id) => ca
     const el = $(".pg-line", body), at = line || (pick && view !== "mine" ? { g: "all", ...pick } : pick && WIDE.matches ? { g: "all", ...pick } : null);
     if (!at) { el.innerHTML = who(); return; }
     const t0 = G.minAt(poll, at.s0), t1 = G.minAt(poll, at.s1 + 1);
-    const names = at.g === "all" ? G.free(poll, votes(poll), ids, at.d, at.s0, at.s1).map(nameOf).join(", ") || t("poll.nobody") : "";
+    let names = "";
+    if (at.g === "all") {
+      const can = G.free(poll, votes(poll), ids, at.d, at.s0, at.s1), never = G.never(votes(poll), ids);
+      names = !can.length ? t("poll.nobody") : never.length && can.length + never.length === ids.length ? t("poll.allBut", { n: never.map(nameOf).join(", ") }) : can.map(nameOf).join(", ");
+    }
     const evs = eventsOn(G.dayAt(poll, at.d)).filter((e) => e.t0 < t1 && e.t1 > t0).map((e) => e.title).join(", ");
     el.innerHTML = `<b>${esc(timeText(at.d, at.s0, at.s1))}</b>${names ? `<span>${esc(names)}</span>` : ""}${evs ? `<span class="pg-in">${esc(evs)}</span>` : ""}`;
   }
@@ -294,13 +314,13 @@ export function createPolls({ team, me, nameOf, cal, openEvent = (day, id) => ca
     b.focus({ preventScroll: true });
     try { b.setPointerCapture(e.pointerId); } catch (x) { /* the pointer is gone already */ }
     cur = null;
-    const g = sec.dataset.g, was = marks(poll);
-    drag = { g, sec, id: e.pointerId, a: c, was, on: was[c.d * G.rows(poll) + c.s] !== "1" };
+    const g = sec.dataset.g, base = grid(poll);
+    drag = { g, sec, id: e.pointerId, a: c, was: marks(poll), base, on: base[c.d * G.rows(poll) + c.s] !== "1" };
     dragTo(c);
   });
   function dragTo(c) {
     if (drag.g === "mine") {
-      drafts.set(poll.id, G.paint(poll, drag.was, drag.a, c, drag.on));
+      drafts.set(poll.id, G.paint(poll, drag.base, drag.a, c, drag.on));
       line = { g: "mine", d: c.d, s0: Math.min(drag.a.s, c.s), s1: Math.max(drag.a.s, c.s) };
     } else { pick = G.span(poll, drag.a, { d: drag.a.d, s: c.s }); line = null; }
     paintAll();
@@ -340,7 +360,7 @@ export function createPolls({ team, me, nameOf, cal, openEvent = (day, id) => ca
       paintAll();
     } else if ((e.key === " " || e.key === "Enter") && cur && cur.g === g) {
       e.preventDefault();
-      if (g === "mine") drafts.set(poll.id, G.paint(poll, marks(poll), cur, cur, marks(poll)[cur.d * R + cur.s] !== "1"));
+      if (g === "mine") drafts.set(poll.id, G.paint(poll, grid(poll), cur, cur, grid(poll)[cur.d * R + cur.s] !== "1"));
       else { pick = G.span(poll, cur); line = null; }
       paintAll();
     }
@@ -354,7 +374,7 @@ export function createPolls({ team, me, nameOf, cal, openEvent = (day, id) => ca
     const row = e.target.closest("[data-poll]");
     if (row) return show(Number(row.dataset.poll));
     const dh = e.target.closest("button.pg-d");
-    if (dh) { if (!poll.done) drafts.set(poll.id, G.wholeDay(poll, marks(poll), Number(dh.dataset.d))); paintAll(); return; }
+    if (dh) { if (!poll.done) drafts.set(poll.id, G.wholeDay(poll, grid(poll), Number(dh.dataset.d))); paintAll(); return; }
     const v = e.target.closest("[data-v]");
     if (v && v.matches("button")) { setView(v.dataset.v); return; }
     const turn = e.target.closest("[data-turn]");
@@ -362,8 +382,18 @@ export function createPolls({ team, me, nameOf, cal, openEvent = (day, id) => ca
     if (!b) return;
     if (k === "new") { drawNew(); return; }
     if (k === "close" && !dirty(poll)) { dlg.close(); return; }
-    if (SURE[k] && !b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = t(SURE[k][1]); return; }
+    if (SURE[k] && !b.classList.contains("armed") && (k !== "none" || grid(poll).includes("1"))) { b.classList.add("armed"); b.textContent = t(SURE[k][1]); return; }
     const p = poll, err = $(".dlg-err", body);
+    if (k === "none") {
+      const was = marks(p) === G.NONE;
+      b.classList.remove("armed");
+      b.textContent = t("poll.none");
+      err.textContent = "";
+      line = null;
+      if (was && saved(p) !== G.NONE) { forget(p.id); paintAll(); return; } // it had not been sent: back to what is saved
+      drafts.set(p.id, was ? G.blank(p) : G.NONE);
+      paintAll();
+    }
     const send = async (o, method = "PATCH") => { writes++; try { return await api("/api/polls?id=" + p.id, { method, body: o && JSON.stringify(o) }); } finally { writes++; } };
     const mine = () => dlg.open && poll && poll.id === p.id; // the window still shows it when the answer comes
     err.textContent = "";
@@ -374,6 +404,11 @@ export function createPolls({ team, me, nameOf, cal, openEvent = (day, id) => ca
         if (marks(p) === sent) forget(p.id);
         put(d.poll);
         if (mine()) { poll = d.poll; if (k === "close") dlg.close(); else setView("all"); }
+      } else if (k === "none") {
+        const sent = marks(p), d = await send({ slots: sent });
+        if (marks(p) === sent) forget(p.id);
+        put(d.poll);
+        if (mine()) { poll = d.poll; b.disabled = false; paintAll(); }
       } else if (k === "take") {
         const d = await send({ pick: G.pickOf(p, pick) });
         put(d.poll);
@@ -387,6 +422,7 @@ export function createPolls({ team, me, nameOf, cal, openEvent = (day, id) => ca
       } else if (k === "delete") {
         await send(undefined, "DELETE");
         polls = polls.filter((x) => x.id !== p.id);
+        keepList();
         forget(p.id);
         if (mine()) dlg.close();
         changed();
