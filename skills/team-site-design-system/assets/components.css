@@ -43,7 +43,9 @@
 /* the page (.app around header, main and footer) is a column at least as tall as the window and no taller: the footer
    stands at the bottom, and a page whose content fits does not scroll */
 .app{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
-.main{flex:1 0 auto;width:100%;max-width:1280px;margin:0 auto;padding:28px 28px 44px}
+/* --top: the room over the first line, the same in every tab, so that a row of sub-tabs does not stand higher in one of them */
+:root{--top:28px}
+.main{flex:1 0 auto;width:100%;max-width:1280px;margin:0 auto;padding:var(--top) 28px 44px}
 .foot{flex:none;width:100%;max-width:1280px;margin:0 auto;padding:14px 28px 22px;display:flex;justify-content:space-between;gap:16px;color:var(--ink4);font-size:12px;border-top:.5px solid var(--sep2)}
 
 /* a row under the header that stays while the page scrolls (sub-tabs): put it around the row */
@@ -170,7 +172,8 @@
   .tabs{grid-column:1/-1;grid-row:2;justify-self:stretch;justify-content:space-between;gap:0;margin:0 0 0 -10px;padding-bottom:8px}
   .tabs a{flex:0 1 auto;justify-content:center;height:30px;padding:0 10px}
   .me #me-name{max-width:6em;overflow:hidden;text-overflow:ellipsis}
-  .main{padding:22px 16px 36px}
+  :root{--top:22px}
+  .main{padding:var(--top) 16px 36px}
   .foot{flex-direction:column;padding:14px 16px 22px}
 }
 @media (max-width:460px){

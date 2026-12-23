@@ -7,16 +7,16 @@ quote as a hairline on the left. Colours come only from `team-site-design-system
 
 | Width | Shape | Page |
 |---|---|---|
-| ≥ 1100 px | Panel on the right, 380 px, full height from the top | The page makes room: `html.chat-open body { padding-right: 380px }`, animated with the panel. No shadow. |
+| ≥ 1100 px | Panel on the right, 380 px, under the header (in the reader, whose top line scrolls away, from the top) | The text makes room: `.app` gets `padding-right: 380px` and `.bar` the same as a negative margin, so the header does not move. Animated with the panel. No shadow. |
 | 761–1099 px | Panel on the right, 380 px, under the header (`--chat-top` = the header's bottom, kept in place on scroll) | The panel covers the page's right edge. Shadow `-18px 0 40px -32px rgba(0,0,0,.35)`. |
 | ≤ 760 px | Sheet from the bottom, full width, from 44 px below the top (or the safe-area top if larger) to the bottom edge. While the keyboard is up: from `max(safe-area top, 10px)` to the top of the keyboard | Dimmed with a scrim `rgba(0,0,0,.28)`. The page behind is locked (`lockPage`, it does not move under a finger) and returns to its scroll position on close. A tap on the scrim or the 44 px strip closes; so does a pull down (§1a). |
 
 ```
 ≥ 1100 px                                                ≤ 760 px
-┌────────────────────────────────┬─────────────────┐    ┌───────────────────────┐
-│ header                         │ Team chat All│2 ×│    │       ▔▔▔▔ grab       │
-├────────────────────────────────┤─────────────────┤    │ Team chat   All│2   × │
-│ page (moves left by 380 px)    │ Yesterday       │    │ Today                 │
+┌──────────────────────────────────────────────────┐    ┌───────────────────────┐
+│ header (stays where it is)                       │    │       ▔▔▔▔ grab       │
+├────────────────────────────────┬─────────────────┤    │ Team chat   All│2   × │
+│ page (makes room, 380 px)      │ Team chat All│2 ×│    │ Today                 │
 │                                │ ● Blair 21:40   │    │ ● Alex 09:12   Delete │
 │ …a passage that two people     │   message       │    │   ┃ A1 › 2. Two ideas │
 │   ‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾  │ ● Alex 09:12    │    │   ┃ a passage that…   │

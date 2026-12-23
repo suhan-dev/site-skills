@@ -424,9 +424,9 @@ export function createChat({ team, openEvent } = {}) {
   /* ---------- open and close ---------- */
   let locked = false, pageY = 0;
   function place() {
-    // wide screens: a panel under the header (or beside it when the page makes room)
-    const head = $(".bar") || $(".rd-top");
-    const top = head && !mm(WIDE) ? Math.max(0, head.getBoundingClientRect().bottom) : 0;
+    // a panel under the header. The reader's top line scrolls away with the page: beside it the panel is as high as the window
+    const head = $(".bar") || (mm(WIDE) ? null : $(".rd-top"));
+    const top = head ? Math.max(0, head.getBoundingClientRect().bottom) : 0;
     box.style.setProperty("--chat-top", top + "px");
     // phones: the sheet keeps its full height; only while the keyboard is up does it fit the part of the screen the
     // keyboard leaves (and the room kept for the home indicator goes, since the keyboard covers it)

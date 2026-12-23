@@ -28,6 +28,7 @@ longer than the window, and a header that stays one row on desktop and two rows 
 | `assets/doc.css` | Document style for rendered Markdown (`.doc`): headings, lists, task lists, tables, code, quotes. |
 | `assets/header-right.html` | The markup of the header's right side, in its order: bell, EN \| KO, light/dark, chat, Catch up. |
 | `assets/still.js` | A classic script for `<head>`: nothing springs at an end, and nothing scrolls that fits. No call needed. |
+| `assets/places.js` | Each tab keeps its own place; its header has the `route()` that changes tabs without a twitch. |
 | `assets/theme.js` | Pre-paint snippet (`PREPAINT`: theme, language, the home-indicator room), light/dark button, `lockPhoneZoom()`, `paintStatusBar()` (the strip with the clock in the installed app takes the page's colour, dimmed with it). |
 | `assets/sheet.js` | `sheetDialogs()` wires every `dialog.dlg`: the page behind holds still, a press outside closes, on phones a pull down too. Its parts for other sheets: `lockPage` / `unlockPage`, `closeOutside`, `pullToClose`. |
 | `assets/i18n.js` | The two word tables (EN/KO), `t()`, the `data-i18n*` attributes, the EN \| KO button (`wireLangButton()`) and the `site:lang` event. |
@@ -36,7 +37,7 @@ longer than the window, and a header that stays one row on desktop and two rows 
 
 ## Steps
 
-1. Copy `assets/tokens.css`, `components.css`, `doc.css`, `still.js`, `theme.js`, `sheet.js` and `i18n.js` into the site
+1. Copy `assets/tokens.css`, `components.css`, `doc.css`, `still.js`, `theme.js`, `sheet.js`, `i18n.js` and `places.js` into the site
    (`site/css/`, `site/js/`).
 2. In `<head>`, before the stylesheets, inline the pre-paint snippet (`PREPAINT` in `theme.js`), so a saved theme applies
    before the first paint, and right after it `<script src="/js/still.js"></script>` (not a module, no `defer`). Every page

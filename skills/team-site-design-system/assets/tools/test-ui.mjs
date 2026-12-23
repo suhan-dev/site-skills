@@ -204,6 +204,21 @@ W.unlockPage();
   html.dataset.theme = "light";
 }
 
+/* ---------- the place in each tab (places.js) ---------- */
+{
+  const { createPlaces } = await import("../places.js"), p = createPlaces(["refs"]);
+  eq(p.of("theory", "theory"), 0, "a tab that was never open starts at its top");
+  p.leave("theory", "theory/a/2", 812.4);
+  eq([p.of("theory", "theory/a/2"), p.of("theory", "theory"), p.of("theory", "theory/b")], [812, 812, 0], "it opens where it was left, and at the top when it shows something else");
+  p.leave("refs", "refs/papers", 300);
+  eq([p.of("refs", "refs"), p.of("refs", "refs/papers")], [0, 300], "a tab whose bare address opens its first view starts that at the top");
+  p.leave("theory", "theory/a/2", -40);
+  eq(p.of("theory", "theory/a/2"), 0, "never above the page");
+  p.leave("theory", "theory/a/2", 90);
+  p.forget();
+  eq(p.of("theory", "theory/a/2"), 0, "another language: every tab starts at its top");
+}
+
 /* ---------- the strip with the clock (theme.js) ---------- */
 eq(T.rgba("rgba(0, 0, 0, 0.28)"), [0, 0, 0, 0.28], "rgba()");
 eq(T.rgba("transparent"), [0, 0, 0, 0], "no colour");
