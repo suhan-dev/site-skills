@@ -11,17 +11,21 @@
 - [ ] Shared Google Calendar created and shared with every member and the service account.
 - [ ] Sign-in allow-list set in the host's secret variables.
 - [ ] `logs/README.md` week table written for the whole project period.
+- [ ] The template's `Q` rules gone through with everybody; each member's own rules in `rules/people/<id>.md`; `python3 tools/rules.py check` passes.
+- [ ] Every clone knows its member: `git config team.member <id>`.
 - [ ] Claude project memory: people, rules, site facts, routing rule.
 
 ## Every week (the meeting day)
 
 - [ ] Last week is closed: nobody edits it any more (the CI check enforces it).
 - [ ] This week's folder exists with one file per member and `team.md` for the scribe.
-- [ ] Decisions made at the meeting written into `team.md` and, if they are rules, into `CLAUDE.md`.
+- [ ] Decisions made at the meeting written into `team.md` and, if they are rules, into `rules/` (`U`, From: `team, <date>`).
+- [ ] `python3 tools/rules.py plans`: old plans closed or taken over. Finished rows out of `HANDOFF.md`.
 - [ ] Calendar has the next meeting and any deadlines.
 
 ## Before every merge to `main`
 
+- [ ] The plan's ticks are true, and it goes out with the last pull request of the work.
 - [ ] Build check passes.
 - [ ] Offline tests pass.
 - [ ] Screenshots at 1440 and 390 px, light and dark, look right.

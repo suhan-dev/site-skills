@@ -1,6 +1,7 @@
 # Session role texts (paste into each thread's first message)
 
-Replace `{{…}}`. These are instructions for Claude threads in one Claude project.
+Replace `{{…}}`. These are instructions for Claude threads in one Claude project. The roles say who does what; the rules and the plan before every change are in the
+repo's `AGENTS.md`, and hold for every role.
 
 ## Coordinator
 

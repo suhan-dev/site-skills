@@ -22,7 +22,7 @@ user's hand.
 
 | Step | Skill | You do | The user does | Done when |
 |---|---|---|---|---|
-| 1 | `team-project-playbook` | repo from the template, `CLAUDE.md`, `CODEOWNERS`, week table | creates the repo (or lets you), invites teammates, protects `main` | a direct push to `main` is refused |
+| 1 | `team-project-playbook` | repo from the template, `AGENTS.md` and `rules/`, `CODEOWNERS`, week table; goes through the rules marked `Q` with the user | creates the repo (or lets you), invites teammates, protects `main` | a direct push to `main` is refused |
 | 2 | `team-site-setup` | skeleton, `build.py`, local run | creates the Pages project, D1, binding (end-to-end §2–3) | `/api/health` shows `DB: true` |
 | 3 | `cloudflare-free-plan` | shared database files, `cost.mjs` with the real team, the line of each feature | sets Pages to **Fail closed** | `test-free-plan` passes; the sum is under half of each limit |
 | 4 | `team-site-design-system` | tokens, components, header | — | style check at 1440 / 390 px, light and dark |

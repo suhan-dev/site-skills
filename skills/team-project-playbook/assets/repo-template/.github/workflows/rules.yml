@@ -1,0 +1,21 @@
+# The form of the rules, and a plan that names what a pull request changes (tools/rules.py).
+# `pr … --remind` prints what is missing and never fails: use it until every member has heard of the plan.
+# GitHub counts every job as whole minutes: if another job runs on each pull request already, move the two steps into it.
+name: rules
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python3 tools/rules.py check
+      - if: ${{ !cancelled() }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python3 tools/rules.py pr "$BASE" "$HEAD"
