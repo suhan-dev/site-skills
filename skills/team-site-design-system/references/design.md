@@ -70,6 +70,18 @@ The dark values apply when the site was last dark on this device (`localStorage`
 The device's own setting is asked once, at the very first opening, and kept like a choice: when it changes later, the site
 does not. The third block is only for a page without the script in `<head>`.
 
+### One set of colours
+
+Light and dark are the only choice. A site that has offered more (a lavender one, a sea one, colour sets for a graph) takes
+them out like this, so that nobody is left with half of a theme:
+
+1. Delete the picker, the token blocks and the words of the old themes; keep the default.
+2. What a member had chosen is still saved, in the browser or on the server. Read it only through the list of what there is, in
+   the pre-paint script and in the module alike: `const look = LOOKS.includes(saved) ? saved : LOOKS[0]`. A name that is gone
+   counts as nothing. `theme.js` does the same with light and dark: whatever is not `light` or `dark` is asked for anew.
+3. Write the default back where the old name stood, or remove the key. A column on the server may stay unread.
+4. Test it with an old name saved: the first paint is already the default, without a flash.
+
 ## 2. Type
 
 Font stack: `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Pretendard Variable", Pretendard, "Segoe UI",

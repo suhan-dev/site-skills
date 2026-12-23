@@ -35,6 +35,7 @@ one; [design.md](design.md) describes what holds. Reasons marked *(inferred)* ar
 | A pull always moved the sheet | `data-nopull` on what a finger marks (the grid of a poll) | Marking downwards closed the sheet. |
 | The page behind was held on phones only | `lockPage()` at every width, with the room of the scrollbar kept | On a computer the wheel moved the page under an open window. Without the kept room the page jumped sideways when the scrollbar went. |
 | The site followed the device until somebody pressed the button | What was seen last stays; the device is asked once, at the first opening | A site that turns dark at sunset by itself is not how it was left, and the button seemed not to hold. |
+| Several sets of colours to pick from | One, in light and dark | The people who had the choice asked for it to go, and one look is one thing to check on every screen. |
 | The scrollbar came and went with the length of the tab | Its room is kept at all times | On a Mac with a mouse and on Windows the whole site twitched sideways at every press on a tab. |
 | An empty count in a tab kept its margin | `.n:empty{display:none}`; one gap for the whole row | The gaps between the sub-tabs were uneven. |
 | The strip with the clock kept the page's colour while a sheet dimmed the page | `paintStatusBar()` gives it the dimmed colour (`theme-color`, the page's background and an element at the top edge) | A bright strip over a dimmed page looked broken on phones with a Dynamic Island. |
