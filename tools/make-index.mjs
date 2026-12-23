@@ -7,9 +7,9 @@ import path from "node:path";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const ORDER = [
-  "team-project-playbook", "team-site-setup", "team-site-design-system", "google-signin-team-gate", "shared-google-calendar",
-  "weekly-research-log", "references-library", "lecture-notes-reader", "ios-webapp-push", "team-chat",
-  "first-visit-spotlight-guide", "kakao-link-preview", "scroll-3d-intro",
+  "team-project-playbook", "team-site-setup", "cloudflare-free-plan", "team-site-design-system", "google-signin-team-gate",
+  "shared-google-calendar", "group-poll", "weekly-research-log", "references-library", "lecture-notes-reader", "catch-up",
+  "ios-webapp-push", "team-chat", "first-visit-spotlight-guide", "kakao-link-preview", "scroll-3d-intro",
 ];
 const all = fs.readdirSync(path.join(ROOT, "skills")).filter((n) => fs.existsSync(path.join(ROOT, "skills", n, "SKILL.md")));
 const names = [...ORDER.filter((n) => all.includes(n)), ...all.filter((n) => !ORDER.includes(n)).sort()];
@@ -54,7 +54,7 @@ fs.writeFileSync(path.join(ROOT, "docs", "gallery.md"), md);
 const RAW = "https://raw.githubusercontent.com/suhan-dev/site-skills/main/";
 let tx = `# site-skills
 
-> Claude skills that rebuild a private team site (shared Google Calendar, weekly research log, references, lecture-notes
+> Claude skills that rebuild a private team site (shared Google Calendar, polls that find a time, weekly research log, references, catching up with the research, lecture-notes
 > reader, Google sign-in for a fixed team, iPhone Home Screen app with notifications, team chat with comments on text,
 > onboarding tour, link previews, 3D scroll intro) on Cloudflare Pages + D1, plus the team working rules around it.
 > Placeholder data only; no secrets are ever in this repository.

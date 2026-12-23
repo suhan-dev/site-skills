@@ -76,6 +76,7 @@ Do not commit vendored libraries. Name the exact version and where to get it (`a
 ```bash
 bash tools/privacy-scan.sh      # must print only ✓
 node tools/check-skills.mjs     # frontmatter, required sections, links, image sizes
+node tools/check-ui.mjs         # the interface rules over all stylesheets and pages
 node tools/make-index.mjs       # regenerates docs/gallery.md and llms.txt
 ```
 
