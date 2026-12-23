@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Find a time · Example Lab</title>
+<script>
+(function(d,t){try{t=localStorage.getItem("site_theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";try{localStorage.setItem("site_theme",t)}catch(e){}}d.setAttribute("data-theme",t);var m=[].slice.call(document.querySelectorAll('meta[name="theme-color"]')),c;m.forEach(function(x){if((x.media||"").indexOf(t)>0)c=x.content});if(c)m.forEach(function(x){x.content=c;x.removeAttribute("media")});try{if(localStorage.getItem("site_lang")==="ko")d.lang="ko"}catch(e){}})(document.documentElement);
+try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone===true)&&/iPhone|iPod/.test(navigator.userAgent)&&Math.max(screen.width,screen.height)>=812)document.documentElement.style.setProperty("--home","34px")}catch(e){}
+</script>
+<script src="../../../team-site-design-system/assets/still.js"></script>
+<!-- the demo's filled settings replace the calendar's cal-config.js, whose zone is a placeholder. In a site the calendar's files, i18n.js
+     and the poll's files lie in one folder -->
+<script type="importmap">{"imports":{
+  "../../../shared-google-calendar/assets/site/js/cal-config.js":"../../../shared-google-calendar/assets/demo/cal-config.js",
+  "../../../shared-google-calendar/assets/site/js/i18n.js":"../../../team-site-design-system/assets/i18n.js",
+  "../site/js/i18n.js":"../../../team-site-design-system/assets/i18n.js",
+  "../site/js/cal-util.js":"../../../shared-google-calendar/assets/site/js/cal-util.js",
+  "../site/js/cal-strings.js":"../../../shared-google-calendar/assets/site/js/cal-strings.js"}}</script>
+<link rel="stylesheet" href="../../../team-site-design-system/assets/tokens.css">
+<link rel="stylesheet" href="../../../team-site-design-system/assets/components.css">
+<link rel="stylesheet" href="../../../shared-google-calendar/assets/site/css/calendar.css">
+<link rel="stylesheet" href="../site/css/polls.css">
+</head>
+<body>
+<div id="app" class="app">
+  <header class="bar">
+    <div class="bar-in">
+      <button class="brand" type="button"><span>Example Lab</span></button>
+      <nav class="tabs" role="tablist" data-i18n-aria="nav" aria-label="Sections">
+        <a role="tab" href="#calendar" aria-selected="true" data-i18n="tab.calendar">Calendar</a>
+        <a role="tab" href="#records" aria-selected="false" data-i18n="tab.records">Research log</a>
+        <a role="tab" href="#refs" aria-selected="false" data-i18n="tab.refs">References</a>
+      </nav>
+    </div>
+  </header>
+  <main class="main"></main>
+</div>
+<script type="module" src="./demo.js"></script>
+</body>
+</html>

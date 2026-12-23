@@ -1,0 +1,22 @@
+<!-- "Find a time". The ids are the contract with polls.js. Four places: -->
+
+<!-- 1. In calendar.html, in .cal-ctl before "New event" (computers) -->
+<button class="btn ghost" type="button" id="cal-poll" data-i18n="poll.find">Find a time</button>
+
+<!-- 2. In calendar.html, first in .cal-main, above .cal-head (phones: the poll that waits for your answer) -->
+<button class="poll-bar" type="button" id="poll-bar" hidden></button>
+
+<!-- 3. In the event window (#ev-form), after the title of a new event (phones, whose top row is full) -->
+<button class="btn ghost small" type="button" id="ev-poll" data-i18n="poll.find">Find a time</button>
+
+<!-- 4. At the end of <body>, with the other dialogs. data-nopull: a finger in it marks times and never pulls the sheet away -->
+<dialog class="dlg poll-dlg" id="poll-dlg" aria-labelledby="poll-h">
+  <div class="dlg-in">
+    <div class="dlg-top">
+      <button class="icon-btn" type="button" id="poll-back" data-i18n-title="poll.list" data-i18n-aria="poll.list" title="All polls" aria-label="All polls" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg></button>
+      <h2 id="poll-h"></h2>
+      <button class="icon-btn" type="button" data-close data-i18n-title="cal.close" data-i18n-aria="cal.close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+    </div>
+    <div id="poll-body" data-nopull></div>
+  </div>
+</dialog>

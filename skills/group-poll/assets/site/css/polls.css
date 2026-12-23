@@ -1,0 +1,90 @@
+/* "Find a time" (polls.js): the window with the two grids, and the line above the calendar on phones.
+   Everything is in view at once: the half-hour rows share the height that is left, so a finger on a grid only marks. */
+@media (min-width:761px){#poll-dlg[data-face=poll]{width:min(860px,calc(100vw - 32px))}}
+#poll-h{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#poll-body,#poll-form{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.pg-bar{display:flex;align-items:center;gap:10px;min-height:28px}
+.pg-span{flex:1;min-width:0;font-size:13px;color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pg-bar .cal-nav .btn:disabled{opacity:.3;cursor:default}
+.pg-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.pg-two h3{margin:0 0 6px;font-size:13px;font-weight:600;letter-spacing:-.01em}
+
+/* one grid: the days on top, the hours on the left, a column of slots per day. --n days, --r slots, --rh a slot's height */
+.pg{--gut:26px;--rh:clamp(11px,calc((100vh - var(--chrome)) / var(--r,30)),20px);--chrome:calc(270px + var(--put,0px));user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+@supports (height:100dvh){.pg{--rh:clamp(11px,calc((100dvh - var(--chrome)) / var(--r,30)),20px)}}
+.pg-h,.pg-b{display:grid;grid-template-columns:var(--gut) repeat(var(--n,7),minmax(0,96px));column-gap:2px}
+.pg-d{display:grid;justify-items:center;gap:0;padding:2px 0 5px;border-radius:6px;font-size:10.5px;line-height:13px;color:var(--ink3)}
+.pg-d b{font-size:14px;line-height:18px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+@media (hover:hover){button.pg-d:hover{background:var(--fill)}}
+.pg-b{touch-action:none;cursor:pointer;outline-offset:4px}
+.pg-t{position:relative}
+.pg-t span{position:absolute;right:5px;top:calc(var(--s) * var(--rh));transform:translateY(-50%);font-size:10px;line-height:1;color:var(--ink4);font-variant-numeric:tabular-nums}
+.pg-t span:first-child{transform:none}
+.pg-c{position:relative;display:grid;grid-auto-rows:var(--rh);border-radius:5px;overflow:hidden}
+.pg-c i{position:relative;background:var(--fill)}
+/* a hairline on every hour, a lighter one on the half */
+.pg-c i+i{border-top:.5px solid color-mix(in srgb,var(--card) 50%,transparent)}
+.pg-c i:nth-of-type(2n+1):not(:first-child){border-top:1px solid var(--card)}
+[data-g=mine] .pg-c i.on{background:var(--accent)}
+/* everyone: one blue, the fuller the more members can make it (--k percent of the team) */
+[data-g=all] .pg-c i.on{background:color-mix(in srgb,var(--accent) calc(var(--k) * .8% + 20%),var(--fill))}
+[data-g=all] .pg-c i.pk{box-shadow:inset 2px 0 0 var(--ink),inset -2px 0 0 var(--ink)}
+[data-g=all] .pg-c i.p0{box-shadow:inset 2px 0 0 var(--ink),inset -2px 0 0 var(--ink),inset 0 2px 0 var(--ink)}
+[data-g=all] .pg-c i.p1{box-shadow:inset 2px 0 0 var(--ink),inset -2px 0 0 var(--ink),inset 0 -2px 0 var(--ink)}
+.pg-c i.cur{outline:2px solid var(--ink);outline-offset:-2px;z-index:1}
+/* what the calendar already has then: a bar on the slot's left edge in the event's color, its title in the line below */
+.pg-e{position:absolute;left:0;width:4px;top:calc(var(--s) * var(--rh));height:calc(var(--l) * var(--rh));background:var(--c);box-shadow:1px 0 0 var(--card);pointer-events:none}
+
+/* one line under the grids; it keeps its height whatever it says */
+.pg-line{display:flex;align-items:center;gap:4px 12px;height:20px;margin:0;font-size:12.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+.pg-line b{flex:none;font-weight:600;color:var(--ink)}
+.pg-line>span:not(.pw){min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pg-line .pg-in{color:var(--ink3)}
+/* the time that is on the calendar with the offer to end the poll with it, or what came of a poll that has ended; the rows above make room */
+#poll-dlg[data-put]{--put:36px}
+.pg-put{display:flex;align-items:center;justify-content:space-between;gap:12px;height:24px;font-size:12.5px;color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pg-put p{display:flex;gap:0 8px;min-width:0;margin:0;overflow:hidden}
+.pg-put b{font-weight:600;color:var(--ink)}
+.pg-put .btn{flex:none}
+#poll-dlg .btn.ghost.armed{color:var(--bad)}
+/* a member: a full dot once they have answered, a ring until then */
+.pw{display:inline-flex;align-items:center;gap:6px;color:var(--ink3)}
+.pw i{width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ink4)}
+.pw.yes{color:var(--ink)}
+.pw.yes i{background:var(--c);box-shadow:none}
+
+/* side by side when there is room; else one grid at a time and a switch between the two */
+@media (min-width:821px){
+  /* the days on screen and ‹ › sit at the end of the headings' line */
+  #poll-body{position:relative}
+  .pg-bar{position:absolute;top:0;right:0;z-index:1}
+  .pg-bar .cal-view{display:none}
+  .pg-two h3{line-height:28px;margin:0 0 4px}
+}
+@media (max-width:820px){
+  .pg-two{grid-template-columns:minmax(0,1fr)}
+  .pg-two h3{display:none}
+  .pg-two[data-v=mine] [data-g=all],.pg-two[data-v=all] [data-g=mine]{display:none}
+  .pg-two[data-v=mine]~.dlg-act :is([data-do=take],[data-do=end]),.pg-two[data-v=all]~.dlg-act :is([data-do=save],[data-do=delete]){display:none}
+  .pg-span{text-align:right}
+}
+@media (max-width:760px){
+  .pg{--chrome:calc(292px + var(--sab) + var(--put,0px));--gut:22px}
+  #poll-dlg[data-put]{--put:46px}
+  .pg-put{height:34px;line-height:17px}
+  .pg-put p{flex-direction:column}
+  .pg-two~.dlg-act .btn{padding:0 12px} /* one row, also while a button asks once more */
+  .pg-c{border-radius:4px}
+}
+
+/* phones: a poll that waits for an answer, one line above the calendar; gone once it is answered */
+.poll-bar{display:none}
+@media (max-width:760px){
+  .poll-bar:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;height:40px;margin:0 0 8px;padding:0 12px;border-radius:10px;background:var(--fill);font-size:14px;text-align:left}
+  .poll-bar b{min-width:0;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .poll-bar span{flex:none;color:var(--accent);font-weight:500}
+}
+/* the way in: a button above the calendar on computers; on phones that line is full, so it is in the New event window */
+#ev-poll{margin-left:auto}
+@media (min-width:761px){#ev-poll{display:none}}
+@media (max-width:760px){#cal-poll{display:none}}
