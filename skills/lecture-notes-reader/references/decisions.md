@@ -1,6 +1,6 @@
 # Decisions, and what was tried first
 
-Mined from the source site's git history (all in November 2026) and its specs. "Before → after" where the design changed.
+Mined from the source site's git history (November and December 2026) and its specs. "Before → after" where the design changed.
 
 ## Why there is a reader page at all
 
@@ -56,6 +56,16 @@ Mined from the source site's git history (all in November 2026) and its specs. "
 9. **Desktop polish (Nov 23).** "Open in reader" moved from beside the title to the eyebrow line at the right, so a
    long title keeps the full width; the current chapter's label turns ink too.
 
+10. **Two languages (Dec 23).** English chapters only → a Korean file beside a chapter, first for five chapters, section by section.
+    A long chapter can be translated in parts and shown at once. The reader's line stays (source commit f28d4c8).
+11. **The reader in the member's language (Dec 23).** The reader page had no language button and stayed as the tab had left it →
+    EN / KO in its top line, which changes the site's language and the text (2f3c229). The same commit added "Copy link": the
+    installed app has no address bar, so there was no way to hand the page one is reading to somebody else.
+12. **What did not load (Dec 23).** A chapter file that failed to arrive looked like a Theory tab without chapters → "Couldn't load
+    this." with "Try again", and "Loading" only after half a second (c7ce987).
+13. **The place in a chapter (Dec 23).** `placeNow` counted the hidden copy of an equation number (`.eq-n`) as a block, so the
+    place could end on something without a position → blocks that are not shown are passed over (bb299c1).
+
 ## Rules that came from use
 
 - **No boxes.** The site's brief: Apple-restrained, document-like, hairlines instead of cards. The reader has no card
@@ -81,6 +91,10 @@ Mined from the source site's git history (all in November 2026) and its specs. "
 - `repo`, `branch`, `root` and `base` travel in `theory.json` instead of a separate team file, so the reader makes one
   request. Without a repository, links to non-chapter files become `#` instead of a broken GitHub address.
 - The dark `theme-color` is the dark paper (`#1c1c1e`) instead of black.
-- Both pages read in English or Korean. First the tab was drawn again after a switch; now the words change in place,
-  because rendering a long chapter again takes time and moves the line one is reading.
+- The words of both pages change in place. A chapter without a Korean version is never drawn again; the source draws the tab
+  anew at every switch, which takes time in a long chapter. One with a Korean version is drawn again and keeps its passage.
+- The EN | KO button of the reader is always there, because it changes the words of the page too. In the source it shows only on
+  chapters that both languages have.
+- `text-place.js` is a file of its own; in the source it is part of `chapter.js`. Any page with sectioned texts can use it.
+- `\ref{fig:x}` also finds a picture of the Korean text (`figures/x.ko.svg`); its key is the file name without the `.ko`.
 - What is chosen no longer turns bolder (600 → a thin stroke), and the lists stop dead at their ends instead of springing.

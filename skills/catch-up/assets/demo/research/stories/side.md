@@ -8,7 +8,7 @@ For years the workshops had a rule that nobody liked: do not trust a long rod. R
 
 Bram Oster, at the College of Invented Measurements in Lowmere, was the first to take the rule itself as the thing to be explained. A fault in the metal would have nothing to do with the length, he argued, and a loss at the side would. So he took one copper, cut it in five lengths and hung the rods up between two blocks.
 
-Then he did what nobody had done and looked at the middle instead of the ends. In the shortest rod, 0.2 m, the middle stood 2 K below the straight line. In the longest, 0.6 m, it hung 19 K below. Three times the length made the sag about nine times as deep ([Oster 2009](../notes/2009-oster-rods-that-sag.md)). That is what one expects when heat leaks out all along the rod: a longer rod has more side to lose through, and also gives the heat more time on its way.
+Then he did what nobody had done and looked at the middle instead of the ends. In the shortest rod, 0.2 m, the middle stood 2 K below the straight line. In the longest, 0.6 m, it hung 19 K below. Three times the length made the sag about nine times as deep ([Oster 2009](../../references/notes/2009-oster-rods-that-sag.md)). That is what one expects when heat leaks out all along the rod: a longer rod has more side to lose through, and also gives the heat more time on its way.
 
 The letter is two pages long and stops there. It says what the sag is, and offers no remedy. It also does not give the temperature of the room, so his 19 K can't be set beside anybody else's number.
 
@@ -16,7 +16,7 @@ The letter is two pages long and stops there. It says what the sag is, and offer
 
 The remedy that people used was the obvious one, to take the air away. It works, and it needs a vacuum chamber, which few workshops had. Most went on using short rods and lived with the errors of short rods, which are the errors of the ends.
 
-In 2016 Kaisa Lindqvar, in Oster's group, asked for less. A vacuum stops the air from moving, she wrote with him, and a good wrapping does most of the same, since the air inside it stands still. They cut sleeves of cork, felt and foam, each 10 mm thick, and put them on a copper rod of 0.3 m. The lost heat fell to a half with cork, to a third with felt and to a fifth with foam ([Lindqvar & Oster 2016](../notes/2016-lindqvar-sleeve.md)).
+In 2016 Kaisa Lindqvar, in Oster's group, asked for less. A vacuum stops the air from moving, she wrote with him, and a good wrapping does most of the same, since the air inside it stands still. They cut sleeves of cork, felt and foam, each 10 mm thick, and put them on a copper rod of 0.3 m. The lost heat fell to a half with cork, to a third with felt and to a fifth with foam ([Lindqvar & Oster 2016](../../references/notes/2016-lindqvar-sleeve.md)).
 
 They also wrote down two ways to spoil it, and both have saved us time. A gap of one millimetre along the rod lets the air move again and undoes half of the gain. And the sleeve warms up slowly: who reads the thermometers after twenty minutes sees a rod that looks better than it is.
 

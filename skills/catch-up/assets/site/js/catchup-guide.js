@@ -47,7 +47,7 @@ export function createGuide({ app, ticks, rows, trail, list, at, go, visit, part
   const sec = (head, inner) => (inner ? `<section><h3>${esc(head)}</h3>${inner}</section>` : "");
 
   function html(x) {
-    const { items, groups } = list(), g = groups[x.group], a = at(), n = count(g.items, has), w = L(x), name = g.of ? t("cu.papersOf", { s: L(g).title }) : L(g).title;
+    const { items, groups } = list(), g = groups[x.group], a = at(), n = count(g.items, has), w = L(x), name = g.of ? t("cu.papersOf", { s: L(g).title }) : g.way ? t("cu.wayOf", { s: L(g).title }) : L(g).title;
     const read = has(x.id) && rows()[x.id][1] >= x.rev, away = trail.away && kind(x.to) !== "out", low = !WIDE.matches && !up;
     const st = ticks.status(), note = st === "none" ? t("cu.none") : st === "here" ? t("cu.later") : w.text;
     const done = t(x.do && x.do !== "read" ? "cu.did" : "cu.read");
@@ -56,7 +56,7 @@ export function createGuide({ app, ticks, rows, trail, list, at, go, visit, part
     const deep = (x.detail || []).map((d, k) => link(kind(d.to) === "text" ? itemHref(x.id, k + 1) : d.to, `${a.id === x.id && a.k === k + 1 ? ' aria-current="page"' : ""} data-deep`,
       `<span>${esc(L(d))}</span><small>${esc(d.minutes ? minutes(d.minutes) : "")}</small>`, kind(d.to) === "out")).join("");
     const rest = g.items.map((y) => link(itemHref(y.id), `${y === x ? ' aria-current="step"' : ""} data-item="${y.id}"`,
-      `<i class="cu-dot${has(y.id) ? " on" : ""}">${TICK}</i><span>${esc(L(y).title)}</span><small>${esc(minutes(y.minutes))}</small>`)).join("");
+      `<i class="cu-dot${has(y.id) ? " on" : ""}">${TICK}</i><span>${esc(L(y).title)}</span><small>${esc(y.minutes ? minutes(y.minutes) : "")}</small>`)).join("");
     return `<button type="button" class="cu-grab" data-a="up" aria-expanded="${up}" aria-label="${esc(t(up ? "cu.less" : "cu.more"))}"></button>
       <div class="cu-gin">
       <header><a href="#catchup">${esc(t("catchup"))}</a><button type="button" class="icon-btn" data-a="close" title="${esc(t("close"))}" aria-label="${esc(t("close"))}">${CROSS}</button></header>
@@ -77,6 +77,7 @@ export function createGuide({ app, ticks, rows, trail, list, at, go, visit, part
     root.classList.toggle("cu-on", on);
     box.hidden = !on;
     box.classList.toggle("up", up);
+    box.classList.toggle("way", !!x && !!x.way); // the suggestion is read here, so the low bar shows it whole
     box.toggleAttribute("data-keep", !up); // sheet.js pullToClose: the low bar is not pulled
     scrim.hidden = !up;
     if (up !== held) { held = up; if (up) lockPage(); else unlockPage(); } // the page behind the sheet stands still

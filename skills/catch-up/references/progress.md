@@ -8,7 +8,7 @@ and connections.
 
 | Key in `localStorage` | Holds |
 |---|---|
-| `site_ticks_<member>` | everything about ticks, one object: `read` (everybody's rows, as the server last said), `q` (the queue: what the server does not have yet), `since` (the number of that answer), `asked` (when it came), `skew` (the server's clock less this one), `places` (where everybody is), `at` and `moved` (one's own place, and that the server does not have it yet) |
+| `site_ticks_<member>` | everything about ticks, one object: `read` (everybody's rows, as the server last said), `q` (the queue: what the server does not have yet), `since` (the number of that answer), `issued` (when that answer had been asked for), `own` (one's own number in it), `asked` (when it came), `skew` (the server's clock less this one), `places` (where everybody is), `at` and `moved` (one's own place, and that the server does not have it yet) |
 | `catchup_place:<member>` | the item in the guide, whether the guide is open, the line in the item's text and in the last six other texts |
 | `catchup_seen:<member>` | which items the list has shown, for New |
 
@@ -35,22 +35,39 @@ meantime. All windows of one browser share the queue and the last answer, so the
 
 While Catch up (list, text or guide) is in view, the page asks every 30 s: `GET /api/catchup?since=N`, N being the
 `since` of the last answer. Also when it comes back to the front; a browser tells that by up to three events, `focus`,
-`pageshow` and `visibilitychange`, which make one question. A server that does not answer is not asked more often than
-one that does. Out of view nothing is asked.
+`pageshow` and `visibilitychange`, which make one question. A server that does not answer is asked less often than one
+that does: after 5 s, after 30 s, then every 5 min, and at once when the browser says that the connection is back. Out of
+view nothing is asked.
 
-The answer holds `places`, where everybody is, and `read`, **all rows of the members who changed something after N**, and
-of nobody else. An answer to a tick is the same, without one's own rows unless another device had changed them.
+The answer holds `places`, where everybody is, `at`, everybody's own number, and `read`, **all rows of the members who
+changed something after N**, and of nobody else. An answer to a tick is the same, without one's own rows unless another
+device had changed them.
 
-Two answers can overtake each other. One that is older than the last one is left aside, or it would put back what
-another member had ticked in between. The exception is a database that knows less than the question did: it was put
-back to an earlier state, so everything it says counts, and the browser sends it again what it has lost.
+**Two answers can overtake each other**, above all with two windows of one browser. The browser remembers when it had asked
+for the newest answer it has taken. An answer that was asked for earlier and knows less is left aside, or it would put back
+what somebody had ticked in between. (After a minute that no longer holds: a clock that was set back must not shut the page
+off from the server.)
+
+## A database that was put back
+
+Somebody restores the database to yesterday, or empties it. The ticks of today are in no table any more, but each of them
+is still in the browser it was made in. So the browsers fill it again, and nobody has to do anything:
+
+| What the browser sees | What it does |
+|---|---|
+| the answer's number is lower than the one the question carried | the server sends everybody's rows, and they count as they are. One's own ticks that are not among them go into the queue again |
+| its own number (`at[me]`) is lower than it was, though the answer's number is not: another member has ticked since, and the time is past the old number again | it asks once more, for everything, and then does the same |
+| an answer to a tick that holds all of one's own rows, and some are missing (the table had none of this member) | those that are missing go into the queue again |
+
+Each browser brings back its own member only. Nobody can send another member's ticks, so what a member had read comes back
+when that member next opens the site.
 
 ## Times and numbers
 
 - `progress.at`: when the member made the change, on the server's clock. **The later change of an item stays**, whatever
   the order in which they arrive.
 - `progress_last.at`: a number that grows with every change of a member, across all members (the time, or one more than
-  the highest there is). This is what `?since=` compares with. A tick made offline at 9:00 that arrives at 11:00 gets a
+  the highest there is). This is what `?since=` compares with. It moves only when one of the changes is new to the table. A tick made offline at 9:00 that arrives at 11:00 gets a
   number of 11:00, so a page that has asked at 10:00 still gets it.
 
 The clock of a phone or laptop can be wrong. Every answer carries the server's time; the page keeps the difference and
@@ -91,7 +108,8 @@ INSERT OR IGNORE INTO progress_last (member, at) SELECT member, max(ts) FROM old
 
 ## Which items there are
 
-The build writes `data/catchup-ids.json`, every id that can be ticked today: the items and the papers. The server takes no
+The build writes `data/catchup-ids.json`, every id that can be ticked today: the items, the papers and the places of "How to
+read". The server takes no
 other name, so the table can't fill up with anything else. An item that is refused leaves the browser's queue for good;
 otherwise it would be sent for ever. Retired ids are not in the list, because nobody can open them any more. While the
 list can't be read the server refuses nothing for good: it answers 503, and the ticks wait.
@@ -131,7 +149,7 @@ run 50 queries for one request, and this takes ten at most.
 
 | Request | Answer |
 |---|---|
-| `GET /api/catchup`, `GET /api/catchup?since=N` | `{ me, now, since, read: { member: { item: [ms, rev] } }, places: { member: [item, heading, ms] } }` |
+| `GET /api/catchup`, `GET /api/catchup?since=N` | `{ me, now, since, read: { member: { item: [ms, rev] } }, at: { member: number }, places: { member: [item, heading, ms] } }` |
 | `POST /api/catchup` with `{ member, since, ticks: [[item, ms, rev]], place: [item, heading, ms] }`, one of the two may be missing | the same, and `got: { item: [ms, rev] }`, what the table now holds for these items, and `refused: [item]` |
 | no signed-in member | 401 `auth` |
 | `member` in the body is not the signed-in member | 409 `member`: the ticks stay in the browser for their owner |

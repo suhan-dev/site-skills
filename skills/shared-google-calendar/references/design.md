@@ -23,7 +23,7 @@ right column beside it. Only the hours scroll.
 |---|---|
 | ≥ 1101 | Two columns: the calendar (`minmax(0,1fr)`) and a 312 px right column, gap 28. One screen: `.main` has 20 px padding at the top and the bottom, the footer is off on this tab, and the right column is sticky at `top:72px`, at most `100vh − 92px` high, with a scroll of its own (no scrollbar drawn) when a list is longer. |
 | 761–1100 | One column. The right column moves under the calendar as a grid of cards (`repeat(auto-fill,minmax(260px,1fr))`), so the page scrolls down to it. |
-| ≤ 760 | Phone. One head row, no sync note and no New event button. Month events become colour bars. The sheet is a bottom sheet. The swipe gesture is on. `.main` has 8 px padding at the top. |
+| ≤ 760 | Phone. One head row, no sync note and no New event button; under it one line with the next event. Month events become colour bars. The sheet is a bottom sheet. The swipe gesture is on. `.main` has 8 px padding at the top. |
 | ≤ 460 | Only the header changes (design system). The calendar is the same as at 760. |
 | ≤ 374 | Head gap 6, title 19 px. |
 | ≤ 340 | Title 17 px. Prev/next buttons 26 wide. Segment buttons 12 px with 7 px side padding. "Starts" and "Ends" go back above their fields. |
@@ -41,7 +41,7 @@ grid is drawn again for the other width with the same dates.
 ┌ header (sticky glass, 52) ─────────────────────────────────────────────────────────────────────────┐
 │ Example Lab    Calendar  Research log  References                         bell  EN  ☾  chat  map  │
 └────────────────────────────────────────────────────────────────────────────────────────────────────┘
-  Nov 22 – 28, 2026  ● Synced 2:20 PM          (‹ Today ›) (Week|Month) [+ New event]     Upcoming
+  Nov 22 – 28, 2026  ● Synced 14:20            (‹ Today ›) (Week|Month) [+ New event]     Upcoming
   ─────────────────────────────────────────────────────────────────────────────────────   23  ● Weekly sync
         Sun 22  Mon 23  Tue 24  Wed (25)  Thu 26  Fri 27  Sat 28                          Nov   Mon · 09:00–10:00 · Room 101
   all-day        ▌Equipment…  ▌Report due      ▌Workshop ───────────────────              24  ● Report due
@@ -62,7 +62,7 @@ window's bottom edge (see §5, `fit()`).
 ### 1024 (761–1100), month view
 
 ```
-  November 2026  ● Synced 2:20 PM                    (‹ Today ›) (Week|Month) [+ New event]
+  November 2026  ● Synced 14:20                      (‹ Today ›) (Week|Month) [+ New event]
   ────────────────────────────────────────────────────────────────────────────────────────────
                 Sun      Mon      Tue      Wed      Thu      Fri      Sat     (right-aligned)
   ┌────────┬────────┬────────┬────────┬────────┬────────┬────────┐
@@ -83,9 +83,11 @@ window's bottom edge (see §5, `fit()`).
 │ Calendar  Research log  References   │  header row 2 (tabs 30 px, 44 px targets)
 ├──────────────────────────────────────┤
 │ November        (‹ [25] ›)(Week|Mon) │  one head row, min 44 px; Today = page glyph with the date
+│ | Next  Today 19:00 · Reading group  │  the next event within a week, 32 px, 44 px to tap
 │ ──────────────────────────────────── │
 │      S   M   T  (W)  T   F   S       │  weekday letter over the date
 │ all  ▌Eq▌Re      ▌Workshop──         │  all-day bars 19 px, one line, ellipsis
+│                   □Se…               │  a to-do that names Thursday: an open square, no bar
 │ 08 ─┼───┼───┼───┼───┼───┼───┼──      │  36 px gutter, 9.5 px labels
 │ 09  │   │▌We│   │▌St│   │   │        │  blocks keep their height, titles clamp
 │ 11  │   │▌De│   │   │   │   │        │  overlapping events: one block, title + "+1"
@@ -95,7 +97,8 @@ window's bottom edge (see §5, `fit()`).
 └──────────────────────────────────────┘
 ```
 
-No New event button and no sync note. A tap on an empty slot adds an event at that hour. A sideways swipe changes the
+No New event button and no sync note. The line over the grid (`#next-line`, §4) leads to the next event. A tap on an empty
+slot adds an event at that hour. A sideways swipe changes the
 week.
 
 ### 390 phone, month view
@@ -116,11 +119,14 @@ A tap anywhere in a day opens that day's week.
 │░░░░░░░░░ dimmed page, 6 px blur ░░░░░│
 ╭──────────────────────────────────────╮  radius 16 16 0 0
 │ New event                        (×) │
+│ What you typed before. Clear         │  only when something typed was not saved
 │ Title  [ e.g. Design review        ] │  16 px text: iOS does not zoom
 │ Calendar (●Team)(●Official)(●Alex)…  │
 │ [✓] All day                          │
-│ Starts  [ Nov 25, 2026 ] [ 2:00 PM ] │  one row: word · date · time
+│ Starts  [ Nov 25, 2026 ] [ 2:00 PM ] │  one row: word · date · time (a time field shows the hours
+│ (Wed)                                │  as the browser does); the weekday under the word
 │ Ends    [ Nov 25, 2026 ] [ 3:00 PM ] │
+│ (Wed)                                │
 │ Location [                         ] │
 │ Notes    [                         ] │
 │ [ Delete ] [ Google Calendar ↗ ] [○ 2]│  only for an existing event (○ 2: Comment, optional)
@@ -144,13 +150,20 @@ the pointer, however long the title is.
 | `.cal-view` segmented | Week / Month: track like the pill; buttons 24 high, min-width 56, 10 px padding, 12.5 px / 500, `--ink2`, hover `--ink`. Selected: `--seg-on` knob, `--ink`, the same weight, shadow `0 1px 3px rgba(0,0,0,.1), 0 0 0 .5px rgba(0,0,0,.04)`. Background and colour change in .15 s | buttons 30 high, min-width 0, 10 px padding |
 | 44 px tap area | – | every pill and segment button gets an invisible `::after` 44 px tall, centred, so the row stays 30 px high to the eye |
 
+**The next event on a phone** (`.next-line`, only ≤ 760): under the head, because there "Upcoming" is a screen further down. A
+2 px `--sep2` rule at the left, 12 px, then **Next** (600) and "Today 19:00 · Reading group" or "11/27 Fri 10:00 · …" in 13.5 px
+`--ink2`, one line with an ellipsis; min-height 32, 44 px to tap, 8 px below. It names the first event within seven days that
+has not begun; what lasts all of today comes after the hours of today (`nextOf()`). A tap opens it. It is drawn with the kept
+answer too, so nothing moves when the new one comes. Nothing within a week: no line.
+
 The sync note (`.sync`) is a 6 px dot, gap 6, and 12 px `--ink3` text with tabular numbers:
 
 | State | Dot | Text |
 |---|---|---|
 | before the first request | `--ink4` | Loading |
-| the first request, or Try again, is running | dot pulses (opacity 1 → .3 → 1, 1 s, ease-in-out, infinite) | Syncing |
-| live | `--ok` | Synced 2:20 PM (tooltip: refreshes every minute and on return) |
+| the first request, or Try again, is running, with nothing on the screen yet | dot pulses (opacity 1 → .3 → 1, 1 s, ease-in-out, infinite) | Syncing |
+| what is on the screen is from before (the kept answer, or no connection) | pulsing while it asks, `--bad` when it failed | As of 09:12, or As of 11/24 Tue when that was another day |
+| live | `--ok` | Synced 14:20 (tooltip: refreshes every minute and on return) |
 | not connected | `--warn` | Not connected |
 | error | `--bad` | Calendar error |
 
@@ -230,8 +243,9 @@ and 160 px (phone).
   or 18:00 → 10:00 the next day).
 - Lanes: rows `minmax(21px, auto)` (phone 19), gap 3, padding `4px 0 5px`. Empty row: 30 px high.
 - At most `MAX_LANES = 3` lanes. The rest is counted per day and shown as "+2 more" (11 / 600 / line-height 14 `--ink3`,
-  radius 5; phone "+2" centred, with the full words in `aria-label`). When any day has more, the lanes get 22 px of
-  bottom padding (phone) so "+n" has its own line.
+  radius 5; phone "+2" centred, with the full words in `aria-label`). When any day has more, the lanes get 20 px of
+  bottom padding (phone 22), so "+n" has its own line and the third bar does not cover it.
+- To-dos that name a day (§6) come last in the day.
 - Bars: see §6 (the same `.ev.allday` and `.ev.timed` pieces as the month).
 - A click on an empty all-day cell starts a new all-day event on that date.
 
@@ -276,6 +290,10 @@ Event pieces (`.ev`), shared with the week's all-day row:
 - **Preview** (Google not connected): 135° stripes, `transparent 0 5px, color-mix(--paper 55%, transparent) 5px 10px)`,
   over the event. The same stripes on week blocks. The kept answer of the last visit has no stripes: its events are real.
 
+- **To-do** (`.ev.todo`, an `<a>`): no event, so it does not look like one: a 9 px open square (radius 3, 1.5 px `--c` line), then
+  12 / 400 `--ink3` text on one line. Hover `--fill`. It comes after the events of its day and leads to its log. Phone month: a
+  bar with a 1 px `--ink4` outline and no fill. It is there only when the page passes `todos` (weekly-research-log).
+
 Phone month: every event is a thin colour bar with no words, so nothing breaks or overflows. Bars are 5 px high, radius
 3, margin `0 3px`, gap 3. Timed events are solid `--c`; all-day bars are `--c` at 70 % over `--paper`. Bars ignore taps;
 a tap anywhere in the day opens that day's week. "+n" is 11 px, centred at the bottom.
@@ -294,7 +312,7 @@ With group-poll the open polls come first, three at most, and the list keeps its
   line-height 14, `--ink3`): "22 / Dec".
 - Title: 13 / 500, line-height 19, −.008em, after a 7 px owner dot.
 - Meta: 12 px `--ink3`, line-height 14, indented 14 to line up with the title. It begins with the weekday:
-  "Mon · 09:00–10:00 · Room 101", "Thu · Nov 26 → Nov 28", "Tue · All day".
+  "Mon · 09:00–10:00 · Room 101", "Tue · All day". One that runs over several days says both: "11/26 Thu → 11/28 Sat".
 - Empty: "Nothing scheduled." 13 px `--ink3`.
 
 **Calendars** (legend, title with "Click to hide" in 12 px `--ink4`). Each owner is a 24 px row (phone 44): a 9 px dot
@@ -342,8 +360,13 @@ The page behind does not move while it is open, at any width (`sheetDialogs()` o
 
 Fields, top to bottom:
 
+0. **What you typed before. Clear** (`#ev-draft`, `.dlg-note`, 6 px closer to the title; Clear 500 `--accent`, 44 px to tap):
+   only when this window was closed with something typed and not saved. After Clear the line is invisible but keeps its room, so
+   nothing under it moves. **The links** of the place and the notes (`#ev-links`), only for an existing event: one to a line, the
+   site and the path in 13 px `--accent` with a small ↗, 26 px high (phone 15 px, 44 px), at most six.
 1. **Title** (`.fld`, 32 px high, phone 44; radius 8; `--fill`; focus `--card` with a 1 px accent ring and a 4 px
-   accent glow at 22 %). Required, max 300. Focused when the sheet opens.
+   accent glow at 22 %). Required, max 300. A **new** event starts with the cursor here. An event that is there opens without a
+   cursor in any field: it is mostly opened to be read, and a cursor would bring up a phone's keyboard.
 2. **Calendar** owner pills (`.seg`): 26 px high, radius 999, `--fill`, an 8 px `--c` dot, 12.5 / 500 `--ink2`, gap 6.
    Chosen: owner tint over `--card`, `--ink`, `inset 0 0 0 1.5px --c`. Focus: 3 px accent outline at 55 %. Phone gap
    `10px 8px` and 44 px tap areas. The new event's owner is the signed-in member.
@@ -359,8 +382,12 @@ Fields, top to bottom:
    - Inputs have no built-in minimum width (`min-width:0`, `appearance:none`), because iOS Safari keeps one and spills
      into the next column. The value is left-aligned and in the middle of the field. Safari on a Mac draws it as a row of
      small fields with paddings of their own; there the input centres that row and the paddings are taken off.
-   - Changing the start date to after the end date moves the end date with it.
-   - Defaults for a new event: today, 14:00–15:00. From a slot: that hour to the next. From a day: that date.
+   - The weekday stands beside each date, "(Wed)": behind the word on a computer, under it on a phone (12 px `--ink3`), so the
+     field keeps its width.
+   - **The end follows the start** and keeps the length, over midnight too (`endAfter()`): 14:00–15:00, the start goes to 23:30,
+     the end to 00:30 of the next day. An end that was set by hand stays as long as it is later than the start.
+   - Defaults for a new event: today, 14:00–15:00; while another week or month is on the screen, its first day. From a slot:
+     that hour to the next. From a day: that date.
 5. **Location** (max 500) and **Notes** (textarea, 4 rows, max 8000, `resize:vertical`, line-height 1.5).
 6. **Note line** (12.5 px `--ink3`): "Added by Blair · Edited by Alex · Recurring event: changes apply to this one only."
    Hidden when empty.
@@ -373,7 +400,7 @@ Fields, top to bottom:
      event): `.btn.ghost` with a 13 px speech-bubble icon, the word, and the number of comments in `--ink3` when there
      are some. The words selected in the title or notes (or else the whole title) become the quote; the sheet closes,
      then the chat opens. Phone: the bubble and number only, padding `0 14px`, so it shares the first line.
-   - spacer, **Cancel** (`.btn.ghost`), **Save** (`.btn.primary`; disabled and "Saving…" while saving).
+   - spacer, **Cancel** (`.btn.ghost`), **Save** (`.btn.primary`). The window goes at the press; see below.
    - Phone: Delete, Google Calendar and Comment share the first line; Cancel and Save share the last line, each half
      wide. A new event has only Cancel and Save.
 
@@ -390,21 +417,30 @@ Validation, in the page before sending (the server checks again):
 | same day, end time ≤ start time | "The end time is before the start." |
 | the server refused | "Couldn't save: <mapped sentence>" |
 
-A save shows at once: the event as Google returned it goes into what is loaded, and then the calendar is read again. So
-does a delete. A recurring series waits for that read.
+**Save and Delete show at once.** The window goes and the calendar shows the change before the server has answered. Then a word
+shows for 2.2 s at the lower edge of the window ("Saved", "Deleted"; `.cal-said`: `--ink` pill, `--paper` text 13.5 px, 20 px above
+the edge; `role=status`). A new event cannot be opened until Google has given it its id. When the server refuses, the change is
+taken back and the window returns with what was typed and the reason in the error line. While another window is open, or when
+the calendar cannot be written to any more, the reason shows at the lower edge for 8 s instead.
+
+**Closing without saving keeps what was typed.** Cancel, ×, Esc, a press outside, and a phone that puts the site away: the same
+window (a new event, or that event) opens the next time with it, and says so. A slot that is pressed the next time gives its own
+day and hour. It lasts as long as the browser tab, for this member only; saving ends it, and so does Clear.
 
 Read only (not connected, an error, or still the kept answer): the title says "Event", every field is disabled, Save and
 Delete are hidden, and the note says "Read only until Google Calendar is connected." An event opened from the kept answer
-can be edited as soon as the calendar has answered.
+can be edited as soon as the calendar has answered. The language button changes the words of an open window and none of its
+fields.
 
 The sheet closes with ×, Cancel, Escape (native `<dialog>`), a press that begins and ends outside it, and on a phone a
 pull down. Once something is typed, the press outside only puts the keyboard away and the pull does nothing
-(`data-keep`, set on the form's first `input`).
+(`data-keep`, set on the form's first `input`). A window that another feature filled in (`newEvent({ onCancel })`) leads back
+there when it is closed without saving.
 
 ## 10. One-day list
 
 `.dlg.day-dlg`: the long date as its title ("Wed, Nov 25"), the day's events as Upcoming rows (sorted by time; all-day
-first), and **New event on this day** (hidden when read only). It lists the calendar day, 07:00 to 07:00. It opens from
+first), then its to-dos (an open square for the dot, 400 `--ink2`, "To-do · Blair" under it; a press goes to the log), and **New event on this day** (hidden when read only). It lists the calendar day, 07:00 to 07:00. It opens from
 "+n more", a day header, an overlap block on a phone, and from a tap on a day while the calendar is read only.
 
 ## 11. Motion
@@ -416,6 +452,7 @@ first), and **New event on this day** (hidden when read only). It lists the cale
 | Bottom sheet slides up (phone) | 320 ms | same | none |
 | Sync dot pulse | 1 s loop | ease-in-out | stops at opacity .6 |
 | Banner shake | 300 ms | linear | – |
+| "Saved" at the lower edge fades in and out | 200 ms | ease | at once |
 | Segment colours | 150 ms | ease | – |
 | A pressed button is shaded at once; the shade fades when it is let go | 500 ms | ease-out | – |
 | Day cell hover (`hover:hover` only) | 120 ms | ease | – |
@@ -440,17 +477,20 @@ first), and **New event on this day** (hidden when read only). It lists the cale
 | State | Where it shows |
 |---|---|
 | first load, nothing kept | sync "Syncing" with a pulsing dot, empty grid lines, "Nothing scheduled." in Upcoming, "Checking the connection…" on the card |
-| first load, kept answer | the events of the last visit at once, plain, read only; sync "Syncing"; the card as on the last visit |
+| first load, kept answer | the events of the last visit at once, plain, read only; sync "As of 09:12" with a pulsing dot; the card as on the last visit |
 | a quiet load (polling, coming back to the tab, ‹ ›) | nothing changes on screen until its result arrives |
-| live | green dot "Synced 2:20 PM", events in owner colours |
+| live | green dot "Synced 14:20", events in owner colours |
 | empty week | grid lines only; "Nothing scheduled." in Upcoming when nothing is ahead |
 | not configured | orange dot, warn banner, striped official schedule, read only, a tap on a slot opens the day's list |
-| nothing answers at the first load | with a kept answer: red dot, bad banner "Couldn't reach the calendar.", the kept events, read only. Without one: orange dot, warn banner, an empty grid |
+| nothing answers at the first load | with a kept answer: red dot "As of 09:12", bad banner "Couldn't reach the calendar.", the kept events, read only. Without one: orange dot, warn banner, an empty grid |
 | error (403/404/key) | red dot, bad banner with the hint, striped official schedule, Google Calendar card with Try again |
 | hover (`hover:hover` only) | blocks +8 % and lifted; cells `--fill` 60 %; rows `--fill` |
 | focus | design-system ring (3 px accent at 55 %, offset 1); a focused block also lifts like hover |
 | selected | segmented knob; owner pill ring |
-| disabled | Save while saving (opacity .4); fields when read only |
+| disabled | fields when read only |
+| saved, deleted | the change at once, then "Saved" or "Deleted" at the lower edge for 2.2 s |
+| refused | the change is taken back, and the window returns with what was typed and the reason |
+| closed with something typed | "What you typed before. Clear" the next time |
 | today | accent date circle, accent weekday, 5 % / 3 % column tint, now line and label |
 | past | no special look (Google keeps them; they stay readable) |
 | hidden owner | legend row `--ink4` with a hollow dot; its events are left out everywhere |
@@ -460,22 +500,28 @@ first), and **New event on this day** (hidden when read only). It lists the cale
 
 ## 14. Print
 
-The right column, the controls and the sync note are hidden; the title and the grid print as drawn.
+The right column, the controls, the sync note and the line with the next event are hidden; the title and the grid print as drawn.
 
 ## 15. Words in two languages
 
 Every word stands in `cal-strings.js`, in English and Korean with the same keys. The markup carries `data-i18n` keys; what
 `calendar.js` draws is drawn again on `site:lang`. The words quoted in this file are the English ones. Event times are
-24-hour in both languages; only the sync note's time follows the language.
+24-hour in both languages, and so is the sync note. The date and time **fields** of the event sheet are the browser's own and
+follow its settings.
+
+One shape for a day everywhere: the long one in titles, the short one in tight places, and no weekday only where it would say
+nothing (the first cell of a month).
 
 | | English | Korean |
 |---|---|---|
 | week title | "Nov 22 – 28, 2026", across months "Nov 29 – Dec 5, 2026", across years "Dec 27, 2026 – Jan 2, 2027" | "2026년 11월 22 – 28일", "2026년 11월 29일 – 12월 5일", "2026년 12월 27일 – 2027년 1월 2일" |
 | month title | "November 2026" | "2026년 11월" |
 | phone title | "November", "Nov – Dec"; not this year: "January 2027" | "11월", "11월 – 12월"; "2027년 1월" |
-| date in a line, the 1st in the month | "Dec 22", "Dec 1" | "12.22", "12.01" |
+| a day in a tight place (`dayText`) | "12/22 Tue" | "12/22 (화)" |
+| the 1st in the month (`dShort`) | "Dec 1" | "12월 1일" |
+| the weekday beside a date field | "(Tue)" | "(화)" |
 | day list, tooltip of a day header | "Tue, Dec 22" | "12월 22일 (화)" |
 | date stamp | "22 / Dec" | "22 / 12월" |
-| sync note | "Synced 2:20 PM" | "동기화 오후 2:20" |
+| sync note | "Synced 14:20", "As of 09:12" | "동기화 14:20", "09:12 기준" |
 
 A label in `team.json` may be a text, or `{ "en": "Team", "ko": "팀" }`.

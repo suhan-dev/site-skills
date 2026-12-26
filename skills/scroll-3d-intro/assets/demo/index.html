@@ -18,7 +18,7 @@ try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone==
 <script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js","three/addons/":"../vendor/three/addons/"}}</script>
 <script>
 (function(){var c=document.documentElement.classList,q=location.search,show=false,login=/[?&]arrive=login\b/.test(q);
-try{show=(/[?&]again\b/.test(q)||!sessionStorage.getItem("intro_seen"))&&!location.hash&&!matchMedia("(max-width:760px),(pointer:coarse) and (max-height:500px)").matches;if(sessionStorage.getItem("intro_arrive")){sessionStorage.removeItem("intro_arrive");login=true}}catch(e){}
+try{var ls=localStorage;show=(/[?&]again\b/.test(q)||(!ls.getItem("intro_played")||ls.getItem("intro_skip")==="0")&&!sessionStorage.getItem("intro_seen"))&&!location.hash&&!matchMedia("(max-width:760px),(pointer:coarse) and (max-height:500px)").matches;if(sessionStorage.getItem("intro_arrive")){sessionStorage.removeItem("intro_arrive");login=true}}catch(e){}
 c.add(show?"intro-on":"intro-off");if(show&&login)c.add("ix-login");if(/[?&]ui=0\b/.test(q))c.add("ix-noui");
 if("scrollRestoration"in history)history.scrollRestoration="manual"})();
 </script>
@@ -57,7 +57,7 @@ if("scrollRestoration"in history)history.scrollRestoration="manual"})();
 <div id="app" class="app">
   <header class="bar">
     <div class="bar-in">
-      <button class="brand" type="button" data-replay title="Replay the intro"><span>Example Lab</span></button>
+      <a class="brand" href="#home"><span>Example Lab</span></a>
       <nav class="tabs" aria-label="Sections">
         <a href="#home" aria-selected="true">Home</a><a href="#notes">Notes</a><a href="#people">People</a>
       </nav>
@@ -73,6 +73,13 @@ if("scrollRestoration"in history)history.scrollRestoration="manual"})();
       <li><time>Thu 19:00</time><b>Lab session</b><i>Casey</i></li>
       <li><time>Fri 16:30</time><b>Reading group</b><i>Alex</i></li>
     </ol>
+    <!-- on a real site these stand in the bell's sheet -->
+    <div class="ix-rows" style="max-width:460px;margin-top:40px">
+      <button class="ix-row sw-row" type="button" role="switch" aria-checked="true" data-intro-skip>
+        <span><b>Skip the intro</b><small>It plays once on this device</small></span><i class="sw" aria-hidden="true"></i>
+      </button>
+      <button class="ix-row" type="button" data-replay><b>Replay the intro</b></button>
+    </div>
   </main>
 </div>
 

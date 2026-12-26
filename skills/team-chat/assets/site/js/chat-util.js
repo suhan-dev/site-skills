@@ -7,19 +7,30 @@ export const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 // member colours: Google Calendar colorId → the design system's --gc-N token
 export const GCOLORS = Object.fromEntries(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"].map((k) => [k, `var(--gc-${k})`]));
 
-// fetch JSON from our own API; a 401 "auth" means the session ended, so the page reloads into the sign-in screen
+// The session has ended (it lasts as long as the gate says, or the member signed out in another tab): the server answers 401
+// and the page is loaded again, which shows the sign-in page. site_out lets that page say why it is there (the "Your session
+// ended" line of google-signin-team-gate); the address stays the same, so signing in leads back to it. What the chat has not
+// sent yet is in site_unsent already, which the sign-in page keeps for the same member. With the calendar on the site, call
+// its forgetKept() here first: what it keeps is for members.
+let leaving = false;
+export function signedOut() {
+  if (leaving) return;
+  leaving = true;
+  try { window.sessionStorage.setItem("site_out", "1"); } catch (e) { /* the page says it in general */ }
+  location.reload();
+}
+
+// fetch JSON from our own API. No answer at all is code "offline"; a 401 "auth" means the session ended.
 export async function api(path, opts = {}) {
-  const r = await fetch(path, { credentials: "same-origin", ...opts, headers: { "Content-Type": "application/json", ...(opts.headers || {}) } });
+  const r = await fetch(path, { credentials: "same-origin", ...opts, headers: { "Content-Type": "application/json", ...(opts.headers || {}) } })
+    .catch((e) => { throw Object.assign(new Error((e && e.message) || "Offline."), { code: "offline", name: (e && e.name) || "Error" }); });
   let d = null;
   try { d = await r.json(); } catch (e) { /* no body */ }
-  if (r.status === 401 && d && d.error === "auth") { // with the calendar on the site, call its forgetKept() here first: what it keeps is for members
-    location.reload();
-    throw new Error("Signed out.");
-  }
+  if (r.status === 401 && d && d.error === "auth") { signedOut(); throw new Error("Signed out."); }
   if (!r.ok || !d) {
     const e = new Error((d && d.message) || (r.status === 404 ? "API not found." : "HTTP " + r.status));
     e.status = r.status;
-    e.code = d && d.error;
+    e.code = d ? d.error : r.status === 404 ? "no-api" : "";
     throw e;
   }
   return d;

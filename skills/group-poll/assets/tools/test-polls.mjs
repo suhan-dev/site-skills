@@ -16,7 +16,7 @@ const HERE = resolve(dirname(fileURLToPath(import.meta.url)), ".."), SKILLS = jo
 const CAL = "shared-google-calendar/assets", PLAN = "cloudflare-free-plan/assets", DS = "team-site-design-system/assets";
 const FILES = { // file of a site → where it lies in the library
   "lib/polls.js": "", "lib/days.js": "", "lib/news.js": "", "functions/api/polls.js": "",
-  "site/js/polls.js": "", "site/js/poll-grid.js": "", "site/js/poll-strings.js": "", "site/polls.html": "",
+  "site/js/polls.js": "", "site/js/poll-grid.js": "", "site/js/poll-strings.js": "", "site/js/outbox.js": "", "site/polls.html": "",
   "lib/gcal.js": CAL, "functions/api/events/index.js": CAL, "site/js/cal-util.js": CAL, "site/js/cal-strings.js": CAL, "site/js/cal-config.js": CAL,
   "lib/store.js": PLAN, "lib/api.js": PLAN, "lib/meter.js": PLAN, "lib/site.js": PLAN,
   "site/js/i18n.js": DS + "/i18n.js", "site/js/sheet.js": DS + "/sheet.js", "site/js/theme.js": DS + "/theme.js",
@@ -106,13 +106,15 @@ section("Who may ask, and what");
 eq((await call("GET", "", { member: "" })).error, "auth", "nobody without a signed-in member");
 eq((await call("GET", "", { e: {} })).status, 503, "no database is said so");
 eq((await call("PUT")).status, 405, "only GET, POST, PATCH and DELETE");
-eq((await call("GET")).polls, [], "no polls yet: the tables made themselves");
+{ const g = await call("GET"); eq([g.polls, g.me, g.hours], [[], "alex", [9, 24]], "no polls yet: the tables made themselves; the hours a new poll starts with"); }
 for (const [b, why, msg] of [
   ["nonsense", "json", "a body that is not JSON"], [{ from: "2026-12-23", to: "2026-12-24" }, "title", "no title"],
   [{ title: "x", from: "2026-12-32", to: "2026-12-33" }, "date", "a day that does not exist"],
   [{ title: "x", from: "2026-12-24", to: "2026-12-23" }, "order", "an end before the start"],
   [{ title: "x", from: "2026-12-21", to: "2026-12-23" }, "past", "a first day that is over"],
-  [{ title: "x", from: "2026-12-23", to: "2027-01-23" }, "long", "more than 31 days"]]) eq((await call("POST", "", { body: b })).error, why, msg + " is refused");
+  [{ title: "x", from: "2026-12-23", to: "2027-01-23" }, "long", "more than 31 days"],
+  ...[[9, 9, "no hour at all"], [18, 9, "the hours the wrong way round"], [-1, 9, "an hour before the day"], [9, 25, "one after it"], [9.5, 12, "half an hour"], ["9", 12, "a word"], [null, 12, "nothing"]]
+    .map(([hourFrom, hourTo, w]) => [{ title: "x", from: "2026-12-23", to: "2026-12-24", hourFrom, hourTo }, "hours", w])]) eq((await call("POST", "", { body: b })).error, why, msg + " is refused");
 
 section("A new poll");
 let r = await call("POST", "", { body: { title: "  Week 1\n planning ", from: "2026-12-23", to: "2026-12-25", member: "blair" } });
@@ -152,8 +154,48 @@ section("No time works for me");
   eq(Object.keys((await call("GET", "?id=" + n)).poll.votes).sort(), ["alex", "blair"], "a row of zeros from an earlier version stays an answer, without a time and without the word");
   await call("PATCH", "?id=" + n, { body: { done: true } });
   eq([(await say("none")).error, (await say("0".repeat(N))).error], ["done", "done"], "not after the poll has ended");
-  eq(await P.vote(env, n, "alex", "0".repeat(N)), false, "nor when it ends in the same moment");
+  eq(await P.vote(env, n, "alex", "0".repeat(N)), "done", "nor when it ends in the same moment");
   eq(Object.keys((await call("GET", "?id=" + n)).poll.votes).length, 2, "the answers stay as they were");
+}
+
+section("Hours and title");
+{
+  r = await call("POST", "", { body: { title: "Evening", from: "2026-12-23", to: "2026-12-24", hourFrom: 18, hourTo: 22 } });
+  const evening = "00" + "1".repeat(4) + "0".repeat(10);
+  const n = r.poll.id, say = (slots) => call("PATCH", "?id=" + n, { body: { slots } }), name = (title, member = "alex") => call("PATCH", "?id=" + n, { member, body: { title } });
+  got();
+  eq([r.poll.t0, r.poll.t1, G.blank(r.poll).length], [1080, 1320, 16], "18 to 22: eight half hours a day");
+  const w = (await call("POST", "", { body: { title: "All day", from: "2026-12-23", to: "2026-12-23", hourFrom: 0, hourTo: 24 } })).poll;
+  eq([w.t0, w.t1], [0, 1440], "a whole day is possible");
+  await call("DELETE", "?id=" + w.id);
+  got();
+  eq([(await say("1".repeat(60))).error, (await say(evening)).poll.votes.alex], ["slots", evening], "an answer has to fit these hours");
+  eq((await call("PATCH", "?id=" + n, { body: { pick: { day: "2026-12-23", t0: 1020, t1: 1140 } } })).error, "pick", "and a time for the calendar lies inside them");
+  r = await name("  Dinner\n together ");
+  eq([r.poll.title, r.poll.votes.alex, r.poll.t0], ["Dinner together", evening, 1080], "the member who asked can change the title; the answers stay");
+  eq([(await name("Mine", "blair")).error, (await name("Mine", "blair")).status, (await name("   ")).error, (await call("PATCH", "?id=99", { body: { title: "x" } })).error], ["maker", 403, "title", "none"], "nobody else can, it is never empty, and there has to be a poll");
+  await call("PATCH", "?id=" + n, { body: { done: true } });
+  eq([(await name("Late")).error, await P.rename(env, "alex", n, "Late"), (await call("GET", "?id=" + n)).poll.title], ["done", "done", "Dinner together"], "not after it has ended, also when that was a moment ago");
+  eq(got(), [], "nobody is told about any of this");
+}
+
+section("An answer that waited for a connection");
+{
+  const n = (await call("POST", "", { body: { title: "Retro", from: "2026-12-23", to: "2026-12-23" } })).poll.id, A = "1" + "0".repeat(29), B = "01" + "0".repeat(28);
+  const say = (slots, more = {}, member = "alex") => call("PATCH", "?id=" + n, { member, body: { slots, ...more } }), mine = async () => (await call("GET", "?id=" + n)).poll.votes.alex;
+  got();
+  r = await say(A, { me: "blair" });
+  eq([r.status, r.error, await mine()], [409, "member", undefined], "one that belongs to another member is refused, whoever is signed in now");
+  await say(B, { me: "alex" });
+  r = await say(A, { me: "alex", age: 7200_000 });
+  eq([r.status, r.error, await mine()], [409, "newer", B], "one that waited two hours never takes the place of what the member answered since on another device");
+  set("2026-12-22T14:00:00");
+  eq((await say(A, { age: 3600_000 })).poll.votes.alex, A, "one that was given after the last saved answer goes in");
+  eq((await say(B, { age: 30_000 })).poll.votes.alex, B, "a few seconds on the way are no wait");
+  eq((await say(A, { age: "old" })).poll.votes.alex, A, "an age that is no number counts as none");
+  await call("PATCH", "?id=" + n, { body: { done: true } });
+  set("2026-12-22T12:00:00");
+  got();
 }
 
 section("A time for the calendar");
@@ -275,14 +317,17 @@ section("The window: nothing closes it, or ends the poll, by itself");
   set("2027-01-04T10:00:00");
   const html = readFileSync(join(HERE, "site/polls.html"), "utf8").match(/<dialog[\s\S]*<\/dialog>/)[0] + '<button id="cal-poll"></button><button id="poll-bar" hidden></button><ol id="up-list"></ol>';
   const page = fakePage(html), google = globalThis.fetch, opened = [];
-  let offline = false;
+  let offline = false, slow = null; // slow: a promise that the server waits for
   globalThis.fetch = async (u, init = {}) => {
     if (typeof u !== "string" || !u.startsWith("/api/polls")) return google(u, init);
     if (offline) throw new TypeError("Failed to fetch");
-    const { status, ...body } = await call(init.method || "GET", u.slice("/api/polls".length), { body: init.body });
+    if (slow && init.method) await slow;
+    const { status, ...body } = await call(init.method || "GET", u.slice("/api/polls".length), { body: init.body, member: signedIn });
     return new Response(JSON.stringify(body), { status });
   };
   let signedIn = "alex", lines = [];
+  const lineOf = (title) => { const x = lines.find((y) => y.includes(`>${title}<`)); return x ? x.match(/class="mt">([^<]*)/)[1] : ""; };
+  const kept = () => JSON.parse(page.storage.getItem("cal_unsent_polls") || "{}");
   const start = async () => { // the scripts of a page that has just been opened: a copy of their own each time
     const mod = copy("Asia/Seoul"), { closeOutside } = await mod("site/js/sheet.js"), { createPolls } = await mod("site/js/polls.js");
     closeOutside(page.$("#poll-dlg"));
@@ -311,12 +356,19 @@ section("The window: nothing closes it, or ends the poll, by itself");
   ({ polls } = await start());
   await polls.show(n);
   eq([mine(), keeps(), (await now(n)).votes], [30, true, {}], "and are still there after a reload");
+  eq(lineOf("Kick-off"), "Not saved yet", "its line says that they are not saved");
   offline = true;
   await page.press("[data-do=save]");
-  eq([dlg().open, keeps(), text(".dlg-err")], [true, true, "No connection. Your marks are kept in this browser."], "without a connection Save says so, and nothing is lost");
+  eq([dlg().open, keeps(), text(".pg-left"), lineOf("Kick-off"), text("#poll-bar span")], [true, false, "Not saved yet. It will be sent again by itself.", "Not saved yet", "Not saved yet"], "without a connection Save says so, in the window, in Upcoming and above the calendar");
+  eq([kept().list.map((e) => [e.id, e.slots.length]), kept().marks], [[[n, 60]], {}], "the answer stands in this browser");
+  page.win.dispatch("online");
+  await page.wait();
+  eq([(await now(n)).votes, kept().list.length], [{}, 1], "one more try in vain: it waits on");
   offline = false;
-  await page.press("[data-do=save]");
-  eq([Object.keys((await now(n)).votes), keeps(), dlg().open, page.$("#poll-bar").hidden], [["alex"], false, true, true], "Save sends them and leaves the window open");
+  page.win.dispatch("online");
+  await page.wait();
+  eq([Object.keys((await now(n)).votes), kept(), text(".pg-left"), dlg().open], [["alex"], {}, "Not yet: Blair", true], "the connection is back: it goes out by itself, and the window says who is still missing");
+  eq([page.$("#poll-bar").hidden, page.$("#poll-bar").classList.contains("quiet"), text("#poll-bar span")], [false, true, "1 of 2 answered"], "on a phone the line stays above the calendar, quietly: it is the way to the overlap");
 
   const before = S.events.length;
   choose();
@@ -347,7 +399,7 @@ section("The window: nothing closes it, or ends the poll, by itself");
   await polls.show(k);
   await page.press("[data-g=mine] .pg-d");
   await page.press("[data-do=close]");
-  eq([Object.keys((await now(k)).votes), (await now(k)).done, dlg().open], [["alex"], false, false], "Done closes the window only: what was marked is sent, the poll goes on");
+  eq([Object.keys((await now(k)).votes), (await now(k)).done, dlg().open], [["alex"], false, false], "Close window closes the window only: what was marked is sent, the poll goes on");
   await polls.show(k);
   eq([dlg().open, await beside()], [true, false], "with everything saved a press beside it closes it");
   await call("PATCH", "?id=" + k, { body: { pick: { day: "2027-01-05", t0: 600, t1: 660 } } });
@@ -357,22 +409,181 @@ section("The window: nothing closes it, or ends the poll, by itself");
   eq([dlg().open, opened.length], [false, 1], "a link to a poll that has ended with a time opens its event");
 
   await polls.start("Dinner");
+  const field = (k) => page.$(`#poll-form [name=${k}]`), change = (k, v) => { field(k).value = v; field(k).fire("change"); };
   eq([dlg().dataset.face, keeps(), await beside()], ["new", true, true], "a new poll with a title keeps its window open too");
-  page.$("[name=to]").value = "2027-01-06";
+  eq([field("hourFrom").value, field("hourTo").value], ["9", "24"], "it starts with the usual hours");
+  change("hourFrom", "23");
+  change("hourTo", "18");
+  eq([field("hourFrom").value, field("hourTo").value], ["17", "18"], "the other end goes along, so an hour is left at least");
+  change("from", "2027-01-08");
+  eq([field("to").value >= "2027-01-08", text("[data-wd=from]")], [true, "(Fri)"], "each day says its weekday");
+  field("to").value = "2027-01-09";
   page.win.dispatch("site:lang");
-  eq([page.$("[name=title]").value, page.$("[name=to]").value], ["Dinner", "2027-01-06"], "another language leaves what was typed");
+  eq([field("title").value, field("to").value, field("hourFrom").value], ["Dinner", "2027-01-09", "17"], "another language leaves what was typed");
+  page.$("#poll-form").fire("submit");
+  await page.wait();
+  const mineOne = (await call("GET")).polls.at(-1);
+  eq([mineOne.title, mineOne.t0, mineOne.t1, text("#poll-h"), page.doc.querySelectorAll("[data-g=mine] .pg-c i").length], ["Dinner", 1020, 1080, "Dinner", 4], "Post makes it with these hours and shows its grid");
+  eq(page.$("#poll-rename").hidden, false, "whoever asked finds a pencil beside the title");
+  await page.press("#poll-rename");
+  const nameIt = async (v) => { page.$("#poll-name input").value = v; page.$("#poll-name").fire("input"); page.$("#poll-name").fire("submit"); await page.wait(); };
+  eq([page.$("#poll-name input").value, page.$("#poll-h").hidden, keeps()], ["Dinner", true, false], "a field stands in its place");
+  page.$("#poll-name input").value = "Lunch";
+  page.$("#poll-name").fire("input");
+  eq(keeps(), true, "a title that was typed keeps the window open");
+  page.$("#poll-name input").fire("keydown", { key: "Escape" });
+  eq([dlg().open, page.$("#poll-name").hidden, text("#poll-h"), keeps()], [true, true, "Dinner", false], "Esc leaves the title as it was, and the window open");
+  await page.press("#poll-rename");
+  await nameIt("  ");
+  eq(page.$("#poll-name").hidden, false, "an empty one is not taken");
+  await nameIt("Dinner on Friday");
+  eq([text("#poll-h"), page.$("#poll-name").hidden, (await now(mineOne.id)).title, lineOf("Dinner on Friday")], ["Dinner on Friday", true, "Dinner on Friday", "Mark your times"], "the new title stands in the window, in the list and on the server");
+  await call("DELETE", "?id=" + mineOne.id);
+  await later();
   await page.press("[data-close]");
   eq(dlg().open, false, "the cross closes it");
+
+  const f1 = await asked("Budget");
+  await polls.load();
+  await polls.show(f1);
+  eq(page.$("#poll-rename").hidden, true, "nobody else finds the pencil");
+  await polls.start("Lunch");
+  eq([text(".pg-open"), page.doc.querySelectorAll(".pg-open [data-poll]").length], ["Still open: Budget", 1], "the form names the polls that are still open");
+  await page.press(".pg-open [data-poll]");
+  eq(text("#poll-h"), "Budget", "and leads to them");
+  await page.press("#poll-dlg [data-close]");
+
+  // Undo
+  await polls.show(f1);
+  const undo = () => page.$("[data-do=undo]"), day2 = () => page.press(page.doc.querySelectorAll("[data-g=mine] .pg-d")[1]);
+  eq(undo().disabled, true, "there is nothing to undo at first");
+  await page.press("[data-g=mine] .pg-d");
+  await day2();
+  eq([mine(), undo().disabled], [60, false], "after a stroke there is");
+  await page.press("[data-do=undo]");
+  eq([mine(), undo().disabled, keeps()], [30, true, true], "Undo takes the last stroke back, and only that one");
+  await page.press("[data-do=save]");
+  eq([undo().disabled, (await now(f1)).votes.alex.slice(0, 31)], [true, "1".repeat(30) + "0"], "saved");
+  await page.press("[data-do=none]");
+  await page.press("[data-do=none]");
+  eq([(await now(f1)).votes.alex, undo().disabled], ["none", false], "No time works is sent with the press");
+  await page.press("[data-do=undo]");
+  eq([(await now(f1)).votes.alex.slice(0, 31), mine(), keeps()], ["1".repeat(30) + "0", 30, false], "so taking it back is sent, too");
+  await day2();
+  await page.press("[data-do=none]");
+  await page.press("[data-do=none]");
+  await page.press("[data-do=undo]");
+  eq([(await now(f1)).votes.alex.slice(0, 31), mine(), keeps()], ["1".repeat(30) + "0", 60, true], "and marks that were not saved before it are there again, not saved");
+  await page.press("[data-do=save]");
+  await call("PATCH", "?id=" + f1, { member: "blair", body: { slots: "none" } });
+  await later();
+  eq(text(".pg-left"), "Everyone has answered.", "the last answer is in: the window says so");
+
+  // a slow answer, a window that closes and opens again
+  let let_go;
+  slow = new Promise((ok) => { let_go = ok; });
+  await polls.show(f1);
+  await day2();
+  await page.press("[data-do=save]");
+  eq([text(".pg-left"), dlg().dataset.v, keeps()], ["Everyone has answered.", "all", false], "an answer that is on its way shows at once, and nothing is said yet");
+  await page.press("[data-do=close]");
+  eq(dlg().open, false, "the window can go meanwhile");
+  slow = null;
+  let_go();
+  await page.wait(40);
+  eq([(await now(f1)).votes.alex.slice(28, 32), kept(), lineOf("Budget")], ["1100", {}, "2 of 2 answered"], "it is saved all the same");
+  await polls.show(f1);
+  dlg().close();
+  await polls.show(f1); // the close event of the first window comes now
+  await page.wait();
+  await page.press("[data-g=mine] .pg-d");
+  eq([dlg().open, mine(), page.$("[data-do=save]").disabled], [true, 0, false], "a poll that is opened again right after its window closed can be used");
+  await page.press("[data-do=undo]");
+  await page.press("[data-close]");
+  await call("DELETE", "?id=" + f1, { member: "blair" });
+
+  // no answer from the server for four seconds
+  const e0 = await asked("Snacks"), real = globalThis.setTimeout;
+  globalThis.setTimeout = (f, ms, ...a) => real(f, ms === 4000 ? 5 : ms, ...a); // SLOW in polls.js
+  slow = new Promise((ok) => { let_go = ok; });
+  await polls.load();
+  await polls.show(e0);
+  await page.press("[data-g=mine] .pg-d");
+  await page.press("[data-do=save]");
+  await page.wait(30);
+  eq([text(".pg-left"), lineOf("Snacks")], ["Not saved yet. It will be sent again by itself.", "Not saved yet"], "no answer after four seconds: it says so while it goes on waiting");
+  slow = null;
+  let_go();
+  await page.wait(40);
+  globalThis.setTimeout = real;
+  eq([text(".pg-left"), lineOf("Snacks"), Object.keys((await now(e0)).votes)], ["Not yet: Blair", "1 of 2 answered", ["alex"]], "and takes it back when the answer comes after all");
+  await page.press("[data-do=close]");
+  await call("DELETE", "?id=" + e0, { member: "blair" });
+
+  // it ends before the answer arrives
+  const e1 = await asked("Venue");
+  await polls.load();
+  await polls.show(e1);
+  await page.press("[data-g=mine] .pg-d");
+  offline = true;
+  await page.press("[data-do=close]");
+  eq([dlg().open, lineOf("Venue"), kept().list.length], [false, "Not saved yet", 1], "Close window on a weak signal: the answer waits, and the poll's line says so");
+  offline = false;
+  await call("PATCH", "?id=" + e1, { member: "blair", body: { pick: { day: "2027-01-05", t0: 600, t1: 660 } } });
+  await call("PATCH", "?id=" + e1, { member: "blair", body: { done: true, timed: true } });
+  await polls.load();
+  await page.wait(60);
+  eq([lineOf("Venue"), text("#poll-bar b"), text("#poll-bar span"), (await now(e1)).votes], ["Ended before your answer was saved", "Venue", "Ended before your answer was saved", {}], "the poll ended first: the answer is dropped, and its line says that");
+  page.reload(html);
+  ({ polls } = await start());
+  await page.wait();
+  eq(lineOf("Venue"), "Ended before your answer was saved", "also after a reload");
+  const shown = opened.length;
+  await polls.show(e1);
+  eq([dlg().open, text(".pg-left"), text(".pg-put b"), opened.length - shown], [true, "Ended before your answer was saved", "Picked", 0], "its window opens and says so");
+  await page.press("[data-close]");
+  eq([lineOf("Venue"), kept()], ["", {}], "then the line goes");
+
+  // another device
+  const e2 = await asked("Room");
+  await polls.load();
+  await polls.show(e2);
+  await page.press("[data-g=mine] .pg-d");
+  offline = true;
+  await page.press("[data-do=close]");
+  offline = false;
+  clock += 3 * 3600_000;
+  await call("PATCH", "?id=" + e2, { body: { slots: "0".repeat(30) + "1".repeat(30) } });
+  clock += 120_000;
+  await polls.load();
+  await page.wait(60);
+  eq([(await now(e2)).votes.alex, kept(), lineOf("Room")], ["0".repeat(30) + "1".repeat(30), {}, "1 of 2 answered"], "what I answered later on another device stays, and the old answer goes");
+  await call("DELETE", "?id=" + e2, { member: "blair" });
+
+  // the site has just been opened
+  await call("PATCH", "?id=" + (await asked("Rehearsal")), { body: { slots: "none" } });
+  page.reload(html);
+  offline = true;
+  ({ polls } = await start());
+  await polls.start();
+  eq([dlg().dataset.face, text("#poll-body p"), text("[data-do=again]")], ["wait", "Couldn't load the polls.", "Try again"], "Find a time waits for the list, and says when it does not come");
+  offline = false;
+  await page.press("[data-do=again]");
+  await page.wait();
+  eq([dlg().dataset.face, /Rehearsal/.test(text("#poll-body"))], ["list", true], "Try again: the polls that are open come first");
+  await page.press("[data-close]");
+  await call("DELETE", "?id=" + (await call("GET")).polls.find((x) => x.title === "Rehearsal").id, { member: "blair" });
+  await polls.load();
 
   const w = await asked("Hike"), say = () => page.doc.querySelectorAll(".pg-say").map((x) => x.textContent), pressed = () => page.$("[data-do=none]").getAttribute("aria-pressed");
   const faint = () => page.$("[data-g=mine]").classList.contains("no"), votesOf = async () => (await now(w)).votes;
   await polls.load();
   await polls.show(w);
-  eq([text("[data-do=none]"), pressed(), page.$("[data-do=save]").disabled, page.$("#poll-bar").hidden], ["No time works", "false", true, false], "a grid without a mark cannot be saved: it is no answer, and the poll waits");
+  eq([text("[data-do=none]"), pressed(), page.$("[data-do=save]").disabled, text("#poll-bar span")], ["No time works", "false", true, "Mark your times"], "a grid without a mark cannot be saved: it is no answer, and the poll waits");
   await page.press("[data-do=none]");
-  eq([await votesOf(), pressed(), faint(), say(), keeps(), dlg().open, page.$("#poll-bar").hidden], [{ alex: "none" }, "true", true, ["You said that no time works. Mark a time to change it.", "No time works: Alex"], false, true, true], "No time works is sent with one press, and the window says so and stays");
+  eq([await votesOf(), pressed(), faint(), say(), keeps(), dlg().open, text("#poll-bar span")], [{ alex: "none" }, "true", true, ["You said that no time works. Mark a time to change it.", "No time works: Alex"], false, true, "1 of 2 answered"], "No time works is sent with one press, and the window says so and stays");
   await page.press("[data-do=none]");
-  eq([await votesOf(), pressed(), faint(), say(), page.$("#poll-bar").hidden], [{}, "false", false, ["", ""], false], "pressed again it is taken back, and the poll waits again");
+  eq([await votesOf(), pressed(), faint(), say(), text("#poll-bar span")], [{}, "false", false, ["", ""], "Mark your times"], "pressed again it is taken back, and the poll waits again");
   await page.press("[data-do=none]");
   await page.press("[data-g=mine] .pg-d");
   eq([await votesOf(), mine(), pressed(), faint(), say(), keeps()], [{ alex: "none" }, 30, "false", false, ["", ""], true], "a time that is marked ends it on the screen, and waits for Save like every mark");
@@ -385,9 +596,9 @@ section("The window: nothing closes it, or ends the poll, by itself");
   offline = true;
   await page.press("[data-do=none]");
   await page.press("[data-do=none]");
-  eq([mine(), pressed(), keeps(), text(".dlg-err"), page.$("[data-do=save]").disabled], [0, "true", true, "No connection. Your marks are kept in this browser.", false], "without a connection the answer waits in this browser, and Save sends it later");
+  eq([mine(), pressed(), keeps(), text(".pg-left"), page.$("[data-do=save]").disabled], [0, "true", false, "Not saved yet. It will be sent again by itself.", false], "without a connection the answer waits in this browser, and Save tries it at once");
   await page.press("[data-do=none]");
-  eq([mine(), pressed(), keeps(), text(".dlg-err")], [30, "false", false, ""], "pressed again before that, the saved times are back");
+  eq([mine(), pressed(), keeps(), text(".pg-left")], [30, "false", false, "Not yet: Blair"], "pressed again before that, the saved times are back");
   offline = false;
   await page.press("[data-do=none]");
   await page.press("[data-do=none]");
@@ -434,8 +645,10 @@ section("The window: nothing closes it, or ends the poll, by itself");
   again = await start();
   await again.polls.show(z);
   await page.press("[data-g=mine] .pg-d");
+  again.forgetKept(true);
+  eq(Object.keys(page.storage).filter((x) => /poll/.test(x)), ["cal_unsent_polls"], "a session that only ended leaves them for the same member");
   again.forgetKept();
-  eq(Object.keys(page.storage).filter((x) => /poll/.test(x)), [], "and go when the member signs out");
+  eq(Object.keys(page.storage).filter((x) => /poll/.test(x)), [], "and they go when the member signs out");
 }
 
 section("Words");

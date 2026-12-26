@@ -1,0 +1,36 @@
+/* To-dos (js/todos.js): the list in the Research log for the week on screen, and the card in the calendar's right column.
+   Load after the design system's tokens.css and components.css. Hairlines and tokens; a member's own colour marks whose a line is. */
+
+/* ---------- Research log ---------- */
+.todo-block{margin:22px 0 6px;padding:16px 0 18px;border-top:.5px solid var(--sep2)}
+.todo-h{display:flex;align-items:baseline;gap:10px;margin:0 0 12px;font-size:15px;font-weight:600;letter-spacing:-.015em}
+.todo-h small{font-size:12.5px;font-weight:400;color:var(--ink3);font-variant-numeric:tabular-nums}
+/* the same look and the same right edge as the links over the logs (records.css) */
+.todo-h a{position:relative;margin:-4px 0 -4px auto;padding:4px 8px;border-radius:7px;font-size:12.5px;font-weight:500;letter-spacing:0;text-decoration:none;white-space:nowrap;color:var(--accent)}
+.todo-h a::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+@media (hover:hover){.todo-h a:hover{background:var(--fill)}}
+/* for a screen reader only: "Open:", "Done:" */
+.todo-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.todo-groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px 32px}
+.todo-who{display:flex;align-items:center;gap:7px;margin:0 0 6px;font-size:12.5px;font-weight:600;color:var(--ink2)}
+.todo-who::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
+.todo-g ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.todo-g li{position:relative;display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.45;color:var(--ink)}
+/* a dot for an open one, a tick for a done one: nothing that looks like a box to press */
+.todo-g li svg{flex:none;width:16px;height:16px;margin:2px 0 0 -4px;fill:var(--ink3)}
+.todo-g li svg path{fill:none;stroke:var(--ink3);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.todo-g li.done{color:var(--ink3)}
+.todo-g li.done span{text-decoration:line-through;text-decoration-color:var(--ink4)}
+.todo-g li span{min-width:0;overflow-wrap:anywhere}
+
+/* ---------- Calendar, right column ---------- */
+.todo-card[hidden]{display:none}
+.todo-card .card-h{justify-content:space-between}
+.todo-all,.todo-more{position:relative;font-size:12.5px;font-weight:500;color:var(--accent)}
+.todo-list{list-style:none;margin:0 -8px;padding:0;display:grid;gap:1px}
+.todo-list a{position:relative;display:grid;gap:1px;padding:7px 8px 7px 23px;border-radius:10px;color:inherit;text-decoration:none}
+@media (hover:hover){.todo-list a:hover{background:var(--fill)}}
+.todo-list a::before{content:"";position:absolute;left:9px;top:13px;width:7px;height:7px;border-radius:50%;background:var(--c)}
+.todo-t{font-size:13.5px;font-weight:500;line-height:1.4;letter-spacing:-.01em;color:var(--ink);overflow-wrap:anywhere}
+.todo-m{font-size:12px;line-height:1.45;color:var(--ink3)}
+.todo-more{display:inline-block;margin:6px 0 0}

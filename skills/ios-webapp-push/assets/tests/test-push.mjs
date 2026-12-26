@@ -17,11 +17,14 @@ const HERE = dirname(fileURLToPath(import.meta.url)), ASSETS = join(HERE, "..");
 const ORIGIN = "https://example-lab.pages.dev";
 const TMP = mkdtempSync(join(tmpdir(), "push-test-"));
 const put = (rel, text) => { mkdirSync(dirname(join(TMP, rel)), { recursive: true }); writeFileSync(join(TMP, rel), text.replaceAll("{{SITE_ORIGIN}}", ORIGIN)); };
-for (const f of ["lib/push.js", "lib/webpush.js", "functions/api/push/index.js", "functions/api/push/tick.js"]) put(f, readFileSync(join(ASSETS, f), "utf8"));
+for (const f of ["lib/push.js", "lib/webpush.js", "lib/push-test.js", "lib/notices.js", "lib/logs.js", "lib/lately.js", "functions/api/push/index.js", "functions/api/push/tick.js",
+  "functions/api/push/test.js", "functions/api/notices.js", "functions/api/lately.js"]) put(f, readFileSync(join(ASSETS, f), "utf8").replaceAll("{{ADMIN_MEMBER}}", "alex"));
 for (const f of ["gcal.js", "auth.js"]) put("lib/" + f, readFileSync(join(HERE, "stubs", f), "utf8"));
-const STORE = [join(ASSETS, "lib/store.js"), join(ASSETS, "../../cloudflare-free-plan/assets/lib/store.js")].find(existsSync);
-if (!STORE) { console.error("lib/store.js is missing: copy it from the skill cloudflare-free-plan."); process.exit(1); }
-put("lib/store.js", readFileSync(STORE, "utf8"));
+for (const f of ["store.js", "site.js"]) {
+  const at = [join(ASSETS, "lib", f), join(ASSETS, "../../cloudflare-free-plan/assets/lib", f)].find(existsSync);
+  if (!at) { console.error(`lib/${f} is missing: copy it from the skill cloudflare-free-plan.`); process.exit(1); }
+  put("lib/" + f, readFileSync(at, "utf8"));
+}
 put("lib/due.js", "export const dueNews = async (env) => { if (env.dueFails) throw new Error('made up'); return env.due || []; };"); // what lib/due.js would find
 const load = (rel) => import(pathToFileURL(join(TMP, rel)).href);
 const { encryptPayload, b64u, unb64u } = await load("lib/webpush.js");
@@ -120,6 +123,7 @@ function googleList(url) {
 }
 
 const devices = new Map();
+const tokens = []; // every VAPID header sent: { aud, auth, at }
 async function hmac(key, data) {
   const k = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return new Uint8Array(await crypto.subtle.sign("HMAC", k, data));
@@ -148,14 +152,19 @@ async function pushService(url, init) {
   const key = await crypto.subtle.importKey("raw", unb64u(m[4]), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
   assert.ok(await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, unb64u(m[3]), enc.encode(m[1] + "." + m[2])), "VAPID signature verifies");
   const claim = JSON.parse(new TextDecoder().decode(unb64u(m[2])));
-  assert.equal(claim.aud, "https://web.push.apple.com");
+  assert.equal(claim.aud, new URL(url).origin);
   assert.equal(claim.sub, ORIGIN);
   assert.ok(claim.exp * 1000 > NOW && claim.exp * 1000 <= NOW + 24 * 3600e3, "JWT exp within 24 h");
   assert.equal(init.headers["Content-Encoding"], "aes128gcm");
   const msg = await decrypt(dev, new Uint8Array(init.body));
-  // dev.replies: answers to give instead of 201, each a status or { status, title } (only for that kind of message)
-  const i = dev.replies.findIndex((x) => typeof x === "number" || x.title === msg.title);
-  const reply = i < 0 ? 201 : [dev.replies.splice(i, 1)[0]].map((x) => (typeof x === "number" ? x : x.status))[0];
+  tokens.push({ aud: claim.aud, auth: init.headers.Authorization, at: NOW });
+  // dev.replies: answers to give instead of 201, each a status or { status, title, body } (title: only for that kind of
+  // message); status 0: the connection fails
+  const i = dev.replies.findIndex((x) => typeof x === "number" || !x.title || x.title === msg.title);
+  const got = i < 0 ? 201 : dev.replies.splice(i, 1)[0];
+  const reply = typeof got === "number" ? got : got.status;
+  if (!reply) throw new TypeError("fetch failed: " + url);
+  if (got.body !== undefined) return [reply, got.body];
   if (reply === 201) dev.inbox.push({ ...msg, ttl: +init.headers.TTL, urgency: init.headers.Urgency, at: NOW });
   return [reply, null];
 }
@@ -163,17 +172,17 @@ async function pushService(url, init) {
 globalThis.fetch = async (input, init = {}) => {
   const url = new URL(typeof input === "string" ? input : input.url);
   let status, body;
-  if (url.hostname === "web.push.apple.com") [status, body] = await pushService(url.href, init);
+  if (["web.push.apple.com", "fcm.googleapis.com"].includes(url.hostname)) [status, body] = await pushService(url.href, init);
   else if (url.pathname.includes("/calendar/v3/calendars/") && url.pathname.endsWith("/events")) [status, body] = googleList(url);
   else throw new Error("unexpected fetch " + url.href);
-  return new Response(body == null ? null : JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  return new Response(body == null ? null : typeof body === "string" ? body : JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 };
 
-async function device(name) {
+async function device(name, base = "https://web.push.apple.com/3/device/") {
   const kp = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
   const pub = new Uint8Array(await crypto.subtle.exportKey("raw", kp.publicKey));
   const auth = crypto.getRandomValues(new Uint8Array(16));
-  const d = { name, endpoint: `https://web.push.apple.com/3/device/${name}`, priv: kp.privateKey, pub, auth, inbox: [], replies: [] };
+  const d = { name, endpoint: base + name, priv: kp.privateKey, pub, auth, inbox: [], replies: [] };
   d.json = { endpoint: d.endpoint, expirationTime: null, keys: { p256dh: b64u(pub), auth: b64u(auth) } };
   devices.set(d.endpoint, d);
   return d;
@@ -204,11 +213,11 @@ let res = await pushApi.onRequestGet({ env });
 let j = await res.json();
 ok(j.ready && /^[\w-]{87}$/.test(j.publicKey), "GET /api/push gives a VAPID public key (made on first use, kept in D1)");
 res = await pushApi.onRequestPost({ request: post("/api/push", { ...A.json, who: "alex", notifyNew: true, notifyBefore: true }), env });
-eq(await res.json(), { registered: true, notifyNew: true, notifyBefore: true, notifyTeam: true, notifyChat: true }, "device A (alex) is saved with every switch on");
+eq(await res.json(), { registered: true, notifyNew: true, notifyBefore: true, notifyTeam: true, notifyChat: true, notifyLog: true }, "device A (alex) is saved with every switch on");
 await pushApi.onRequestPost({ request: post("/api/push", { ...B.json, who: "blair" }), env });
 await pushApi.onRequestPost({ request: post("/api/push", { ...C.json, who: "casey", notifyNew: false }), env });
 res = await pushApi.onRequestPost({ request: post("/api/push?read", C.json), env });
-eq(await res.json(), { registered: true, notifyNew: false, notifyBefore: true, notifyTeam: true, notifyChat: true }, "?read returns device C's switches (new events off)");
+eq(await res.json(), { registered: true, notifyNew: false, notifyBefore: true, notifyTeam: true, notifyChat: true, notifyLog: true, keyed: "", gone: false }, "?read returns device C's switches (new events off), and where it stands: no key known yet, not gone");
 res = await pushApi.onRequestPost({ request: post("/api/push", { endpoint: "https://evil.example/x", keys: A.json.keys }), env });
 eq(res.status, 400, "an endpoint that isn't a known push service is refused");
 res = await pushApi.onRequestPost({ request: post("/api/push", { ...A.json, who: "mallory" }), env, data: { user: { member: "alex" } } });
@@ -344,7 +353,7 @@ section("Team news (notifyMembers, and what lib/due.js finds)");
   clear();
   gAdd({ title: "Lab tour", start: Date.parse("2027-01-19T10:00:00+09:00") });
   NOW += MIN; await tick();
-  eq([B.inbox.at(-1).title, B.inbox.at(-1).body, C.inbox.at(-1).title, C.inbox.at(-1).body], ["New event", "Tue 1/19 · 10:00 · Lab tour", "새 일정", "1/19 (화) 10:00 · Lab tour"], "events are worded in the device's language too");
+  eq([B.inbox.at(-1).title, B.inbox.at(-1).body, C.inbox.at(-1).title, C.inbox.at(-1).body], ["New event", "Tue 1/19 · 10:00 · Lab tour", "새 일정", "1/19 (화) · 10:00 · Lab tour"], "events are worded in the device's language too");
   await pushApi.onRequestPost({ request: post("/api/push", { ...C.json, lang: "en" }), env });
 }
 section("Changed and deleted events (notifyChanged)");
@@ -360,16 +369,19 @@ section("Changed and deleted events (notifyChanged)");
   await wait(2);
   eq(inboxes(), { A: 0, B: 0, C: 0 }, "a change waits five minutes for the next one");
   await wait(1);
-  eq([inboxes(), B.inbox[0].title, B.inbox[0].body, B.inbox[0].url], [{ A: 0, B: 1, C: 1 }, "Event changed", "Wed 1/20 · 15:00 · Dry run, room 2", `/?event=${e.id}&date=2027-01-20#calendar`], "then the others hear of both at once, with the last state");
+  eq([inboxes(), B.inbox[0].title, B.inbox[0].body, B.inbox[0].url], [{ A: 0, B: 1, C: 1 }, "Event changed", "Wed 1/20 · 15:00–16:00 · Dry run, room 2", `/?event=${e.id}&date=2027-01-20#calendar`], "then the others hear of both at once, with the last state and when it ends");
   await wait(8);
+  await change("alex", (x) => { x.description = "Bring the slides"; });
+  await wait(6);
+  eq(inboxes(), { A: 0, B: 1, C: 1 }, "never twice, and nobody hears of a new note");
   await change("alex", (x) => { x.location = "Room 101"; });
   await wait(6);
-  eq(inboxes(), { A: 0, B: 1, C: 1 }, "never twice, and nobody hears of a new place");
+  eq([inboxes(), B.inbox[1].title], [{ A: 0, B: 2, C: 2 }, "Event changed"], "a new place is told, like a new time");
   clear();
   await change("alex", (x) => { x.summary = "Dry run A"; });
   await change("blair", (x) => { x.summary = "Dry run B"; });
   await wait(6);
-  eq([inboxes(), A.inbox[0].body], [{ A: 1, B: 0, C: 1 }, "Wed 1/20 · 15:00 · Dry run B"], "two members one after the other: the last one to change it hears nothing");
+  eq([inboxes(), A.inbox[0].body], [{ A: 1, B: 0, C: 1 }, "Wed 1/20 · 15:00–16:00 · Dry run B"], "two members one after the other: the last one to change it hears nothing");
   clear();
   const near = gAdd({ title: "Stand-up", start: NOW + 13 * MIN, author: "alex" });
   await push.notifyCreated(env, strip(near), NOW);
@@ -382,7 +394,8 @@ section("Changed and deleted events (notifyChanged)");
   clear();
   await change("alex", (x) => { x.summary = "Dry run C"; });
   await push.notifyChanged(env, structuredClone(strip(e)), null, "casey", NOW);
-  eq([inboxes(), B.inbox[0].title, B.inbox[0].body], [{ A: 1, B: 1, C: 0 }, "Event cancelled", "Wed 1/20 · 15:00 · Dry run C"], "a deleted event is told at once");
+  eq([inboxes(), B.inbox[0].title, B.inbox[0].body], [{ A: 1, B: 1, C: 0 }, "Event cancelled", "Wed 1/20 · 15:00–16:00 · Dry run C"], "a deleted event is told at once");
+  eq(B.inbox[0].url, "/?date=2027-01-20#calendar", "and a tap opens its day, as there is no event to open");
   gDelete(e.id);
   await wait(6);
   eq(inboxes(), { A: 1, B: 1, C: 0 }, "and what waited about it is not sent any more");
@@ -392,6 +405,13 @@ section("Changed and deleted events (notifyChanged)");
   await change("alex", (x) => { x.summary = "Was over"; }, past);
   await wait(6);
   eq(inboxes(), { A: 0, B: 0, C: 0 }, "nothing about an event that is over");
+  const going = gAdd({ title: "Going on", start: NOW - 10 * MIN, author: "alex" });
+  await push.notifyChanged(env, structuredClone(strip(going)), null, "alex", NOW);
+  const today = new Date(NOW + 9 * 3600e3).toISOString().slice(0, 10);
+  const allDay = gAdd({ title: "Open day", start: Date.parse(today + "T00:00:00+09:00"), allDay: true, author: "alex" });
+  await push.notifyChanged(env, structuredClone(strip(allDay)), null, "alex", NOW);
+  eq([inboxes(), B.inbox.map((m) => m.title)], [{ A: 0, B: 1, C: 1 }, ["Event cancelled"]], "a deleted event: not once it has started, but an all-day one until its day is over");
+  clear();
 }
 section("Chat messages");
 {
@@ -411,7 +431,7 @@ section("A database from before the switch and the language");
   old.db.exec("CREATE TABLE push_subs (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, who TEXT NOT NULL DEFAULT '', notify_new INTEGER NOT NULL DEFAULT 1, notify_before INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)");
   old.db.exec(`INSERT INTO push_subs VALUES ('${A.endpoint}', '${A.json.keys.p256dh}', '${A.json.keys.auth}', 'alex', 0, 1, 1, 1)`);
   const again = await import(pathToFileURL(join(TMP, "lib/push.js")).href + "?old");
-  eq(await again.readSub({ DB: old }, { endpoint: A.endpoint, auth: A.json.keys.auth }), { registered: true, notifyNew: false, notifyBefore: true, notifyTeam: true, notifyChat: true }, "the devices stay, with what they had chosen");
+  eq(await again.readSub({ DB: old }, { endpoint: A.endpoint, auth: A.json.keys.auth }), { registered: true, notifyNew: false, notifyBefore: true, notifyTeam: true, notifyChat: true, notifyLog: true }, "the devices stay, with what they had chosen");
 }
 
 /* ---------- 7. gone devices and members ---------- */
@@ -430,6 +450,308 @@ await push.tick(signed, NOW);
 eq(db.rows("SELECT who FROM push_subs ORDER BY who").map((x) => x.who), ["alex", "blair"], "casey is off ALLOWED_EMAILS: the next tick forgets casey's new device");
 res = await pushApi.onRequestDelete({ request: new Request(ORIGIN + "/api/push", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: B.endpoint }) }), env });
 eq(db.rows("SELECT count(*) n FROM push_subs")[0].n, 1, "DELETE /api/push forgets device B");
+
+/* ---------- 7. what the push service said, and how far a device got ---------- */
+section("Answers of the push service");
+{
+  const { reasonOf } = await load("lib/webpush.js");
+  eq(reasonOf('{"reason":"BadJwtToken"}'), "BadJwtToken", "Apple's reason is read from the JSON");
+  eq(reasonOf('{"error":{"code":403,"message":"the VAPID credentials do not correspond","status":"PERMISSION_DENIED"}}'), "PERMISSION_DENIED: the VAPID credentials do not correspond", "Google's too");
+  eq(reasonOf("<HTML><TITLE>Unauthorized</TITLE><BODY><H1>push subscription has unsubscribed</H1></BODY>"), "push subscription has unsubscribed", "or plain text without its tags");
+  const leak = reasonOf(`no device at ${A.endpoint} with key ${A.json.keys.p256dh} or ${A.json.keys.p256dh.slice(0, 30)}`);
+  ok(leak === "no device at … with key … or …" && reasonOf("x ".repeat(400)).length <= 200, "addresses, keys and tokens are taken out, and it is cut to 200 characters");
+  eq([reasonOf(""), reasonOf("null"), reasonOf("{}")], ["", "", ""], "an empty answer is an empty reason");
+
+  // one message to a device that answers like this; → the job and the device afterwards
+  const H = await device("H", "https://fcm.googleapis.com/fcm/send/"), I = await device("I");
+  const save = (d, who, more = {}) => pushApi.onRequestPost({ request: post("/api/push", { ...d.json, who, ...more }), env });
+  await save(H, "casey", { notifyBefore: false }); await save(I, "blair", { notifyBefore: false });
+  const job = (d) => db.rows(`SELECT code, reason, attempts, next_at, done_at FROM push_jobs WHERE endpoint = '${d.endpoint}' AND kind = 'new' ORDER BY rowid DESC`)[0];
+  const row = (d) => db.rows(`SELECT last_code, last_reason, last_at FROM push_subs WHERE endpoint = '${d.endpoint}'`)[0];
+  const event = async () => { NOW += 5 * MIN; clear(); gAdd({ title: "Answer", start: NOW + 40 * 86400e3 }); await tick(); };
+
+  await event();
+  eq([job(I), row(I)], [{ code: 201, reason: "", attempts: 0, next_at: 0, done_at: NOW }, { last_code: 201, last_reason: "", last_at: NOW }], "201: the message and the device both say so, with the time");
+  for (const [status, reason] of [[400, "BadWebPushTopic"], [413, "PayloadTooLarge"]]) {
+    I.replies.push({ status, body: { reason } });
+    await event();
+    eq([job(I), row(I)], [{ code: status, reason, attempts: 0, next_at: 0, done_at: NOW }, { last_code: status, last_reason: reason, last_at: NOW }], `${status} ${reason}: finished, and not to be mistaken for a success`);
+  }
+  const before = tokens.at(-1).auth;
+  I.replies.push({ status: 403, body: { reason: "BadJwtToken" } });
+  await event();
+  eq([job(I).code, job(I).reason, job(I).attempts, job(I).next_at - NOW, row(I).last_code], [403, "BadJwtToken", 1, MIN, 403], "403 BadJwtToken: kept, and tried once more a minute later");
+  I.replies.push({ status: 403, body: { reason: "BadJwtToken" } });
+  NOW += MIN; await tick();
+  eq([job(I).code, job(I).next_at], [403, 0], "refused again: that was the last try");
+  ok(tokens.filter((x) => x.aud.includes("apple")).at(-1).auth !== before, "the second try had a fresh token");
+  for (const status of [429, 503]) {
+    I.replies.push({ status, body: { reason: status === 429 ? "TooManyRequests" : "ServiceUnavailable" } });
+    await event();
+    eq([job(I).code, job(I).attempts, job(I).next_at > NOW, I.inbox.length], [status, 1, true, 0], `${status}: kept, and tried again later`);
+    NOW += MIN; await tick();
+    eq([job(I).code, job(I).next_at, I.inbox.length, row(I).last_code], [201, 0, 1, 201], "then it goes through and the answer is 201");
+  }
+  I.replies.push(0);
+  await event();
+  eq([job(I).code, job(I).reason, job(I).attempts], [0, "TypeError", 1], "no connection: code 0 and only the error's name (its text could hold the address)");
+  NOW += MIN; await tick();
+  I.replies.push({ status: 404, body: { reason: "BadPath" } });
+  await event();
+  eq([job(I).code, job(I).reason, job(I).next_at, row(I)], [404, "BadPath", 0, undefined], "404: the message keeps it, the device is forgotten");
+  await save(H, "casey", { notifyNew: false }); // switched off after something was queued
+  db.prepare("INSERT INTO push_jobs (kind, event_id, start_ms, endpoint, title, body, url, tag, attempts, next_at, expires_at) VALUES ('new', 'byhand', 0, ?, 't', 'b', '/', 'x', 0, 1, ?)").bind(H.endpoint, NOW + 86400e3).run();
+  NOW += MIN; await tick();
+  eq([job(H).code, job(H).reason], [null, "not sent: switched off on this device"], "a message that was never sent says why, and has no code");
+
+  section("One token per push service");
+  tokens.length = 0;
+  await save(I, "blair"); await save(H, "casey", { notifyNew: true });
+  for (let i = 0; i < 5; i++) { NOW += 100 * MIN; await event(); }
+  const by = (h) => new Set(tokens.filter((x) => x.aud.includes(h)).map((x) => x.auth)).size;
+  eq([tokens.length >= 10, by("apple"), by("google")], [true, 1, 1], "almost nine hours of messages use one token each for Apple and Google (Apple: no new one more than once an hour)");
+  NOW += 3 * 60 * MIN; await event();
+  eq(by("apple"), 2, "a new one before the old one ends");
+
+  section("A device's key and address");
+  const cur = (await (await pushApi.onRequestGet({ request: new Request(ORIGIN + "/api/push"), env })).json()).publicKey, other = b64u(crypto.getRandomValues(new Uint8Array(65)));
+  const read = async (d) => (await pushApi.onRequestPost({ request: post("/api/push?read", d.json), env })).json();
+  await save(I, "blair", { key: cur });
+  eq((await read(I)).keyed, true, "registered with the current VAPID key");
+  await save(I, "blair", { key: other });
+  eq((await read(I)).keyed, false, "registered with another one: the page makes a new subscription");
+  await save(I, "blair", { key: "not a key" });
+  eq((await read(I)).keyed, false, "something that isn't a key changes nothing");
+  ok(db.rows("SELECT key_id FROM push_subs").every((x) => !x.key_id || x.key_id.length === 12), "only a short name of the key is kept");
+  const J = await device("J");
+  await save(I, "blair", { notifyTeam: false });
+  await save(J, "casey", { key: cur, old: I.endpoint });
+  ok((await read(I)).registered, "another member can't replace the device");
+  await save(J, "blair", { key: cur, old: I.endpoint });
+  eq([(await read(I)).registered, (await read(J)).notifyTeam, (await read(J)).keyed], [false, false, true], "the new address takes the old one's place and its switches");
+  await save(I, "blair");
+  eq((await read(I)).gone, false, "a subscription that is saved again is no longer gone");
+  for (const d of [H, I, J]) { devices.delete(d.endpoint); await pushApi.onRequestDelete({ request: new Request(ORIGIN + "/api/push", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: d.endpoint }) }), env }); }
+  clear();
+}
+
+/* ---------- 7b. how fast, how far ---------- */
+{
+  const env = { DB: new D1() }, db = env.DB;
+  const A = await device("A2"), B = await device("B2");
+  const post = (path, body, ua = "") => new Request(ORIGIN + path, { method: "POST", headers: { "Content-Type": "application/json", "User-Agent": ua }, body: JSON.stringify(body) });
+  const api = async (path, body, member, ua) => (await pushApi.onRequestPost({ request: post(path, body, ua), env, data: { user: { member } } })).json();
+  await api("/api/push", A.json, "alex"); await api("/api/push", B.json, "casey");
+
+  section("Arrival times");
+  await push.notifyMembers(env, { key: "p1", title: "New poll", body: "x", url: "/", tag: "t", by: "alex", expires: NOW + 2 * 86400e3 }, NOW);
+  eq([A.inbox.length, B.inbox.length], [0, 1], "team news goes out within the request, without a tick");
+  const got = B.inbox[0];
+  eq([got.urgency, got.ttl], ["high", 86400], "at once (urgency high), and for a day while the phone is off");
+  let [row] = db.rows("SELECT * FROM push_sent");
+  eq([row.n, row.who, row.kind, row.event_id, row.sent_at, row.code, row.got_at], [got.n, "casey", "team", "p1", NOW, 201, null], "the delivery is kept: whose, what, when, the answer");
+  NOW += 2000;
+  eq(await api("/api/push?got", { n: got.n }, "alex"), { kept: false }, "another member can't say that it arrived");
+  eq(await api("/api/push?got", { n: got.n }, "casey"), { kept: true }, "the device says that it showed it");
+  NOW += 5000;
+  eq([await api("/api/push?got", { n: got.n }, "casey"), db.rows("SELECT got_at - sent_at AS d FROM push_sent")[0].d], [{ kept: false }, 2000], "once; two seconds after it was sent");
+  eq([await api("/api/push?got", { n: "x' OR 1" }, "casey"), await api("/api/push?got", {}, "casey")], [{ kept: false }, { kept: false }], "anything else is not a number");
+
+  section("Turning on, step by step");
+  const SAMSUNG = "Mozilla/5.0 (Linux; Android 14; SAMSUNG SM-S921N) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/28.0 Chrome/130.0.0.0 Mobile Safari/537.36";
+  const id = "0123456789abcdef01234567", step = (b, member = "casey") => api("/api/push?try", { try: id, app: true, auto: false, ...b }, member, SAMSUNG);
+  await step({ step: "ask", ms: 0 }); await step({ step: "subscribe", ms: 900 }); await step({ step: "worker", ms: 800 });
+  await step({ step: "subscribe", error: "AbortError", detail: "no answer from https://fcm.googleapis.com/wp/secret-token " + "k".repeat(60), ms: 21000 });
+  const tries = () => db.rows("SELECT * FROM push_tries");
+  eq(tries().map((x) => [x.who, x.step, x.error, x.browser, x.app, x.ms]), [["casey", "subscribe", "AbortError", "Samsung Internet 28 · Android", 1, 21000]], "one row per try: where it stopped, the error, the browser; a step that arrives late changes nothing");
+  ok(!/https|secret|kkkk/.test(tries()[0].detail), "no address and no key in it");
+  await step({ step: "on", ms: 22000 }, "blair");
+  eq(tries()[0].step, "subscribe", "another member can't change it");
+  eq(await step({ step: "drop table", ms: 1 }), { kept: false }, "an unknown step is refused");
+  const asked = "permission default, then denied, query denied, visible, focus, was in the background, Android 16.0.0"; // askState in site/js/push.js
+  await step({ try: "f".repeat(24), step: "ask", error: "denied", detail: asked, ms: 9000 });
+  eq(tries().at(-1).detail, asked, "a question that failed keeps the permission before and after it, word for word");
+  for (let i = 0; i < 60; i++) await api("/api/push?try", { try: i.toString(16).padStart(24, "0"), step: "ask", ms: 0 }, "casey", SAMSUNG);
+  eq(tries().length, 40, "at most 40 tries an hour are kept");
+  eq(["Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Mobile Safari/537.36",
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1", ""].map(push.browserOf), ["Chrome 155 · Android", "Safari 18 · iPhone", ""], "the browser's name and version");
+
+  section("What the admin member can see (GET /api/push?state)");
+  const state = (member) => pushApi.onRequestGet({ request: new Request(ORIGIN + "/api/push?state"), env, data: member ? { user: { member } } : {} });
+  eq([(await state("casey")).status, (await state("")).status], [403, 403], "nobody else");
+  const st = await state("alex"), j = await st.json();
+  eq([st.status, j.devices.map((x) => [x.who, x.kind, x.code]), j.sent.length, j.tries.length], [200, [["alex", "apple", null], ["casey", "apple", 201]], 1, 40], "the admin: the devices with the last answer, the pushes and the tries");
+  ok(!JSON.stringify(j).includes("googleapis") && !JSON.stringify(j).includes("push.apple.com") && !JSON.stringify(j).includes(A.json.keys.auth), "no address and no key");
+  for (const d of [A, B]) devices.delete(d.endpoint);
+}
+
+/* ---------- 7c. whose reminder, in which language, the weekly log, taking news back ---------- */
+section("30 minutes before: the team's events and one's own");
+{
+  const was = [...devices.entries()];
+  const TEAM = { members: [{ id: "alex", name: "Alex", colorId: "7" }, { id: "blair", name: "Blair", colorId: "10" }, { id: "casey", name: "Casey", colorId: "6" }],
+    owners: [{ id: "team", colorId: "9" }, { id: "official", colorId: "11" }] }; // as team-site-setup's site/data/team.json
+  const files = { "/data/team.json": TEAM };
+  const e3 = { ...env, DB: new D1(), ASSETS: { fetch: async (q) => (files[new URL(q.url).pathname] ? Response.json(files[new URL(q.url).pathname]) : new Response("", { status: 404 })) } };
+  devices.clear();
+  NOW = Date.parse("2027-02-01T10:00:00+09:00");
+  const S = await device("own-alex"), J = await device("own-blair"), H = await device("own-casey");
+  for (const [d, who, lang] of [[S, "alex", "ko"], [J, "blair", undefined], [H, "casey", "en"]]) await push.saveSub(e3, push.subFrom(d.json), { who, lang }, NOW);
+  await push.tick(e3, NOW);
+  const own = async (shared, colorId) => {
+    clear();
+    const g = gAdd({ title: "Who", start: NOW + 32 * MIN });
+    if (shared) g.extendedProperties = { shared };
+    if (colorId) g.colorId = colorId;
+    for (let i = 0; i < 4; i++) { NOW += MIN; await push.tick(e3, NOW); }
+    return [S, J, H].map((d) => d.inbox.filter((m) => /^(In 30 minutes|30분 뒤 시작)$/.test(m.title)).length);
+  };
+  eq([await own({ owner: "team" }, "9"), await own({ owner: "official" }, "11")], [[1, 1, 1], [1, 1, 1]], "an event of the whole team or an official one: everybody");
+  eq([await own({ owner: "blair" }, "10"), await own({ owner: "alex" })], [[0, 1, 0], [1, 0, 0]], "a member's own event: that member alone");
+  eq([await own(null, "6"), await own(null, null), await own({ owner: "gone" }, "3")], [[0, 0, 1], [1, 1, 1], [1, 1, 1]], "made in Google Calendar: by its colour, as the calendar shows it; an owner nobody can tell: everybody");
+
+  section("In the language of the device");
+  const api = async (path, d, more, member) => (await pushApi.onRequestPost({ request: post(path, { ...d.json, ...more }), env: e3, data: { user: { member } } })).json();
+  const langs = () => e3.DB.rows("SELECT who, lang FROM push_subs ORDER BY who").map((x) => x.lang);
+  eq(langs(), ["ko", "en", "en"], "kept with the device; English where the page never said");
+  eq(Object.keys(await api("/api/push?read", J, { lang: "ko" }, "blair")).includes("lang"), false, "the page tells it at its next opening, in the request it makes anyway");
+  eq(langs(), ["ko", "ko", "en"], "and the server keeps it");
+  await api("/api/push?read", J, { lang: "fr" }, "blair"); await api("/api/push", J, { notifyLog: true }, "blair");
+  eq(langs(), ["ko", "ko", "en"], "another word, or none, changes nothing");
+  await api("/api/push", H, { lang: "ko" }, "casey"); await api("/api/push", H, { lang: "en" }, "casey");
+  const J2 = await device("own-blair-2");
+  await api("/api/push", J2, { old: J.endpoint }, "blair");
+  eq(langs(), ["ko", "ko", "en"], "a changed address keeps the language");
+  clear();
+  const lines = () => { const o = [H, J2].map((d) => d.inbox.map((m) => `${m.title} | ${m.body}`)); clear(); return o; };
+  const g1 = gAdd({ title: "Group meeting", start: Date.parse("2027-02-04T14:00:00+09:00"), author: "alex" });
+  await push.notifyCreated(e3, strip(g1), NOW);
+  eq(lines(), [["New event | Thu 2/4 · 14:00 · Group meeting"], ["새 일정 | 2/4 (목) · 14:00 · Group meeting"]], "a new event");
+  const f = (start, end) => ({ id: "x1", summary: "", start, end });
+  await push.notifyChanged(e3, f({ dateTime: "2027-02-04T14:00:00+09:00" }, { dateTime: "2027-02-04T15:00:00+09:00" }),
+    f({ dateTime: "2027-02-04T14:30:00+09:00" }, { dateTime: "2027-02-04T15:00:00+09:00" }), "alex", NOW);
+  NOW += 5 * MIN; await push.tick(e3, NOW);
+  eq(lines(), [["Event changed | Thu 2/4 · 14:30–15:00 · (no title)"], ["일정 변경 | 2/4 (목) · 14:30–15:00 · (제목 없음)"]], "a changed one");
+  await push.notifyChanged(e3, f({ date: "2027-02-04" }, { date: "2027-02-06" }), null, "alex", NOW);
+  eq(lines(), [["Event cancelled | Thu 2/4 – Fri 2/5 · (no title)"], ["일정 취소 | 2/4 (목) – 2/5 (금) · (제목 없음)"]], "a cancelled one");
+  for (let i = 0; i < 5; i++) gAdd({ title: "Imported " + i, start: Date.parse("2027-02-09T00:00:00+09:00") + i * 86400e3, allDay: true });
+  await push.tick(e3, NOW += MIN);
+  eq(lines(), [["New events | 5 events added · from Tue 2/9"], ["새 일정 | 일정 5개 추가 · 2/9 (화)부터"]], "many at once");
+  gAdd({ title: "Soon", start: NOW + 29 * MIN });
+  await push.tick(e3, NOW += MIN);
+  const soon = lines().map((l) => l.find((x) => /^(In 30 minutes|30분)/.test(x))?.split(" · ")[0]); // its own "New event" comes too, in either order
+  eq(soon, ["In 30 minutes | Mon 2/1", "30분 뒤 시작 | 2/1 (월)"], "30 minutes before");
+  await push.notifyMembers(e3, { key: "poll:new:9", by: "alex", title: { en: "New poll", ko: "새 투표" }, body: { en: "Weekly · Thu 2/4 – Fri 2/5", ko: "Weekly · 2/4 (목) – 2/5 (금)" }, url: "/?poll=9#calendar", expires: NOW + 86400e3 }, NOW);
+  eq(lines(), [["New poll | Weekly · Thu 2/4 – Fri 2/5"], ["새 투표 | Weekly · 2/4 (목) – 2/5 (금)"]], "team news: { en, ko } in the device's language");
+  await push.notifyMembers(e3, { key: "chat:1", kind: "chat", by: "alex", title: "Alex", body: "Hi", url: "/?chat=1", tag: "chat", expires: NOW + 3600e3 }, NOW);
+  eq(lines(), [["Alex | Hi"], ["Alex | Hi"]], "the chat: the name and the words as they are");
+  const W = push.WORDS;
+  eq(Object.keys(W.ko), Object.keys(W.en), "every word there is in both languages");
+  ok(Object.values(W.ko).every((v) => /[가-힣]/.test(typeof v === "function" ? v(1, "") : v)), "and the Korean ones are Korean");
+
+  section("Weekly log (lib/logs.js through lib/due.js)");
+  const logs = await load("lib/logs.js");
+  files["/data/records.json"] = { weeks: [
+    { no: 2, end: "2027-01-25", dir: "logs/week02_0119", people: {} },
+    { no: 3, end: "2027-02-01", dir: "logs/week03_0126", people: { alex: { md: "# Week 3\n\n- Done:\n- Next:\n\n<!-- write here -->\n" }, blair: { md: "# Week 3\n\nThe solver runs on the coarse grid." } } },
+  ] };
+  const at = (hm) => Date.parse(`2027-02-01T${hm}:00+09:00`);
+  eq(await logs.logReminders(e3, at("20:59")), [], "not before 21:00 of the week's last day");
+  const [item] = await logs.logReminders(e3, at("21:00"));
+  eq([item.kind, item.key, item.to, item.url, item.expires], ["log", "log:logs/week03_0126", ["alex", "casey"], "/#records/3", Date.parse("2027-02-02T00:00:00+09:00")], "at 21:00: the members whose log is missing or still the template");
+  eq([await logs.logReminders(e3, Date.parse("2027-02-02T00:00:00+09:00")), await logs.logReminders(e3, Date.parse("2027-01-31T21:30:00+09:00"))], [[], []], "nothing once the week has closed, nor on another day");
+  await api("/api/push", H, { notifyLog: false }, "casey");
+  clear();
+  NOW = at("21:01");
+  e3.due = await logs.logReminders(e3, NOW);
+  await push.tick(e3, NOW); await push.tick(e3, NOW += MIN);
+  const log = (d) => d.inbox.filter((m) => m.tag === "log-3");
+  eq([log(S).length, log(J2).length, log(H).length], [1, 0, 0], "once to alex's device; blair has written, casey's switch is off");
+  eq([log(S)[0].title, log(S)[0].body, log(S)[0].ttl], ["3주차 일지", "이번 주 일지가 아직 비어 있습니다. 오늘 자정에 마감됩니다.", Math.round((Date.parse("2027-02-02T00:00:00+09:00") - at("21:01")) / 1000)], "in the device's language, and the push service gives it up at midnight");
+  e3.due = null;
+
+  section("Taking news back (forgetMembers)");
+  clear();
+  H.replies.push(500);
+  await api("/api/push", H, { notifyChat: true }, "casey");
+  await push.notifyMembers(e3, { key: "chat:2", kind: "chat", by: "alex", title: "Alex", body: "Wrong room", url: "/?chat=2", tag: "chat", expires: NOW + 3600e3 }, NOW);
+  eq([J2.inbox.length, H.inbox.length], [1, 0], "one device got it, the other one is to be tried again");
+  await push.forgetMembers(e3, "chat:2");
+  for (let i = 0; i < 3; i++) await push.tick(e3, NOW += MIN);
+  eq([H.inbox.length, e3.DB.rows("SELECT count(*) n FROM push_jobs WHERE event_id = 'chat:2'")[0].n], [0, 0], "the message was deleted: what waited is not sent, and nothing of it stays");
+  const news = await load("lib/news.js").catch(() => null);
+  ok(!news || typeof news.forgetMembers === "function", "lib/news.js passes forgetMembers on, for team-chat");
+  devices.clear();
+  for (const [k, d] of was) devices.set(k, d);
+  clear();
+}
+
+/* ---------- 7d. the test notification (lib/push-test.js) ---------- */
+section("Test notification (only the admin member, {{ADMIN_MEMBER}} = alex here)");
+{
+  const testApi = await load("functions/api/push/test.js");
+  const tests = () => Object.fromEntries([...devices.values()].map((d) => [d.name, d.inbox.filter((m) => /^(Test notification|알림 시험)$/.test(m.title)).length]));
+  const me = (member) => ({ user: { member } });
+  const ask = (member) => pushApi.onRequestGet({ request: new Request(ORIGIN + "/api/push?state"), env, data: me(member) });
+  // the last test out of the state, as js/push-test.js reads it
+  const last = (s) => { const all = s.sent.filter((x) => x.kind === "test"); return all.filter((x) => x.event_id === all[0].event_id); };
+  const send = (member, b) => testApi.onRequestPost({ request: post("/api/push/test", b), env, data: me(member) });
+  const T1 = await device("T1", "https://fcm.googleapis.com/fcm/send/"), T2 = await device("T2"), T3 = await device("T3", "https://fcm.googleapis.com/fcm/send/");
+  await pushApi.onRequestPost({ request: post("/api/push", { ...T1.json, who: "blair", notifyNew: false, notifyLog: false }), env });
+  await pushApi.onRequestPost({ request: post("/api/push", { ...T2.json, who: "casey" }), env });
+  NOW += 1000;
+  await pushApi.onRequestPost({ request: post("/api/push", { ...T3.json, who: "casey", lang: "ko" }), env });
+  clear();
+  const none = { A: 0, B: 0, C: 0, D: 0, T1: 0, T2: 0, T3: 0 };
+
+  eq([(await ask("blair")).status, (await ask("casey")).status, (await send("casey", { send: "x" })).status], [403, 403, 403], "only the admin may list or send; the others get 403");
+  eq([(await testApi.onRequestPost({ request: post("/api/push/test", { send: "x" }), env, data: {} })).status, (await testApi.onRequestPost({ request: post("/api/push/test", { send: "x" }), env: {}, data: me("alex") })).status], [401, 503], "signed out 401, no database 503");
+  let st = await (await ask("alex")).json();
+  eq(st.devices.map((d) => [d.who, d.kind]), [["alex", "apple"], ["blair", "google"], ["casey", "apple"], ["casey", "google"]], "the list says whose device and which push service");
+  ok(!st.sent.some((x) => x.kind === "test") && st.devices.every((d) => d.since <= NOW), "with the day it was registered, and no test yet");
+  ok(!/https:|p256dh|auth/.test(JSON.stringify(st)), "no endpoint or key is sent to the page");
+  NOW += MIN; await tick();
+  eq(tests(), none, "looking at the list and the minute tick send nothing");
+
+  clear(); // the tick's own reminders
+  eq((await send("alex", { send: "not-this-list" })).status, 409, "a list other than the one shown is refused");
+  eq((await send("alex", {})).status, 400, "a press without a list is refused");
+  eq(tests(), none, "and nothing went out");
+
+  T2.replies.push({ status: 410, body: { reason: "Unregistered" } }); T3.replies.push({ status: 503, body: "" });
+  const [r1, r2] = await Promise.all([send("alex", { send: st.list }), send("alex", { send: st.list })]);
+  eq([r1.status, r2.status].sort(), [200, 429], "two presses at once: one goes out, the other waits");
+  const sent = await (r1.status === 200 ? r1 : r2).json();
+  eq(tests(), { ...none, A: 1, T1: 1 }, "one push per device, also with its switches off");
+  eq([T1.inbox[0].title, T1.inbox[0].body], ["Test notification", "If you can see this, tap it to open it."], "title and body, in the device's language");
+  ok(T1.inbox[0].url === `/?test=${T1.inbox[0].n}#calendar` && /^[\w-]{16}$/.test(T1.inbox[0].n) && T1.inbox[0].n !== A.inbox[0].n, "each link carries the number of its own delivery");
+  eq([T1.inbox[0].ttl, T1.inbox[0].urgency], [86400, "high"], "sent the way the real ones are");
+  eq(last(sent).map((d) => [d.who, d.service, d.code, d.reason, d.got_at, d.opened_at]).sort(), [["alex", "apple", 201, "", null, null], ["blair", "google", 201, "", null, null], ["casey", "apple", 410, "Unregistered", null, null], ["casey", "google", 503, "", null, null]], "the result keeps the push service's answer per device");
+  ok(last(sent).every((d) => d.sent_at === NOW) && !JSON.stringify(sent).includes(T1.inbox[0].n), "with the time, without the numbers");
+  eq([sent.gone.find((g) => g.who === "casey").code, sent.devices.find((d) => d.who === "casey").code], [410, 503], "the list shows what was lost and the last answer of what is left");
+  eq(sent.devices.length, 3, "the expired device (410) is forgotten, the busy one (503) stays");
+
+  const n = T1.inbox[0].n, got = (member, n) => pushApi.onRequestPost({ request: post("/api/push?got", { n }), env, data: me(member) });
+  eq((await (await send("casey", { opened: n })).json()).ok, false, "someone else's number does not count");
+  await got("blair", n);
+  NOW += 20_000;
+  eq((await (await send("blair", { opened: n })).json()).ok, true, "the member pressed it on their own device");
+  const at = NOW;
+  NOW += 5_000;
+  await send("blair", { opened: n });
+  await got("blair", n);
+  st = await (await ask("alex")).json();
+  eq(last(st).filter((d) => d.who === "blair").map((d) => [d.got_at, d.opened_at]), [[at - 20_000, at]], "when it was put up and when it was pressed are kept, the first time each");
+  eq((await (await send("blair", { opened: "' OR 1=1" })).json()).ok, false, "anything but a number of that form is ignored");
+
+  eq((await send("alex", { send: st.list })).status, 429, "less than a minute after the last test: wait");
+  NOW += MIN; clear();
+  eq((await send("alex", { send: st.list })).status, 200, "a minute later it can go out again");
+  eq(tests(), { ...none, A: 1, T1: 1, T3: 1 }, "to the devices that are left");
+  eq(T3.inbox[0].title, "알림 시험", "a device whose page is in Korean gets it in Korean");
+  ok(!db.rows("SELECT * FROM push_sent").some((x) => /https:/.test(JSON.stringify(x))), "the table keeps no endpoint");
+  clear();
+}
 
 /* ---------- 8. the minute tick and the sign-in gate ---------- */
 section("Tick secret (the gate's MACHINE entry: \"/api/push/tick\": { header: \"X-Push-Tick\", allowed: tickAllowed })");

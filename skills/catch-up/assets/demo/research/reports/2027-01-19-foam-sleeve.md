@@ -6,7 +6,7 @@
 
 - **Who and where:** Casey, on the bench of Example Lab, 19 January 2027; decided by all three at the weekly sync of 14 January.
 - **The problem then:** With greased ends the middle still hung 5.7 K below the straight line, and half of the heat never arrived.
-- **Known before:** A foam sleeve of 10 mm cuts the lost heat to a fifth on a copper rod ([Lindqvar & Oster 2016](../notes/2016-lindqvar-sleeve.md)).
+- **Known before:** A foam sleeve of 10 mm cuts the lost heat to a fifth on a copper rod ([Lindqvar & Oster 2016](../../references/notes/2016-lindqvar-sleeve.md)).
 - **What they tried, and why:** The same foam in the same thickness, cut in one piece, because a gap along the rod would undo half of the gain.
 - **What came out:** The middle rose from 44.3 °C to 48.9 °C, and the heat lost on the way fell from 50 % to 13 %.
 - **What came next:** Two thicknesses of foam are planned, see [what is still open](../path/05-what-is-open.md).

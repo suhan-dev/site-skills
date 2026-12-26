@@ -1,0 +1,12 @@
+# One sentence per paper note (made up for the demo)
+2005-hollis-blocks | A copper block held at a fixed temperature keeps the end of a rod within 0.2 K of the block, if the contact is pressed.
+2009-oster-rods-that-sag | In a bare rod heated at one end, the middle stands up to 8 K below the straight line between the ends, because the side loses heat to the room.
+2011-arden-gap | Pressing a rod against its block with 1 to 10 N lowers the temperature step at the contact from 9 K to 3 K; above 8 N the step does not change.
+2012-venn-what-the-room-takes | A model of the side loss with one heat transfer coefficient predicts the sag of a bare rod within 1 K for rods up to 60 mm.
+2014-quill-filling-the-gap | Between rod and block, aluminium foil halves the temperature step at the contact and heat grease brings it to a quarter, in rods of 60 mm.
+2015-pell-wandering-sensors | Eight thermocouples on one rod disagree by up to 0.4 K until they are compared with each other in a bath at two temperatures.
+2016-lindqvar-sleeve | A foam sleeve of 10 mm around a 60 mm rod cuts the side loss to a fifth and the sag in the middle from 8 K to 2 K.
+2016-lindqvar-sleeve-tables | The tables of the sleeve paper give the temperature of every sensor with and without the sleeve, at three heater settings.
+2018-marrow-how-long | A rod reaches its steady profile after about four times L squared over the thermal diffusivity; for a 300 mm copper rod that is about 50 minutes.
+2020-quill-grease-that-lasts | Heat grease keeps the temperature step at the contact below 2 K over twenty heatings; foil creases and loses half of its effect.
+2022-tamsin-review | The review collects 40 measurements of rod profiles and finds the side loss larger than the contact loss in every rod longer than 100 mm.

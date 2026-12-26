@@ -1,0 +1,85 @@
+{
+ "format": "run-record/1",
+ "id": "2027-01-11_alex_crank-nicolson-41-6s",
+ "title": "Crank-Nicolson, 41 points, step 6 s",
+ "task": "T1",
+ "status": "check",
+ "conditions": {
+  "purpose": "Which scheme is accurate enough for the study of the loss to the air",
+  "target": "one straight aluminium rod, 0.5 m, 10 mm thick, warm everywhere at the start",
+  "model_on": [
+   "conduction along the rod",
+   "ends held at 20 C"
+  ],
+  "model_off": [
+   "loss to the air",
+   "contact at the ends",
+   "spread between rods"
+  ],
+  "parameters": [
+   {
+    "symbol": "L",
+    "meaning": "length of the rod",
+    "value": 0.5,
+    "unit": "m",
+    "source": "the test rod"
+   },
+   {
+    "symbol": "alpha",
+    "meaning": "thermal diffusivity",
+    "value": 9.8e-05,
+    "unit": "m2/s",
+    "source": "aluminium, table value"
+   },
+   {
+    "symbol": "T0",
+    "meaning": "temperature at the start",
+    "value": 60,
+    "unit": "C",
+    "source": "assumed; the oven gives 55 to 65"
+   },
+   {
+    "symbol": "Tend",
+    "meaning": "temperature of both ends",
+    "value": 20,
+    "unit": "C",
+    "source": "assumed; the room"
+   }
+  ],
+  "operation": "1200 s of cooling, compared with the exact series every 60 s at every point",
+  "environment": "still air at 20 C",
+  "numerics": "Crank-Nicolson; 41 points; step 6 s; 200 steps",
+  "random": "none",
+  "run": {
+   "script": "code/rod.py",
+   "command": "python3 code/rod.py records",
+   "commit": "3f1c2a7",
+   "versions": "Python 3.13.18",
+   "hardware": "4 CPUs, x86_64, Linux",
+   "seconds": 0.066
+  },
+  "repeat": "computed twice, the same numbers",
+  "limits": "Compared with the exact series only. A constant start is the hardest case: the ends jump by 40 K at t = 0."
+ },
+ "metrics": [
+  {
+   "name": "error_worst",
+   "case": "60 to 1200 s",
+   "value": 0.1882,
+   "unit": "K",
+   "limit": 0.1
+  },
+  {
+   "name": "error_mean",
+   "case": "60 to 1200 s",
+   "value": 0.003034,
+   "unit": "K"
+  },
+  {
+   "name": "time_to_1K",
+   "case": "model, middle",
+   "value": 1016.26,
+   "unit": "s"
+  }
+ ]
+}

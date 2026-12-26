@@ -1,7 +1,8 @@
 // What each member has read in Catch up (site/js/ticks.js asks and sends). Storage: lib/catchup.js. The frame (sign-in, errors):
 // lib/api.js.
-//   GET   /api/catchup?since=N   → { me, now, since, read: { member: { item: [ms, rev] } }, places: { member: [item, heading, ms] } }
-//                                  read: all rows of the members with a change after N, the `since` of an earlier answer; without it everybody's
+//   GET   /api/catchup?since=N   → { me, now, since, read: { member: { item: [ms, rev] } }, at: { member: number }, places: { member: [item, heading, ms] } }
+//                                  read: all rows of the members with a change after N, the `since` of an earlier answer; without it everybody's.
+//                                  at: everybody's own number, by which a browser sees that the database was put back
 //   POST  /api/catchup           { member, since, ticks: [[item, ms, rev]], place: [item, heading, ms] }: my changes since the last time,
 //                                  at most 200, rev 0 = not read after all → the same, and got: { item: [ms, rev] }, refused: [item]
 // Everybody sees all, everybody changes only their own. `member` says whose browser it is, so that one's ticks never become another's

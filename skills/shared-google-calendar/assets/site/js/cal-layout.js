@@ -34,7 +34,7 @@ export function place(e) {
   return p;
 }
 
-// Bars of one week in lanes (rows): all-day before timed, earlier first, longer first. Each bar takes the first lane
+// Bars of one week in lanes (rows): to-dos after the events, all-day before timed, earlier first, longer first. Each bar takes the first lane
 // that is free on all its days. hiddenPerDay: how many bars of each day fall below the last lane that is shown ("+n more").
 export function layoutWeek(weekStart, evs, visible = () => true, most = MAX_LANES) {
   const weekEnd = addDays(weekStart, 6);
@@ -46,7 +46,7 @@ export function layoutWeek(weekStart, evs, visible = () => true, most = MAX_LANE
       const en = Math.min(6, diffDays(weekStart, p.de));
       return { e, s, en, span: en - s + 1, bar: !p.grid };
     })
-    .sort((a, b) => (b.bar - a.bar) || (a.s - b.s) || (b.span - a.span) || ((place(a.e).top ?? -1) - (place(b.e).top ?? -1)) || a.e.title.localeCompare(b.e.title));
+    .sort((a, b) => (!!a.e.todo - !!b.e.todo) || (b.bar - a.bar) || (a.s - b.s) || (b.span - a.span) || ((place(a.e).top ?? -1) - (place(b.e).top ?? -1)) || a.e.title.localeCompare(b.e.title));
   const lanes = [];
   const perDay = Array(7).fill(0);
   const shown = Array(7).fill(0);

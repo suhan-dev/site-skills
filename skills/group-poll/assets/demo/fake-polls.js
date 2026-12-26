@@ -1,7 +1,10 @@
 // A stand-in for functions/api/polls.js inside the page, beside the calendar's (shared-google-calendar demo/fake-api.js): the demo
-// runs on any static server. Three polls: one that waits for your answer, one that everybody has answered, one with a time on the
-// calendar already, for which Blair can make no time. The answers of the others are made up.
+// runs on any static server. Three polls: one that waits for your answer, one that everybody has answered, one with hours of
+// its own, for which Blair can make no time. The answers of the others are made up.
 //   ?other=ends    somebody else ends the first poll 10 seconds after the page has opened: an open window says so and stays
+//   ?now=…         the time that the page believes it is, as in the calendar's demo
+//   window.demoOffline = true    no answer from the server until it is false again: what is saved then waits in this browser
+//                                (dispatchEvent(new Event("online")) sends it at once)
 import { addDays, todayYMD, dow } from "../site/js/cal-util.js";
 import { rows, dayCount, NONE } from "../site/js/poll-grid.js";
 
@@ -21,7 +24,7 @@ function when(p, f) {
 const polls = [
   poll({ title: "Kick-off", member: "blair", from: next, to: addDays(next, 6) }),
   poll({ title: "Poster review", from: addDays(next, 7), to: addDays(next, 16) }),
-  poll({ title: "Dinner after the talk", member: "casey", from: addDays(next, 2), to: addDays(next, 4) }),
+  poll({ title: "Dinner after the talk", member: "casey", from: addDays(next, 2), to: addDays(next, 4), t0: 1020, t1: 1380 }),
 ];
 polls[0].votes = { blair: when(polls[0], (d) => (d < 5 ? [[10, 12], [14, 18]] : [])), casey: when(polls[0], (d) => (d % 2 ? [[11, 16]] : [[13, 17], [19, 22]])) };
 polls[1].votes = { alex: when(polls[1], (d) => (d % 7 < 5 ? [[13, 18]] : [])), blair: when(polls[1], () => [[15, 20]]), casey: when(polls[1], (d) => (d % 3 ? [[9, 17]] : [])) };
@@ -35,13 +38,14 @@ const calendar = window.fetch.bind(window); // the calendar's stand-in
 window.fetch = async (input, init = {}) => {
   const u = new URL(typeof input === "string" ? input : input.url, location.href);
   if (u.pathname !== "/api/polls") return calendar(input, init);
+  if (window.demoOffline) throw new TypeError("offline");
   await new Promise((r) => setTimeout(r, 120));
   const method = (init.method || "GET").toUpperCase(), b = init.body ? JSON.parse(init.body) : {}, one = u.searchParams.get("id");
   const p = polls.find((x) => x.id === Number(one));
   if (one && !p) return no(404, "none", "No such poll.");
-  if (method === "GET") return json(p ? { poll: p, me: ME } : { polls: polls.filter((x) => !x.done), me: ME });
+  if (method === "GET") return json(p ? { poll: p, me: ME } : { polls: polls.filter((x) => !x.done), me: ME, hours: [T0 / 60, T1 / 60] });
   if (method === "POST") {
-    polls.push(poll({ title: b.title, from: b.from, to: b.to }));
+    polls.push(poll({ title: b.title, from: b.from, to: b.to, t0: b.hourFrom * 60, t1: b.hourTo * 60 }));
     return json({ poll: polls.at(-1) }, 201);
   }
   if (method === "DELETE") {
@@ -52,6 +56,7 @@ window.fetch = async (input, init = {}) => {
   const put = (o) => { polls[polls.indexOf(p)] = { ...p, ...o }; return polls.find((x) => x.id === p.id); };
   if (typeof b.done === "boolean") return json({ poll: put({ done: b.done, timed: b.done && !!b.timed && !!p.pick }) });
   if (p.done) return no(409, "done", "This poll has ended.");
+  if (b.title) return p.member === ME ? json({ poll: put({ title: b.title }) }) : no(403, "maker", "Only the member who asked can change the title.");
   if (b.slots) {
     const { [ME]: mine, ...others } = p.votes; // nothing marked: no answer
     return json({ poll: put({ votes: b.slots === NONE || b.slots.includes("1") ? { ...others, [ME]: b.slots } : others }) });

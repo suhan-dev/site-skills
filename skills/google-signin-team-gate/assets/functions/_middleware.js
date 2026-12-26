@@ -1,5 +1,5 @@
 import { googleOn, googleAuthUrl, verifyIdToken, startSession, currentUser, endSession, sessionCookie, nonceCookie, randomToken,
-  readCookie as cookieOf, NONCE, AUTH_PATH } from "../lib/auth.js";
+  readCookie as cookieOf, SID, NONCE, AUTH_PATH } from "../lib/auth.js";
 // Optional, from other skills (uncomment when you add them, and see REWRITES, MACHINE and HEAD_EXTRA below):
 // import { readerRewrite } from "../lib/reader-route.js";   // lecture-notes-reader
 // import { tickAllowed } from "../lib/push.js";              // ios-webapp-push
@@ -42,9 +42,24 @@ export const REWRITES = [
 //   const HEAD_EXTRA = (origin) => ogTags(origin, { siteName: SITE_NAME, title: SITE_NAME, description: DESCRIPTION });
 const HEAD_EXTRA = (origin) => `<meta name="description" content="${esc(DESCRIPTION)}">`;
 
+// What the site keeps in this browser's localStorage for a member (a fast start: the calendar's last answer, …) goes when
+// the sign-in page shows, so the next member on this browser never starts with the last one's. A name ending in * is a
+// prefix. shared-google-calendar: "cal_kept*" (its forgetKept); group-poll: "cal_unsent*"; team-chat: "site_unsent"; add what
+// other features keep.
+const FORGET = ["cal_kept*", "cal_unsent*", "site_unsent"];
+// Of those, what was being written and is not sent yet stays when the session only ended (it lasts SESSION_DAYS, or the
+// member signed out in another tab): the feature gives it back to the same member alone (team-chat: "site_unsent",
+// group-poll: "cal_unsent_polls"). Whole names, no "*". After "Sign out" it goes too: /__logout leaves the cookie site_out
+// for a minute, so this page can tell the two apart.
+const HOLD = ["site_unsent", "cal_unsent_polls"];
+
+// The words of the sign-in page. It holds both languages and shows the one this browser last used on the site (site_lang
+// of team-site-design-system; a small script in its head), or both where the site was never open here before.
 // the one line for anyone who isn't on the team list (and for a token that doesn't check out, a plain "try again")
-const TEAM_ONLY = `This site is for the ${SITE_NAME} team only.`;
-const TRY_AGAIN = "Couldn't sign in. Try again.";
+const TEAM_ONLY = { en: `This site is for the ${SITE_NAME} team only.`, ko: `${SITE_NAME} 팀만 쓰는 사이트입니다.` };
+const TRY_AGAIN = { en: "Couldn't sign in. Try again.", ko: "로그인하지 못했습니다. 다시 시도하십시오." };
+// a session that ended (its cookie came, but no session stands behind it), or the site sent this tab here after a 401
+const ENDED = { en: "You were signed out. Please sign in again.", ko: "로그인이 만료되었습니다. 다시 로그인하십시오." };
 const NOT_SET_UP = "Sign-in isn't set up yet: GOOGLE_CLIENT_ID and the D1 binding DB.";
 
 /* ---------- local preview ---------- */
@@ -76,12 +91,17 @@ function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
 
+// a word in both languages (only one shows, by the page's class), or a plain one
+const both = (w) => (w ? (typeof w === "string" ? esc(w) : `<span class="en">${esc(w.en)}</span><span class="ko" lang="ko">${esc(w.ko)}</span>`) : "");
+// a list for the page's script: JSON, with nothing that could end the <script>
+const jsList = (a) => JSON.stringify(a).replace(/</g, "\\u003c");
+
 const jsonRes = (data, status) => new Response(JSON.stringify(data), {
   status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
 });
 
 /* ---------- the sign-in page ---------- */
-// The "Sign in with Google" button (google = { href, next }), or only a message when sign-in isn't set up.
+// The "Sign in with Google" button (google = { href, next, ended }), or only a message when sign-in isn't set up.
 // Always dark: it sits on the poster, whatever the system's light or dark setting (color-scheme: dark).
 export function gatePage(url, { status = 200, msg = "", google = null, headers = {} } = {}) {
   const html = `<!doctype html>
@@ -125,11 +145,17 @@ body{margin:0;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF 
 .hint{margin:12px 0 0;font-size:13px;line-height:1.45;text-align:center;color:var(--ink2)}
 .msg{margin:14px 0 0;font-size:13px;line-height:1.45;text-align:center;color:var(--bad)}
 .msg:empty{display:none}
+:is(.hint,.msg)>span{display:block}
+html.en .ko,html.ko .en{display:none}
+/* no language known: the button in English, the same in Korean under it; messages in both */
+html:not(.en,.ko) .pill .ko,html:is(.en,.ko) .also,#gbtn[hidden]~.also{display:none}
 .g [hidden]{display:none}
-</style></head>
+</style>
+<script>(function(){try{var l=localStorage.getItem("site_lang")||(localStorage.getItem("site_theme")?"en":"");if(l==="en"||l==="ko"){document.documentElement.lang=l;document.documentElement.className=l}}catch(e){}})()</script>
+</head>
 <body>
 <div class="bg" aria-hidden="true"></div>
-${google ? googleBody(google, msg) : `<main class="g"><p class="msg" role="alert">${esc(msg)}</p></main>`}
+${google ? googleBody(google, msg) : `<main class="g"><p class="msg" role="alert">${both(msg)}</p></main>`}
 </body></html>`;
   const h = new Headers({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow",
     "Referrer-Policy": "same-origin", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "SAMEORIGIN" });
@@ -141,17 +167,31 @@ ${google ? googleBody(google, msg) : `<main class="g"><p class="msg" role="alert
 // which comes back to AUTH_PATH (works without JavaScript, in the browser and the installed app alike).
 // Google's own button script (GIS) is not used: its button cannot be restyled to sit on the poster.
 // In KakaoTalk (and other in-app browsers) Google refuses to sign in, so the first step there is to open Safari.
+// What stands after the # of the address never reaches the server: the button keeps it in this tab (site_hash), and the
+// site takes it from there, once, when it opens after the sign-in (assets/site/hash-back.html in each page's <head>).
 const G_MARK = `<svg viewBox="0 0 18 18" aria-hidden="true" fill="currentColor"><path d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.91c1.7-1.57 2.69-3.87 2.69-6.62z"/><path d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.91-2.26c-.8.54-1.84.86-3.05.86-2.34 0-4.33-1.58-5.04-3.71H.96v2.33A9 9 0 0 0 9 18z"/><path d="M3.96 10.71a5.41 5.41 0 0 1 0-3.42V4.96H.96a9 9 0 0 0 0 8.08l3-2.33z"/><path d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.58-2.58A8.65 8.65 0 0 0 9 0 9 9 0 0 0 .96 4.96l3 2.33C4.67 5.16 6.66 3.58 9 3.58z"/></svg>`;
-function googleBody({ href, next }, msg) {
+function googleBody({ href, next, ended }, msg) {
   return `<main class="g" id="g">
-  <a class="pill" id="gbtn" href="${esc(href)}" data-next="${esc(next)}">${G_MARK}<span>Sign in with Google</span></a>
-  <a class="pill" id="open" href="#" hidden>Open in Safari</a>
+  <a class="pill" id="gbtn" href="${esc(href)}" data-next="${esc(next)}">${G_MARK}${both({ en: "Sign in with Google", ko: "Google로 로그인" })}</a>
+  <a class="pill" id="open" href="#" hidden></a>
+  <p class="hint also" lang="ko">Google로 로그인</p>
   <p class="hint" id="hint" hidden></p>
-  <p class="msg" role="alert">${esc(msg)}</p>
+  <p class="hint" id="ended" role="status"${ended && !msg ? "" : " hidden"}>${both(ENDED)}</p>
+  <p class="msg" id="msg" role="alert">${both(msg)}</p>
 </main>
 <script>
 (function () {
+  // nobody is signed in here: what the site kept for a member goes (FORGET). What is not sent yet stays when the session
+  // only ended (HOLD); after "Sign out" (the cookie site_out) it goes too
+  var ls = localStorage, FORGET = ${jsList(FORGET)}, HOLD = ${jsList(HOLD)}, held = {};
+  var gone = function (k) { return FORGET.some(function (f) { return f.slice(-1) === "*" ? k.indexOf(f.slice(0, -1)) === 0 : k === f; }); };
+  try { if (!/(^|; )site_out=1/.test(document.cookie)) HOLD.forEach(function (k) { var v = ls.getItem(k); if (v) held[k] = v; }); } catch (err) {}
+  try { var keys = []; for (var i = 0; i < ls.length; i++) keys.push(ls.key(i)); keys.filter(gone).forEach(function (k) { ls.removeItem(k); }); for (var k in held) ls.setItem(k, held[k]); } catch (err) {}
+  document.cookie = "site_out=; Path=/; Max-Age=0";
   var ua = navigator.userAgent, $ = function (id) { return document.getElementById(id); }, b = $("gbtn");
+  var say = function (el, en, ko) { el.innerHTML = '<span class="en">' + en + '</span><span class="ko" lang="ko">' + ko + "</span>"; el.hidden = false; };
+  // sent here by the site itself, because its session had ended (a 401: team-chat's chat-util.js signedOut)
+  try { if (sessionStorage.getItem("site_out") && !$("msg").textContent) $("ended").hidden = false; } catch (err) {}
   var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   var kakao = /KAKAOTALK/i.test(ua), inApp = kakao || /NAVER\\(inapp|Instagram|FBAN|FBAV|Line\\/|DaumApps|everytimeApp|; wv\\)/i.test(ua);
   if (inApp) {
@@ -159,19 +199,23 @@ function googleBody({ href, next }, msg) {
     if (kakao) {
       var o = $("open");
       o.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(location.href);
-      o.textContent = ios ? "Open in Safari" : "Open in browser";
-      o.hidden = false;
+      if (ios) say(o, "Open in Safari", "Safari로 열기"); else say(o, "Open in browser", "브라우저에서 열기");
     }
-    var h = $("hint");
-    h.textContent = ios ? "Google sign-in works in Safari, not inside this app." : "Google sign-in works in your browser, not inside this app.";
-    h.hidden = false;
+    if (ios) say($("hint"), "Google sign-in works in Safari, not inside this app.", "이 앱 안에서는 Google 로그인이 되지 않습니다. Safari에서 여십시오.");
+    else say($("hint"), "Google sign-in works in your browser, not inside this app.", "이 앱 안에서는 Google 로그인이 되지 않습니다. 브라우저에서 여십시오.");
     return;
   }
-  // back from Google, "/" starts the intro on this same still (scroll-3d-intro reads intro_arrive)
   b.addEventListener("click", function (e) {
     if (b.classList.contains("go")) return e.preventDefault();
     b.classList.add("go");
-    try { sessionStorage.removeItem("intro_seen"); if (b.getAttribute("data-next") === "/") sessionStorage.setItem("intro_arrive", "1"); } catch (err) {}
+    // back from Google with a message, this page stands at another address: what was kept before stays
+    try {
+      if (location.pathname !== "${AUTH_PATH}") { if (location.hash.length > 1) sessionStorage.setItem("site_hash", location.hash); else sessionStorage.removeItem("site_hash"); }
+      sessionStorage.removeItem("site_out");
+    } catch (err) {}
+    // back from Google, "/" (or the installed app's start, /?app=1) starts the intro on this same still (scroll-3d-intro
+    // reads intro_arrive)
+    try { sessionStorage.removeItem("intro_seen"); if (/^\\/(\\?app=1)?$/.test(b.getAttribute("data-next"))) sessionStorage.setItem("intro_arrive", "1"); } catch (err) {}
   });
   // coming back with the browser's Back button: the button works again
   addEventListener("pageshow", function () { b.classList.remove("go"); });
@@ -229,31 +273,34 @@ async function googleGate(ctx, url, path) {
     await endSession(env, request).catch(() => {});
     const h = new Headers({ Location: "/", "Cache-Control": "no-store" });
     h.append("Set-Cookie", sessionCookie(request, "", 0));
+    h.append("Set-Cookie", "site_out=1; Path=/; Max-Age=60; SameSite=Lax"); // the sign-in page: signed out by hand, so nothing stays (HOLD)
     return new Response(null, { status: 303, headers: h });
   }
 
-  const user = await currentUser(env, request).catch((e) => { console.warn("auth", e && e.message); return null; });
+  let down = false; // the database gave no answer (its free rows of the day are used up, say): that ends nobody's session
+  const user = await currentUser(env, request).catch((e) => { console.warn("auth", e && e.message); down = true; return null; });
   if (user) {
     ctx.data = ctx.data || {};
     ctx.data.user = user;
     return signedIn(ctx, url, path);
   }
-  if (path.startsWith("/api/")) return signInAgain();
+  // 503, not 401: a page that gets 401 goes to the sign-in page and puts away what is being written
+  if (path.startsWith("/api/")) return down ? jsonRes({ error: "server", message: "The database didn't answer. Try again." }, 503) : signInAgain();
   // only a page load gets the sign-in page: the browser's own requests on the side (/favicon.ico, Safari's
   // /apple-touch-icon-precomposed.png …) must not reset the nonce the open sign-in page is waiting with
   const dest = request.headers.get("Sec-Fetch-Dest");
   const page = dest ? dest === "document" : !/\.[a-z0-9]{2,5}$/i.test(path) || /\.html?$/i.test(path);
   if (!page) return new Response("Sign in first.", { status: 401, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
-  return googleGatePage(request, env, url, { next: safeNext(path + url.search) });
+  return googleGatePage(request, env, url, { next: safeNext(path + url.search), ended: !down && !!cookieOf(request, SID) });
 }
 
 // the sign-in page with its nonce (its cookie also carries where to go afterwards).
 // A nonce still in its 10 minutes is kept, so two open sign-in tabs both work.
-function googleGatePage(request, env, url, { next = "/", msg = "", status = 200 } = {}) {
+function googleGatePage(request, env, url, { next = "/", msg = "", status = 200, ended = false } = {}) {
   const kept = cookieOf(request, NONCE).split("|")[0];
   const nonce = /^[a-f0-9]{32}$/.test(kept) ? kept : randomToken(16);
   return gatePage(url, {
-    status, msg, google: { href: googleAuthUrl(env, url.origin, nonce), next },
+    status, msg, google: { href: googleAuthUrl(env, url.origin, nonce), next, ended },
     headers: { "Set-Cookie": nonceCookie(request, nonce + "|" + next) },
   });
 }

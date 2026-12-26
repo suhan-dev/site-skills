@@ -1,0 +1,128 @@
+{
+ "info": {
+  "reference_lists_fetched": "2027-01-20",
+  "notes": 11,
+  "papers": 10,
+  "papers_with_reference_list": 10,
+  "papers_without_reference_list": [],
+  "lines": {
+   "cites": 15,
+   "cites_with_reason": 2,
+   "related": 1,
+   "related_before_nearest": 1
+  },
+  "papers_without_any_line": [],
+  "dropped_newer_cited": [],
+  "rule": {
+   "threshold": 0.15,
+   "min_shared": 3,
+   "min_list": 5,
+   "nearest_kept": 3,
+   "full_weight_at": 0.4,
+   "cites_min_weight": 0.25,
+   "why_threshold": "Two random papers of the library share a topic in 38 % of the pairs. Among the pairs at or above the threshold it is 75 %. A lower threshold adds many pairs that are close to chance."
+  }
+ },
+ "groups": {
+  "Heat lost at the side": {
+   "notes": 5,
+   "papers": 4,
+   "second_topic": 0,
+   "by_year": {
+    "2009": 1,
+    "2012": 1,
+    "2016": 1,
+    "2022": 1
+   },
+   "by_evidence": {
+    "measurement": 2,
+    "model": 1,
+    "review": 1
+   },
+   "by_read": {
+    "full text": 2,
+    "part": 1,
+    "abstract": 1
+   },
+   "cites_inside": 5,
+   "cites_out": 4,
+   "most_cited": [
+    {
+     "id": "2009-oster-rods-that-sag",
+     "cited_in_library": 3
+    },
+    {
+     "id": "2012-venn-what-the-room-takes",
+     "cited_in_library": 2
+    },
+    {
+     "id": "2016-lindqvar-sleeve",
+     "cited_in_library": 1
+    }
+   ]
+  },
+  "Contact at the ends": {
+   "notes": 4,
+   "papers": 4,
+   "second_topic": 1,
+   "by_year": {
+    "2005": 1,
+    "2011": 1,
+    "2014": 1,
+    "2020": 1
+   },
+   "by_evidence": {
+    "measurement": 4
+   },
+   "by_read": {
+    "full text": 3,
+    "part": 1
+   },
+   "cites_inside": 5,
+   "cites_out": 1,
+   "most_cited": [
+    {
+     "id": "2005-hollis-blocks",
+     "cited_in_library": 2
+    },
+    {
+     "id": "2011-arden-gap",
+     "cited_in_library": 2
+    },
+    {
+     "id": "2014-quill-filling-the-gap",
+     "cited_in_library": 2
+    }
+   ]
+  },
+  "Measuring the profile": {
+   "notes": 2,
+   "papers": 2,
+   "second_topic": 0,
+   "by_year": {
+    "2015": 1,
+    "2018": 1
+   },
+   "by_evidence": {
+    "method": 1,
+    "model": 1
+   },
+   "by_read": {
+    "abstract": 1,
+    "full text": 1
+   },
+   "cites_inside": 1,
+   "cites_out": 3,
+   "most_cited": [
+    {
+     "id": "2015-pell-wandering-sensors",
+     "cited_in_library": 2
+    },
+    {
+     "id": "2018-marrow-how-long",
+     "cited_in_library": 1
+    }
+   ]
+  }
+ }
+}

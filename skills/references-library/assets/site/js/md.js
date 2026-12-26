@@ -1,4 +1,5 @@
-// Markdown → HTML (marked + KaTeX), for the text sections of references/README.md (the same file as weekly-research-log's md.js).
+// Markdown → HTML (marked + KaTeX), for the text sections of references/README.md, the notes and the surveys. A site keeps one md.js:
+// this one has what the md.js of weekly-research-log (isBlank, imgBase) and of lecture-notes-reader (base, no repo) are asked for.
 // Math ($…$ and $$…$$) is taken out before marked runs, so marked never touches it, and put back afterwards.
 // Relative links: images go to the copy on the site (/repo/<path>, made by the build), other files to GitHub.
 // Libraries (not committed; assets/fetch-vendor.sh downloads the pinned versions): marked 15.0.12, KaTeX 0.16.22.
@@ -35,9 +36,9 @@ export function resolve(dir, href) {
 export const encPath = (p) => p.split("/").map(encodeURIComponent).join("/");
 
 // dir: the file's folder in the repository ("logs/week03_0119"), so relative links resolve.
-// imgBase: where the build copied the images ("/repo/" by default).
+// imgBase, or base: where the build copied the images ("/repo/" by default).
 // link(path, hash): optional; may return a site address for a repository path instead of GitHub.
-export async function renderMd(src, { dir = "", repo = "", branch = "main", link = null, imgBase = "/repo/" } = {}) {
+export async function renderMd(src, { dir = "", repo = "", branch = "main", link = null, base = "/repo/", imgBase = base } = {}) {
   const math = [];
   // a $ inside code is not math
   const pieces = String(src || "").split(/(```[\s\S]*?```|`[^`\n]*`)/);
@@ -61,7 +62,7 @@ export async function renderMd(src, { dir = "", repo = "", branch = "main", link
         const path = resolve(dir, raw);
         const hash = tok.href.includes("#") ? "#" + tok.href.split("#")[1] : "";
         const own = tok.type === "link" && link ? link(path, hash) : null;
-        tok.href = tok.type === "image" ? imgBase + encPath(path) : own || `https://github.com/${repo}/blob/${branch}/${encPath(path)}${hash}`;
+        tok.href = tok.type === "image" ? imgBase + encPath(path) : own || (repo ? `https://github.com/${repo}/blob/${branch}/${encPath(path)}${hash}` : "#");
       }
     },
   });

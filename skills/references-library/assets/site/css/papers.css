@@ -1,0 +1,81 @@
+/* References tab, "Papers" and "Surveys" (js/papers.js). Hairlines, no boxes. Filters on the left from 761 px, pickers above the
+   list on phones. An open note and a survey use the text styles of the lecture-notes reader (theory.css, loaded before this). */
+#pane-refs .th-toc{top:120px;max-height:calc(100vh - 140px)}
+#pane-refs .th-doc :is(h2,h3,figure,.katex-display){scroll-margin-top:118px}
+#rf-surveys .th-body{max-width:76ch}
+:lang(ko) :is(#rf-over,#rf-papers,#rf-surveys){word-break:keep-all;overflow-wrap:anywhere}
+
+.pp-layout{display:grid;grid-template-columns:208px minmax(0,1fr);gap:40px;align-items:start}
+.pp-side{position:sticky;top:120px;display:grid;gap:1px;font-size:13.5px;max-height:calc(100vh - 140px);overflow:hidden auto;overscroll-behavior:none}
+.pp-side b{margin:22px 0 5px;font-size:12px;font-weight:600;color:var(--ink4)}
+.pp-side b:first-child{margin-top:0}
+.pp-side button{display:flex;justify-content:space-between;gap:10px;padding:4.5px 8px 4.5px 0;color:var(--ink2);font-size:13.5px;line-height:1.4;text-align:left}
+@media (hover:hover){.pp-side button:hover{color:var(--ink)}}
+.pp-side button[aria-pressed=true]{color:var(--ink);-webkit-text-stroke:.35px currentColor}
+.pp-side button:disabled{color:var(--ink4);cursor:default}
+.pp-side small{font-size:12px;font-weight:400;color:var(--ink4);font-variant-numeric:tabular-nums;line-height:1.6}
+.pp-body{min-width:0}
+
+.pp-tools{display:flex;align-items:center;gap:10px 16px;padding-bottom:14px;border-bottom:.5px solid var(--sep2)}
+.pp-tools input{flex:0 1 380px;min-width:0;height:32px;padding:0 10px;border:0;border-radius:8px;background:var(--fill);outline:none}
+.pp-tools input:focus{background:var(--card);box-shadow:0 0 0 1px var(--accent),0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}
+.pp-picks{display:none}
+.paper-count{margin-left:auto;font-size:12.5px;color:var(--ink3);font-variant-numeric:tabular-nums}
+
+.pp-list{list-style:none;margin:0;padding:0}
+.pp-row{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 12px;padding:14px 0 15px;border-bottom:.5px solid var(--sep);content-visibility:auto;contain-intrinsic-block-size:auto 96px}
+.pp-row .yr{padding-top:2px;font-size:12.5px;color:var(--ink4);font-variant-numeric:tabular-nums}
+/* read: a tick; opened here: a dot. In the empty room under the year, on phones behind it */
+.pp-mk{display:block;width:14px;height:14px;margin:5px 0 0 -1px}
+.pp-mk svg{display:block;width:14px;height:14px;fill:none;stroke:var(--ink3);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.pp-mk.isOpen::before{content:"";display:block;width:5px;height:5px;margin:4.5px;border-radius:50%;background:var(--ink4)}
+.pp-row .ti{color:var(--ink);font-size:15px;font-weight:600;line-height:1.42;letter-spacing:-.012em;text-decoration:none;text-wrap:pretty}
+@media (hover:hover){.pp-row .ti:hover{color:var(--accent)}}
+.pp-row .ti .ext{margin-left:4px;color:var(--ink4);font-weight:400}
+.pp-row p{margin:3px 0 0;max-width:78ch;font-size:14px;line-height:1.55;color:var(--ink2)}
+.pp-row .pp-hit{font-size:13px;color:var(--ink3)}
+.pp-hit b{font-weight:600;color:var(--ink)}
+.pp-row .ve{display:flex;flex-wrap:wrap;gap:1px 14px;margin-top:5px;font-size:12.5px;line-height:1.5;color:var(--ink3)}
+.pp-row .ve b,.pp-by b{font-weight:600;color:var(--ink2)}
+.pp-list .none{padding:32px 0;color:var(--ink3)}
+
+/* one note, one survey: the title, then small lines */
+.pp-head{margin-bottom:26px}
+.pp-meta{display:flex;flex-wrap:wrap;gap:4px 16px;margin:10px 0 0;font-size:13px;line-height:1.5;color:var(--ink3)}
+.pp-body .page-h{font-size:27px;line-height:1.24;letter-spacing:-.022em;text-wrap:pretty}
+.pp-body>:is(.pp-head,.doc,.pp-text,.th-pn){max-width:72ch}
+.pp-back{display:inline-block;margin:0 0 14px;font-size:13.5px;font-weight:500}
+.pp-back span{font-size:16px;line-height:1}
+.pp-by{margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--ink2)}
+.pp-by+.pp-meta+.pp-meta{margin-top:4px}
+.pp-more{display:flex;flex-wrap:wrap;gap:2px 14px;margin:12px 0 0;font-size:13px;color:var(--ink3)}
+.pp-more b{font-weight:600;color:var(--ink)}
+.pp-noko{margin:14px 0 0;font-size:13px;line-height:1.5;color:var(--ink3)}
+.refs-sec+.pp-noko{margin:0 0 20px} /* the Overview: above the first part that is still in English */
+.pp-surveys{display:grid;gap:1px;margin-bottom:18px}
+
+@media (max-width:760px){
+  #pane-refs .th-doc :is(h2,h3,figure,.katex-display){scroll-margin-top:140px}
+  #rf-surveys .th-mtoc b{display:block;margin:6px 0 2px;font-size:12px;font-weight:600;color:var(--ink4)}
+  .pp-layout{grid-template-columns:minmax(0,1fr)}
+  .pp-side{display:none}
+  .pp-tools{flex-wrap:wrap;gap:6px 14px;padding-bottom:10px}
+  .pp-tools input{flex:1 0 100%;height:44px;font-size:16px} /* 16 px: iOS zooms into a smaller field */
+  /* each picker is the phone's own list, laid over the words */
+  .pp-picks{display:flex;flex:1 1 0;min-width:0;gap:16px}
+  .pp-pick{position:relative;display:flex;align-items:center;gap:5px;min-width:0;height:44px;font-size:13.5px;color:var(--ink3)}
+  .pp-pick>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .pp-pick b{overflow:hidden;font-weight:500;text-overflow:ellipsis;white-space:nowrap}
+  .pp-pick.on b{-webkit-text-stroke:.35px currentColor;color:var(--ink)}
+  .pp-pick::after{content:"";flex:none;width:5px;height:5px;margin:-3px 2px 0 1px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+  .pp-pick select{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;appearance:none;-webkit-appearance:none;font-size:16px;cursor:pointer}
+  .pp-row{grid-template-columns:minmax(0,1fr)}
+  .pp-row .yr{padding:0 0 1px}
+  .pp-mk{display:inline-block;margin:0 0 0 5px;vertical-align:-2.5px}
+  .pp-head{margin-bottom:18px}
+  .pp-body .page-h,.pp-head .page-h{font-size:22px}
+  .pp-back{padding:8px 16px 8px 0;margin:-8px 0 6px}
+  .pp-meta :is(a,button),.pp-more a{position:relative}
+  .pp-meta :is(a,button)::after,.pp-more a::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+}
+@media print{#pane-refs .stick,.pp-side,.pp-back,.th-pn{display:none}}

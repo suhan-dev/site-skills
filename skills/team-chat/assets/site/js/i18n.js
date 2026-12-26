@@ -2,7 +2,7 @@
 // tabs, calendar, dialogs, notices. The choice is kept in this browser (LANG_KEY).
 //
 // Rules (see references/language.md):
-// - What stays English in both: terms, proper names, the intro and the sign-in page (they are English pages). A part of a
+// - What stays English in both: terms, proper names and the intro. The sign-in page has both too, words of its own. A part of a
 //   page that must never change gets data-lang-fixed.
 // - Markup: data-i18n="key" (textContent), data-i18n-html, data-i18n-title, data-i18n-ph (placeholder), data-i18n-aria.
 // - A feature brings its own words in a file of its own and adds them here: Object.assign(D.en, {…}); Object.assign(D.ko, {…}).

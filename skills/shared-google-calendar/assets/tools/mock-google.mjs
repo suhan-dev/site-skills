@@ -2,7 +2,8 @@
 //   node tools/mock-google.mjs 8790 .dev.vars        writes the variables for `wrangler pages dev` into .dev.vars
 // On start it makes a fresh RSA key, writes a fake service-account JSON with it, and checks every token request's JWT
 // signature against that key, so the real signing code in lib/gcal.js is exercised.
-// Calendar ids: "mock-calendar" works; "forbidden-calendar" answers 403; any other id answers 404 (to see the error texts).
+// Calendar ids: "mock-calendar" works; "forbidden-calendar" answers 403, "busy-calendar" 403 as Google does after too many requests; any
+//   other id answers 404 (to see the error texts).
 // Times: a dateTime without an offset is read in its own timeZone field (as Google does); lists answer in the
 // timeZone query parameter.
 import http from "node:http";
@@ -86,6 +87,7 @@ http.createServer((req, res) => {
     const [, cal, evs, id] = m;
     const calId = decodeURIComponent(cal);
     if (calId === "forbidden-calendar") return send(res, 403, { error: { message: "Forbidden" } });
+    if (calId === "busy-calendar") return send(res, 403, { error: { message: "Rate Limit Exceeded", errors: [{ reason: "rateLimitExceeded" }] } });
     if (calId !== "mock-calendar") return send(res, 404, { error: { message: "Not Found" } });
     if (!evs) return send(res, 200, { summary: "Example Lab (mock)", timeZone: CAL_TZ });
     if (!id && req.method === "GET") {

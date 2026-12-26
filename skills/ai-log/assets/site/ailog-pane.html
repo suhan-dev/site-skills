@@ -1,0 +1,27 @@
+<!-- AI log (site/js/ailog.js). Two pieces for the site's index.html: the pane goes into <main class="main"> beside the other
+     tabs, the dialog after </main>. The ids are the ones ailog.js and verify.js look for. Add a tab to the header too:
+     <a role="tab" href="#ai" aria-selected="false" data-i18n="tab.ai">AI log</a> -->
+
+<!-- AI log: the team's conversations with AI assistants, and the verification log -->
+<section class="tab-pane" id="pane-ai" data-pane="ai" hidden>
+  <div class="stick"><nav class="ai-tabs" id="ai-tabs" role="tablist" data-i18n-aria="tab.ai" aria-label="AI log">
+    <a role="tab" href="#ai" aria-selected="true" data-i18n="ai.back">Conversations</a><a role="tab" href="#ai/checks" aria-selected="false" data-i18n="vf.h">Verification</a>
+  </nav></div>
+  <div class="ai-top">
+    <nav class="ai-people" id="ai-people" role="tablist" data-i18n-aria="ai.people" aria-label="Members"></nav>
+    <button class="btn ghost small" type="button" id="ai-add" data-i18n-aria="ai.add" aria-label="Add conversations" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="ai.add">Add conversations</span></button>
+  </div>
+  <div class="ai-layout" id="ai-layout">
+    <article class="ai-conv" id="ai-conv"></article>
+    <aside class="ai-side" id="ai-side"></aside>
+  </div>
+  <div id="ai-checks" hidden></div>
+</section>
+
+<!-- Add conversations (site/js/ailog.js): a member's own Codex, Claude Code, Gemini CLI or Claude project records, read in this browser -->
+<dialog class="dlg ai-dlg" id="ai-dlg" aria-labelledby="ai-dlg-h">
+  <div class="dlg-in">
+    <div class="dlg-top"><h2 id="ai-dlg-h" data-i18n="ai.add">Add conversations</h2><button class="icon-btn" type="button" data-close data-i18n-title="close" data-i18n-aria="close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
+    <div id="ai-dlg-body"></div>
+  </div>
+</dialog>

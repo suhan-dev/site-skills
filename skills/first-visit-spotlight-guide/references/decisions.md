@@ -35,7 +35,8 @@ document-like team site.
    member's first signed-in visit on a device, and "Site guide" moved to the name menu.
 4. **One thing at a time (Nov 23).** In an iPhone browser, "Add to Home Screen" (once per member, kept in D1) opens
    first, and the tour follows when it closes. Inside the installed app the notifications sheet opens once instead of
-   the tour.
+   the tour. Both conditions belong to ios-webapp-push and have changed since: Add to Home Screen now comes at each new visit
+   until the app has been opened, on Android too, and the app asks its question without the sheet. The order stayed.
 5. **Chapters (Dec 24).** The one tour named the parts of the site in a sentence each. The owner found that far too brief: every
    part should be explained in detail, on its own tab, as if one had pressed it. → A chapter for every tab, which opens every sub-tab and explains it, a list with ticks, and "About this page" on the page
    itself. The tour of six steps is gone.

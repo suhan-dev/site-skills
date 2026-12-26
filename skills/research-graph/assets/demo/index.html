@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Map · Example Lab</title>
+<script>
+(function(d,t){try{t=localStorage.getItem("site_theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";try{localStorage.setItem("site_theme",t)}catch(e){}}d.setAttribute("data-theme",t);var m=[].slice.call(document.querySelectorAll('meta[name="theme-color"]')),c;m.forEach(function(x){if((x.media||"").indexOf(t)>0)c=x.content});if(c)m.forEach(function(x){x.content=c;x.removeAttribute("media")});try{if(localStorage.getItem("site_lang")==="ko")d.lang="ko"}catch(e){}})(document.documentElement);
+try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone===true)&&/iPhone|iPod/.test(navigator.userAgent)&&Math.max(screen.width,screen.height)>=812)document.documentElement.style.setProperty("--home","34px")}catch(e){}
+</script>
+<script src="../../../team-site-design-system/assets/still.js"></script>
+<!-- in a site the design system's files stand beside graph.js; the demo takes them from the design system's skill -->
+<script type="importmap">{"imports":{"../site/js/i18n.js":"../../../team-site-design-system/assets/i18n.js","../site/js/sheet.js":"../../../team-site-design-system/assets/sheet.js","../site/js/theme.js":"../../../team-site-design-system/assets/theme.js"}}</script>
+<link rel="stylesheet" href="../../../team-site-design-system/assets/tokens.css">
+<link rel="stylesheet" href="../../../team-site-design-system/assets/components.css">
+<link rel="stylesheet" href="../site/css/graph.css">
+</head>
+<body>
+<div id="app" class="app">
+  <header class="bar">
+    <div class="bar-in">
+      <a class="brand" href="./"><span>Example Lab</span></a>
+      <nav class="tabs" role="tablist" data-i18n-aria="nav" aria-label="Sections">
+        <a role="tab" href="#calendar" aria-selected="false" data-i18n="tab.calendar">Calendar</a>
+        <a role="tab" href="#records" aria-selected="false" data-i18n="tab.records">Research log</a>
+        <a role="tab" href="#refs" aria-selected="false" data-i18n="tab.refs">References</a>
+        <a role="tab" href="#map" aria-selected="true" data-i18n="tab.map">Map</a>
+      </nav>
+      <div class="bar-right">
+        <button class="icon-btn" type="button" id="push-btn" data-i18n-title="bell" data-i18n-aria="bell" title="App &amp; notifications" aria-label="App &amp; notifications">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6c-2.95 0-5.1 2.3-5.1 5.25v3.6l-1.55 2.7c-.24.42.06.95.55.95h12.2c.49 0 .79-.53.55-.95l-1.55-2.7v-3.6C17.1 5.9 14.95 3.6 12 3.6z"/><path d="M9.75 18.6a2.3 2.3 0 0 0 4.5 0"/></svg>
+        </button>
+        <button class="lang-btn" type="button" id="lang-btn" title="Switch to Korean" aria-label="Language: English. Switch to Korean">EN</button>
+        <button class="icon-btn theme-btn" type="button" id="theme-btn" data-i18n-title="theme" data-i18n-aria="theme" title="Light or dark" aria-label="Light or dark" aria-pressed="false">
+          <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 14.6A8.5 8.5 0 0 1 9.4 3.6a8.5 8.5 0 1 0 11 11z"/></svg>
+          <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+        </button>
+        <button class="icon-btn chat-btn" type="button" id="chat-btn" data-i18n-title="chat" data-i18n-aria="chat" title="Team chat" aria-label="Team chat" aria-expanded="false" aria-controls="chat">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.2c-4.7 0-8.3 3-8.3 6.9 0 2.2 1.2 4.1 3 5.4-.1 1.3-.7 2.5-1.6 3.4 1.9 0 3.6-.7 4.8-1.8.7.2 1.4.2 2.1.2 4.7 0 8.3-3 8.3-7.2S16.7 4.2 12 4.2z"/></svg>
+          <i class="chat-dot" hidden></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="tab-pane" id="pane-map" data-pane="map">
+      <div class="mp-frame">
+        <div class="mp-view" id="mp-graph" hidden></div>
+        <aside class="mp-panel" id="mp-panel" aria-live="polite" hidden></aside>
+      </div>
+    </section>
+    <section class="tab-pane" id="pane-other" hidden><p class="muted">Another tab of the site. The Map tab leads back.</p></section>
+  </main>
+</div>
+<script type="module" src="./demo.js"></script>
+</body>
+</html>

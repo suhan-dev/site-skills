@@ -1,7 +1,7 @@
 // Screen-by-screen layout reference: every demo screen at five widths, light and dark side by side, into
 // docs/design/screens/<screen>-<width>.jpg (described in docs/design/screens.md).
 //
-//   node tools/shoot-screens.mjs                         every screen (about 6 minutes; the 3D intro is the slow one)
+//   node tools/shoot-screens.mjs                         every screen, three at a time (the 3D intro is the slow one)
 //   node tools/shoot-screens.mjs calendar-week signin    only these screens
 //
 // Needs Playwright (require('playwright')), python3 with Pillow (the side-by-side merge), Node 22.13+ (the sign-in demo
@@ -10,8 +10,9 @@
 //   bash skills/references-library/assets/fetch-vendor.sh
 //   bash skills/lecture-notes-reader/assets/fetch-vendor.sh
 //   bash skills/scroll-3d-intro/assets/fetch-vendor.sh
-// It starts its own servers: a static server on the repository root, the reader demo (serve.mjs, for /theory/… addresses)
-// and the sign-in demo (serve.mjs, the real gate with a mock Google). Nothing leaves this machine.
+// It starts its own servers: a static server on the repository root, the reader demo (serve.mjs, for /theory/… addresses),
+// the sign-in demo (serve.mjs, the real gate with a mock Google) and the demo of the run records (serve.mjs, which also has the
+// reports). Nothing leaves this machine.
 //
 // Each shot: deviceScaleFactor 1, the theme set both as prefers-color-scheme and as localStorage "site_theme" (read by
 // the pages before paint), touch and mobile emulation at 760 px and below, reduced motion so dialogs and sheets are
@@ -39,7 +40,8 @@ const QUALITY = 82;
 const NOW = "2026-11-25T14:20:00%2B09:00"; // the calendar demo's frozen clock (a Wednesday afternoon)
 
 /* ---------- the screens ---------- */
-// base: "static" (repository root), "reader" (lecture-notes-reader serve.mjs) or "gate" (google-signin-team-gate serve.mjs)
+// base: "static" (repository root), "reader" (lecture-notes-reader serve.mjs), "gate" (google-signin-team-gate serve.mjs) or
+// "runs" (run-records serve.mjs)
 // ready(page, { w, phone }): bring the page into the state to shoot. widths: only these widths.
 const SCREENS = [
   { name: "styleguide", base: "static", url: "/skills/team-site-design-system/assets/demo/",
@@ -60,8 +62,10 @@ const SCREENS = [
     ready: (p) => p.waitForSelector("#week-body .doc") },
   { name: "references", base: "static", url: "/skills/references-library/assets/demo/",
     ready: (p) => p.waitForSelector(".refs-sec .facts") },
-  { name: "references-papers", base: "static", url: "/skills/references-library/assets/demo/?at=sec-papers",
-    ready: (p) => p.waitForSelector(".papers .paper") },
+  { name: "references-papers", base: "static", url: "/skills/references-library/assets/demo/#refs/papers",
+    ready: (p) => p.waitForSelector("#pp-list .pp-row") },
+  { name: "paper-note", base: "static", url: "/skills/references-library/assets/demo/#refs/papers/2014-quill-filling-the-gap",
+    ready: (p) => p.waitForSelector("#pane-refs .doc h2") },
   { name: "theory-tab", base: "reader", url: "/#theory/heat/h1-heat-flow-in-a-rod",
     ready: (p) => p.waitForSelector("#th-body h1") },
   { name: "reader", base: "reader", url: "/theory/heat/h1-heat-flow-in-a-rod",
@@ -98,6 +102,24 @@ const SCREENS = [
       await p.keyboard.press("Enter"); // from the list into the first chapter: the team's week
       await p.waitForTimeout(700); // the hole eases for 280 ms; the page may scroll first
     } },
+  { name: "catch-up", base: "static", url: "/skills/catch-up/assets/demo/?fresh=1",
+    ready: (p) => p.waitForSelector("#pane-catchup .cu-fold") },
+  { name: "catch-up-text", base: "static", url: "/skills/catch-up/assets/demo/?fresh=1",
+    ready: async (p) => { await p.click("#pane-catchup .btn.primary"); await p.waitForSelector("#pane-catchup .doc h2"); await p.waitForSelector(".cu-guide:not([hidden])"); } }, // with the guide beside it
+  { name: "poll", base: "static", url: "/skills/group-poll/assets/demo/?poll=1",
+    ready: (p) => p.waitForSelector("#poll-dlg[open]") },
+  { name: "report", base: "runs", url: "/#reports/2026-03-09_cooling-rod",
+    ready: (p) => p.waitForSelector("#rp-body .doc h2") },
+  { name: "runs", base: "runs", url: "/#reports/runs",
+    ready: (p) => p.waitForSelector(".rn-r h3") },
+  { name: "runs-compare", base: "runs", url: "/#reports/runs/2027-01-08_alex_explicit-41,2027-01-08_alex_implicit-41,2027-01-11_alex_crank-nicolson-41-3s",
+    ready: (p) => p.waitForSelector("#pane-reports table") },
+  { name: "ai-log", base: "static", url: "/skills/ai-log/assets/demo/?now=2027-01-21T18:00:00%2B09:00",
+    ready: (p) => p.waitForSelector("#ai-side .ai-list a") },
+  { name: "ai-verification", base: "static", url: "/skills/ai-log/assets/demo/?now=2027-01-21T18:00:00%2B09:00#ai/checks",
+    ready: (p) => p.waitForSelector("[class^=vf-] >> nth=3") },
+  { name: "graph", base: "static", url: "/skills/research-graph/assets/demo/", scan: false, wait: 2500,
+    ready: (p) => p.waitForFunction(() => [...document.querySelectorAll("#mp-graph canvas")].some((c) => c.offsetParent && c.width > 100)) },
   // the intro is never shown at 760 px and below (phones open on the app); WebGL runs on SwiftShader in headless Chromium
   { name: "intro", base: "static", url: "/skills/scroll-3d-intro/assets/demo/?again", widths: [1440, 1024], motion: "no-preference", scan: false,
     ready: async (p) => { await p.waitForFunction(() => document.documentElement.classList.contains("ix-go")); await p.waitForTimeout(4500); } },
@@ -203,31 +225,34 @@ async function main() {
   const st = await staticServer();
   const reader = await demoServer("skills/lecture-notes-reader/assets/demo/serve.mjs", "demo on");
   const gate = await demoServer("skills/google-signin-team-gate/assets/demo/serve.mjs", "gate demo on");
-  const bases = { static: st.base, reader: reader.base, gate: gate.base };
+  const runs = await demoServer("skills/run-records/assets/demo/serve.mjs", "demo on");
+  const bases = { static: st.base, reader: reader.base, gate: gate.base, runs: runs.base };
   const browser = await chromium.launch();
   const jobs = [];
   const report = [];
-  try {
-    for (const screen of todo) {
-      for (const [w, h] of SIZES) {
-        if (screen.widths && !screen.widths.includes(w)) continue;
-        const files = {};
-        for (const theme of ["light", "dark"]) {
-          const r = await shoot(browser, bases, screen, w, h, theme);
-          files[theme] = path.join(tmp, `${screen.name}-${w}-${theme}.png`);
-          fs.writeFileSync(files[theme], r.buf);
-          report.push({ shot: `${screen.name}-${w}-${theme}`, ...r.fit, errors: r.errors });
-          if (r.errors.length) console.warn(`  ${screen.name} ${w} ${theme}: page error: ${r.errors.join(" | ")}`);
-        }
-        jobs.push({ light: files.light, dark: files.dark, out: path.join(OUT, `${screen.name}-${w}.jpg`), gap: GAP, quality: QUALITY });
-        console.log(`shot ${screen.name} ${w}`);
+  const queue = todo.flatMap((screen) => SIZES.filter(([w]) => !screen.widths || screen.widths.includes(w)).map(([w, h]) => ({ screen, w, h })));
+  const worker = async () => {
+    for (let x; (x = queue.shift());) {
+      const { screen, w, h } = x, files = {};
+      for (const theme of ["light", "dark"]) {
+        const r = await shoot(browser, bases, screen, w, h, theme).catch((e) => { throw new Error(`${screen.name} ${w} ${theme}: ${e.message}`); });
+        files[theme] = path.join(tmp, `${screen.name}-${w}-${theme}.png`);
+        fs.writeFileSync(files[theme], r.buf);
+        report.push({ shot: `${screen.name}-${w}-${theme}`, ...r.fit, errors: r.errors });
+        if (r.errors.length) console.warn(`  ${screen.name} ${w} ${theme}: page error: ${r.errors.join(" | ")}`);
       }
+      jobs.push({ light: files.light, dark: files.dark, out: path.join(OUT, `${screen.name}-${w}.jpg`), gap: GAP, quality: QUALITY });
+      console.log(`shot ${screen.name} ${w}`);
     }
+  };
+  try {
+    await Promise.all([worker(), worker(), worker()]);
   } finally {
     await browser.close();
     st.server.close();
     reader.child.kill();
     gate.child.kill();
+    runs.child.kill();
   }
   const list = path.join(tmp, "jobs.json");
   fs.writeFileSync(list, JSON.stringify(jobs));

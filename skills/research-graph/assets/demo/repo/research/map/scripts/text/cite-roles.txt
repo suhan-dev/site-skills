@@ -1,0 +1,3 @@
+# How a later paper uses an earlier one, read in the paper itself (made up for the demo)
+2014-quill-filling-the-gap>2011-arden-gap | takes the earlier paper's limit of 8 N as its starting point | 선행 논문의 8 N 한계를 출발점으로 삼는다
+2016-lindqvar-sleeve>2009-oster-rods-that-sag | measures the sag of the earlier paper again, with a sleeve on | 선행 논문의 처짐을 슬리브를 씌우고 다시 측정한다

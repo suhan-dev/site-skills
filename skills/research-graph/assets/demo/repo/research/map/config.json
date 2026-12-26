@@ -1,0 +1,57 @@
+{
+ "about": "The words of the research graph of the demo (research/map/README.md of the skill). Made up.",
+ "topics": [
+  {
+   "en": "Contact at the ends",
+   "ko": "끝의 접촉"
+  },
+  {
+   "en": "Heat lost at the side",
+   "ko": "옆면으로 새는 열"
+  },
+  {
+   "en": "Measuring the profile",
+   "ko": "온도 분포 측정"
+  }
+ ],
+ "evidence": {
+  "measurement": {
+   "en": "Measurement",
+   "ko": "측정"
+  },
+  "model": {
+   "en": "Model",
+   "ko": "모델"
+  },
+  "method": {
+   "en": "Method",
+   "ko": "방법"
+  },
+  "review": {
+   "en": "Review",
+   "ko": "리뷰"
+  }
+ },
+ "read": [
+  "full text",
+  "part",
+  "abstract"
+ ],
+ "reports": "research/reports/{id}.md",
+ "verification": "verification/*/*.csv",
+ "nicknames": {
+  "en": [
+   "leak\\w*",
+   "glue",
+   "settled"
+  ],
+  "ko": [
+   "새는",
+   "풀칠"
+  ]
+ },
+ "never": [
+  "\\bthread\\b",
+  "\\bsession\\b"
+ ]
+}

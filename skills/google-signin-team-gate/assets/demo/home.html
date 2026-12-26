@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- The demo's page behind the gate. In your site this is the app (index.html). -->
 <title>Example Lab</title>
+<!-- the same as ../site/hash-back.html: on to what stood after the # before the sign-in -->
+<script>(function(){try{var s=sessionStorage,h=s.getItem("site_hash");s.removeItem("site_hash");s.removeItem("site_out");if(/^#[^\s#<>"']{1,400}$/.test(h)&&!location.hash)history.replaceState(null,"",h)}catch(e){}})()</script>
 <script>
 (function(d,t){try{t=localStorage.getItem("site_theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";try{localStorage.setItem("site_theme",t)}catch(e){}}d.setAttribute("data-theme",t);var m=[].slice.call(document.querySelectorAll('meta[name="theme-color"]')),c;m.forEach(function(x){if((x.media||"").indexOf(t)>0)c=x.content});if(c)m.forEach(function(x){x.content=c;x.removeAttribute("media")});try{if(localStorage.getItem("site_lang")==="ko")d.lang="ko"}catch(e){}})(document.documentElement);
 try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone===true)&&/iPhone|iPod/.test(navigator.userAgent)&&Math.max(screen.width,screen.height)>=812)document.documentElement.style.setProperty("--home","34px")}catch(e){}

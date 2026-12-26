@@ -6,13 +6,15 @@ const DAY = 86_400_000;
 const RECENT = 14 * DAY;       // a browser that has never shown the list calls new what came in the last two weeks
 const VISIT = 30 * 60_000;     // the list opened again within half an hour is the same look at it
 
-/** All items in one row, each with its group. The groups: the stages of the path (path: true), the topics, those that rest last, and
-    behind them the papers of each topic (of: the topic), which are read and counted apart. */
+/** All items in one row, each with its group. The groups: the stages of the path (path: true), the topics, those that rest last,
+    behind them the papers of each topic (of: the topic), which are read and counted apart, and the parts of "How to read" (way: true),
+    which are counted by themselves only: they are in nothing that says how far somebody is, and never new. */
 export function flat(d) {
   const topics = [...d.topics].sort((a, b) => !!a.rest - !!b.rest);
   const papers = topics.filter((g) => (g.papers || []).length).map((g) => ({ id: g.id + ":papers", of: g.id, rest: g.rest, en: g.en, ko: g.ko, items: g.papers.filter((p) => !p.as).map(paper) }));
   const group = (g, k, path) => ({ ...g, k, path, items: g.items.map((x) => ({ ...x, group: k, path })) });
-  const groups = [...d.path.map((g, k) => group(g, k, true)), ...[...topics, ...papers].map((g, k) => group(g, d.path.length + k, false))];
+  const ways = (d.ways || []).map((g) => ({ ...g, way: true, items: g.items.map((x) => ({ ...x, way: true })) }));
+  const groups = [...d.path.map((g, k) => group(g, k, true)), ...[...topics, ...papers, ...ways].map((g, k) => group(g, d.path.length + k, false))];
   return { groups, items: groups.flatMap((g) => g.items) };
 }
 /** A paper of a topic in the form of an item. Its title is its own in both languages. One that stands in the list as an item already
@@ -57,12 +59,13 @@ const born = (x) => (x.added ? Date.parse(x.added + "T00:00:00Z") : 0);
 /** "upd": the member read an older version. "new": it came later than the list (added), is not read, and the list has not been
     looked at twice since. row: the member's tick, seen: what the list has shown. */
 export function mark(x, row, seen, now) {
+  if (x.way) return "";
   if (row) return row[1] < x.rev ? "upd" : "";
   if (!x.added || (seen ? (seen.ids[key(x)] || 0) >= 2 : now - born(x) > RECENT)) return "";
   return "new";
 }
 
-/** Something new or updated that this member has not been shown in the list: the dot on the map icon. */
+/** Something new or updated that this member has not been shown in the list: the dot on the book icon. */
 export const news = (items, rowOf, seen, now) => items.some((x) => mark(x, rowOf(x.id), seen, now) && !(seen && seen.ids[key(x)]));
 
 /** The list has been looked at: what the browser remembers from now on. */
@@ -96,8 +99,9 @@ export const itemHref = (id, k = 0) => `${LIST}/${id}${k ? "/" + k : ""}`;
 const words = (s) => { try { return decodeURIComponent(s); } catch (e) { return s; } };
 export const docHref = (path, hash = "") => "#doc/" + path.split("/").map(encodeURIComponent).join("/") + (hash && "#" + encodeURIComponent(words(hash.replace(/^#/, ""))));
 
-/** What an address (location.hash) shows: { list } · { id, k }: an item's text, or its k-th report in detail · { doc, sec }: any
-    other text, reached by a link · null: another page of the site. */
+/** What an address (location.hash) shows: { list } · { id, k }: an item's text, or its k-th report in detail (an id of a stage, a topic or
+    a part of "How to read" is the list with that fold open: catchup.js) · { doc, sec }: any other text, reached by a link · null: another
+    page of the site. */
 export function parse(hash) {
   const h = words(String(hash).replace(/^#/, ""));
   if (h === "catchup") return { list: true };

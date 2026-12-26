@@ -94,15 +94,17 @@ draws up to 60 frames a second, otherwise 30.
 
 ## 6. The end, Skip and replay
 
-- **End:** when `e` reaches 1 (and the eased scroll has caught up), `finish()` stores `intro_seen`, removes
+- **End:** when `e` reaches 1 (and the eased scroll has caught up), `finish()` stores `intro_seen` and `intro_played`, removes
   `intro-on`, adds `intro-off intro-arrive` (the app fades in at the top over .4 s), scrolls to 0, swallows the rest of
   the wheel or swipe for up to 1.5 s (`calm()`, so the same gesture does not scroll the app) and dispatches
   `intro:done` on `window`.
 - **Skip** (`[data-skip]`): plays the same fade on a 0.5 s timer, then `finish(href)`. With reduced motion it finishes
   at once.
-- **Replay** (`[data-replay]`, the site name in the header): the app fades out (`ix-leave`, .26 s), the intro comes back
-  at the top and the picture fades out of the page colour (.65 s) with the arrival move. On phones it scrolls the app to
-  the top instead.
+- **Replay** (`[data-replay]`, a row in a sheet of the site): the sheet closes, the app fades out (`ix-leave`, .26 s), the
+  intro comes back at the top and the picture fades out of the page colour (.65 s) with the arrival move. The address keeps
+  its `#hash`, so at the end the tab is there that was open.
+- **When it plays by itself:** once on a device (`intro_played`), or once per browser tab where the switch
+  `[data-intro-skip]` is off (`intro_skip = "0"`). The head script decides before the first paint.
 
 Other code waits for `intro:done` before it opens anything over the page (the "Add to Home Screen" pop-up, the site
 guide), or runs at once when `html.intro-off` is set.

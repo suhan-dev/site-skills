@@ -88,13 +88,23 @@ Order in `onRequest`:
 4. **Not set up** (no `GOOGLE_CLIENT_ID` or no `DB`): a 503 page with one line. Nobody gets in. There is no fallback
    password.
 5. `/__auth/google`: the sign-in return (POST only; a GET goes to `/`).
-6. `/__logout`: deletes the session row and the cookie, 303 to `/`.
+6. `/__logout`: deletes the session row and the cookie, 303 to `/`. It also sets `site_out=1` for 60 s (not HttpOnly,
+   `SameSite=Lax`): the sign-in page's script reads it to tell a sign-out from a session that ended, and deletes it.
 7. **Signed in**: `context.data.user = { email, member }`, then:
    - a write to `/api/*` (not GET, HEAD, OPTIONS) with an `Origin` header from another origin → 403 `{"error":"origin"}`;
    - the `REWRITES` (e.g. the lecture reader's `/theory/<part>/<chapter>`);
    - otherwise the page, file or function.
 8. **Signed out**: `/api/*` → 401 `{"error":"auth"}`; a page load (`Sec-Fetch-Dest: document`, or a path without a file
    extension) → the sign-in page; anything else (a favicon, a script) → 401 text, without touching the nonce.
+9. **The database does not answer** (an error from D1 while reading the session, e.g. its free rows of the day are used
+   up): `/api/*` → 503 `{"error":"server"}`, not 401, because a 401 makes a page go to the sign-in page and put away
+   what is being written. A page load gets the sign-in page without the "signed out" line. Nobody's session ends.
+
+**What the sign-in page clears in the browser.** Its script removes from `localStorage` every key in `FORGET`
+(`cal_kept*` of the calendar, `cal_unsent*` of the polls, `site_unsent` of the chat; a `*` ends a prefix), so the next
+person on a shared computer never starts with the last one's data. The keys in `HOLD` (`site_unsent`: chat messages not sent
+yet; `cal_unsent_polls`: answers to polls and marks that are not saved) stay when the session only ended, because the feature gives them back to the same member alone; after Sign out (`site_out`) they go
+too. The list is in the page as JSON, with `<` escaped.
 
 Every answer carries `X-Robots-Tag: noindex, nofollow`, `Referrer-Policy: same-origin`,
 `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`. The sign-in page is also `Cache-Control: no-store`.
@@ -103,10 +113,11 @@ Every answer carries `X-Robots-Tag: noindex, nofollow`, `Referrer-Policy: same-o
 
 - Functions read `context.data.user.member` (e.g. `alex`). The team chat takes the author from it, the calendar takes
   "added by" from it, and a page's own claim of who it is is ignored.
-- Pages call `GET /api/me` → `{ "auth": "google", "member": "alex", "seen": { "install": false, "guide": true } }`.
-  The address is never sent to a page.
-- `POST /api/me { "seen": "guide" }` records that this member has seen a once-only thing (names listed in `ONCE` in
-  `auth.js`), on any device. ios-webapp-push uses `install`. `guide` is from version 1 of
+- Pages call `GET /api/me` → `{ "auth": "google", "member": "alex", "seen": { "install": false, "guide": true,
+  "app_ios": false, "app_android": false } }`. The address is never sent to a page.
+- `POST /api/me { "seen": "app_ios" }` records that this member has seen or done something once (names listed in `ONCE`
+  in `auth.js`), on any device. ios-webapp-push records `app_ios` or `app_android` when the installed app opens on such
+  a phone, and stops offering it there; `install` is what its pages from before recorded. `guide` is from version 1 of
   first-visit-spotlight-guide, which keeps its own state since (`/api/guide`) and reads this one only to know who has had the old tour.
 - `allowedMembers(env)` gives the members on the list (or `null` while sign-in is not set up), so other features can
   forget what belongs to someone removed (ios-webapp-push prunes their devices).

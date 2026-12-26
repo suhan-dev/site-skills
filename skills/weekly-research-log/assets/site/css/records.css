@@ -1,10 +1,10 @@
-/* Research log tab — page head, week strip, closing table, the week's head and state, team notes and personal logs.
+/* Research log tab — page head, week strip, closing table, the week's head and state, team notes and personal logs. The to-dos: todos.css.
    Load after the design system's tokens.css, components.css and doc.css (team-site-design-system): every colour is a
-   token from there; the Markdown inside .doc is styled by doc.css.
+   token from there; the row that stays on top (.stick) is in components.css, the Markdown inside .doc is styled by doc.css.
    Breakpoints: ≥761 desktop polish · ≤1100 one column · ≤760 phones. */
 
-/* ---------- page head: eyebrow, title, GitHub folder link ---------- */
-.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:24px}
+/* ---------- page head: title, GitHub folder link ---------- */
+.page-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
 
 /* ---------- week strip: one tab per week, an underline under the chosen one ---------- */
 .week-tabs{display:flex;gap:0;overflow-x:auto;overscroll-behavior-x:none;margin-bottom:14px;border-bottom:.5px solid var(--sep2);scrollbar-width:none}
@@ -23,10 +23,9 @@
 .week-tabs button.locked b{color:var(--ink3)}
 
 /* ---------- the week's head ---------- */
-.wk-top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:26px 0 12px}
+.wk-top{margin:26px 0 12px}
 .wk-top h2{margin:0;font-size:24px;font-weight:700;line-height:1.25;letter-spacing:-.022em}
 .wk-sub{color:var(--ink3);font-weight:600}
-.wk-top .meta{font-size:12.5px;color:var(--ink3);margin-bottom:2px;font-variant-numeric:tabular-nums}
 
 /* ---------- team notes (left, a little wider) and personal logs (right) ---------- */
 .wk-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px 44px;align-items:start}
@@ -37,6 +36,10 @@
 .doc-card>header a,.person-tabs>a{font-size:12.5px;font-weight:500;text-decoration:none;color:var(--accent);padding:4px 8px;border-radius:7px}
 @media (hover:hover){.doc-card>header a:hover,.person-tabs>a:hover{background:var(--fill)}}
 .doc-card .doc{padding:0 0 12px}
+/* the "- [ ]" of a log can't be pressed here, so it is no box: a dot for an open one, a tick for a done one, as in the week's list */
+.doc-card .doc input[type=checkbox]{appearance:none;-webkit-appearance:none;display:inline-block;width:14px;height:14px;border:0;background:none;pointer-events:none}
+.doc-card .doc input[type=checkbox]::before{content:"";display:block;width:5px;height:5px;margin:4.5px;border-radius:50%;background:var(--ink3)}
+.doc-card .doc input[type=checkbox]:checked::before{width:4px;height:8px;margin:1px 5px;border:solid var(--ink3);border-width:0 1.7px 1.7px 0;border-radius:0;background:none;transform:rotate(45deg)}
 /* one tab per member: a dot in their colour and the name; the chosen one darker with a thin stroke (a heavier weight would
    move its neighbours), an empty log fainter */
 .person-tabs{display:flex;align-items:center;gap:2px 14px;flex-wrap:wrap;padding:8px 0;border-bottom:.5px solid var(--sep)}
@@ -53,7 +56,7 @@
 
 /* ---------- week state and the closing table ---------- */
 .lk{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.6;display:inline-block;vertical-align:-1px;margin-right:4px;flex:none}
-.wk-state{display:flex;align-items:center;gap:9px;margin:0 0 18px;font-size:13px;color:var(--ink2)}
+.wk-state{display:flex;align-items:center;gap:9px;margin:0 0 18px;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
 .wk-state b{color:var(--ink);font-weight:600}
 .wk-state i{width:8px;height:8px;border-radius:50%;flex:none}
 .wk-state.open i{background:var(--ok)}
@@ -71,9 +74,9 @@
 
 /* ---------- desktop polish ---------- */
 @media (min-width:761px){
-  /* the two folder links share one size; the week strip fades where more weeks are hidden; the "has entries" dot sits
-     just after its week; the two column heads share one height, so their rules and links line up */
-  #rec-repo{height:28px;padding:0 12px;font-size:12.5px}
+  /* the week strip fades where more weeks are hidden; the "has entries" dot sits just after its week; the two column heads
+     share one height, so their rules and links line up */
+  #rec-repo{height:24px;padding:0 10px;font-size:12px}
   .week-tabs{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent)}
   .week-tabs.at-end{-webkit-mask-image:none;mask-image:none}
   .week-tabs button b{position:relative}
@@ -93,19 +96,17 @@
 
 /* ---------- phones (≤ 760 px) ---------- */
 @media (max-width:760px){
-  /* a lighter head: the title a size down, the GitHub link small on the eyebrow's line */
-  .page-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:0 12px;margin-bottom:18px}
-  .page-head>div{display:contents}
-  .page-head .page-h{grid-column:1/-1;font-size:23px}
-  .page-head>.btn{grid-row:1;grid-column:2;height:30px;padding:0 12px;font-size:12.5px;margin-top:-6px;position:relative}
+  .page-head{margin-bottom:12px}
+  .page-head .page-h{font-size:23px}
+  .page-head>.btn{height:30px;padding:0 12px;font-size:13px;position:relative}
   .page-head>.btn::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+  /* the week tabs stay under the header, which has two rows here, and reach the edges of the screen */
+  #pane-records .stick{top:var(--bar-h,82px);margin:0 -16px;padding:0 16px}
   .wk-grid{gap:28px}
   /* the week strip scrolls sideways and fades at the right edge, so the cut-off week reads as "more this way" */
   .week-tabs{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent)}
   .week-tabs.at-end{-webkit-mask-image:none;mask-image:none}
   .week-tabs button{min-height:44px}
-  /* the week's head stacks: title, then the folder link */
-  .wk-top{flex-direction:column;align-items:flex-start;gap:10px}
   .wk-top h2{font-size:22px}
   /* 44 px to tap: member tabs for real, the small links with an invisible area */
   .person-tabs button{height:44px}

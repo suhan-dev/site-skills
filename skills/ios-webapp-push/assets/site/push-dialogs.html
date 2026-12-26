@@ -1,34 +1,50 @@
-<!-- ios-webapp-push markup. Three parts:
+<!-- ios-webapp-push markup. Five parts:
      1. the bell, in the header's .bar-right, first in the row (bell · language · light and dark · chat · Catch up);
-     2. the "App & notifications" sheet, with the member's name, Site guide and Sign out at its foot;
-     3. the "Add to Home Screen" pop-up.
-     Put 2 and 3 at the end of <body>. Any element with data-push-open opens the sheet (the bell, a menu entry).
+     2. the "App & notifications" sheet: notices, polls waiting, Lately, the switches, the iPhone steps, "Install app" (Android),
+        "Test notification" (the admin member), and the member's name, Site guide and Sign out at its foot;
+     3. the test window (the admin member only);
+     4. the installed app's question at its first opening;
+     5. the "Add to Home Screen" sheet (iPhone, iPad and Android browsers).
+     Put 2 to 5 at the end of <body>. Any element with data-push-open opens the sheet (the bell, a menu entry).
+     A site without notices, polls or Lately leaves #push-notes, #push-wait or #push-late out; push.js then makes nothing for it.
      Texts are filled from push-strings.js by data-i18n keys; the English here is only what shows before scripts run. -->
 
 <!-- 1. the bell (its words are the design system's: "bell" in i18n.js) -->
 <button class="icon-btn bell-btn" type="button" id="push-btn" data-push-open data-i18n-title="bell" data-i18n-aria="bell" title="App &amp; notifications" aria-label="App &amp; notifications">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6c-2.95 0-5.1 2.3-5.1 5.25v3.6l-1.55 2.7c-.24.42.06.95.55.95h12.2c.49 0 .79-.53.55-.95l-1.55-2.7v-3.6C17.1 5.9 14.95 3.6 12 3.6z"/><path d="M9.75 18.6a2.3 2.3 0 0 0 4.5 0"/></svg>
+  <i class="bell-dot" hidden></i><!-- a poll waits for your answer, or a notice is unread -->
 </button>
 
-<!-- 2. App & notifications: the switches (the third one only on a site with polls, group-poll, the fourth only with the chat, team-chat), a status line, and the iPhone steps when the app isn't installed -->
+<!-- 2. App & notifications: the switches (the third one only on a site with polls, group-poll, the fourth only with the chat,
+     team-chat, the fifth only with the weekly log, weekly-research-log), a status line, and the iPhone steps when the app isn't installed -->
 <dialog class="dlg push-dlg" id="push-dlg" aria-labelledby="push-dlg-h" tabindex="-1">
   <div class="dlg-in">
     <div class="dlg-top"><h2 id="push-dlg-h" data-i18n="bell">App &amp; notifications</h2><button class="icon-btn" type="button" data-close data-i18n-title="close" data-i18n-aria="close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
+    <div class="push-wait push-notes" id="push-notes" hidden></div>
+    <div class="push-wait" id="push-wait" hidden></div>
+    <!-- the last seven days (lately.js) -->
+    <div class="push-wait push-late" id="push-late"><h3 data-i18n="late.h">Lately</h3><ol></ol><button type="button" class="late-more" hidden></button></div>
     <p class="push-status" id="push-status" role="status" aria-live="polite"></p>
+    <p class="push-code" id="push-code" hidden></p>
+    <div class="push-hint" id="push-hint" hidden></div>
     <div class="push-rows">
       <button type="button" class="sw-row push-row" role="switch" aria-checked="true" data-pref="notifyNew">
-        <span class="push-txt"><b data-i18n="push.new">New events</b><small data-i18n="push.newSub">When someone adds, moves or deletes an event</small></span><i class="sw" aria-hidden="true"></i>
+        <span class="push-txt"><b data-i18n="push.new">New events</b><small data-i18n="push.newSub">When someone adds, changes or cancels an event</small></span><i class="sw" aria-hidden="true"></i>
       </button>
       <button type="button" class="sw-row push-row" role="switch" aria-checked="true" data-pref="notifyBefore">
-        <span class="push-txt"><b data-i18n="push.before">30 minutes before</b><small data-i18n="push.beforeSub">Before each timed event</small></span><i class="sw" aria-hidden="true"></i>
+        <span class="push-txt"><b data-i18n="push.before">30 minutes before</b><small data-i18n="push.beforeSub">Before the team's events and your own</small></span><i class="sw" aria-hidden="true"></i>
       </button>
       <button type="button" class="sw-row push-row" role="switch" aria-checked="true" data-pref="notifyTeam">
         <span class="push-txt"><b data-i18n="push.team">Polls and team news</b><small data-i18n="push.teamSub">When somebody looks for a time</small></span><i class="sw" aria-hidden="true"></i>
       </button>
       <button type="button" class="sw-row push-row" role="switch" aria-checked="true" data-pref="notifyChat">
-        <span class="push-txt"><b data-i18n="push.chat">Chat messages</b><small data-i18n="push.chatSub">When someone writes in the team chat</small></span><i class="sw" aria-hidden="true"></i>
+        <span class="push-txt"><b data-i18n="push.chat">Team chat</b><small data-i18n="push.chatSub">When someone writes a message or a comment</small></span><i class="sw" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="sw-row push-row" role="switch" aria-checked="true" data-pref="notifyLog">
+        <span class="push-txt"><b data-i18n="push.log">Weekly log</b><small data-i18n="push.logSub">21:00 on the last day of the week, if your log is still empty</small></span><i class="sw" aria-hidden="true"></i>
       </button>
     </div>
+    <p class="push-reach" id="push-reach" hidden></p>
     <div class="push-act">
       <button class="btn primary" type="button" id="push-on" data-i18n="push.on" hidden>Turn on notifications</button>
     </div>
@@ -39,11 +55,13 @@
         <li id="push-s1k" hidden><span data-i18n="push.s1k">KakaoTalk can't add apps to the Home Screen. Open this page in Safari first.</span>
           <a class="btn primary small" id="push-safari" href="#" data-i18n="push.safari">Open in Safari</a>
           <small data-i18n-html="push.s1kAlt">Or tap <b>⋯</b> → <b>Open in Safari</b>.</small></li>
-        <li><span data-i18n-html="push.s2">Tap <b class="g-share">Share</b> → <b>Add to Home Screen</b>.</span></li>
+        <li><span data-i18n-html="push.s2">Tap <b class="g-share">Share</b> → <b>Add to Home Screen</b>. If <b>Open as Web App</b> shows, keep it on, then tap <b>Add</b>.</span></li>
         <li><span data-i18n-html="push.s3">Open the app from your Home Screen.</span></li>
         <li><span data-i18n-html="push.s4">Tap the bell → <b>Turn on notifications</b> → <b>Allow</b>.</span></li>
       </ol>
     </details>
+    <button class="push-more" type="button" id="push-app" data-i18n="install.app" hidden>Install app</button><!-- Android browsers -->
+    <button class="push-more" type="button" id="push-test" data-i18n="test.btn" hidden>Test notification</button><!-- the admin member only -->
     <!-- the foot: who is signed in, the site guide, the way out. About this page (phones only: a computer has the question mark in
          the header) and Site guide stay hidden until the site's guide shows them (first-visit-spotlight-guide, helpItems and
          menuItem); a site without a sign-in leaves out the name and the link.
@@ -57,13 +75,36 @@
   </div>
 </dialog>
 
-<!-- 3. Add to Home Screen: once per member in an iPhone or iPad browser, about half a second after the page opens
-     (before the site guide), and from the bell there. Inside KakaoTalk, step 1 is "Open in Safari". -->
+<!-- 3. The test window (push-test.js): the devices first, "Send" under them, then how far the test got on each -->
+<dialog class="dlg test-dlg" id="test-dlg" aria-labelledby="test-dlg-h" tabindex="-1">
+  <div class="dlg-in">
+    <div class="dlg-top"><h2 id="test-dlg-h" data-i18n="test.btn">Test notification</h2><button class="icon-btn" type="button" data-close data-i18n-title="close" data-i18n-aria="close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
+    <div id="test-body" aria-live="polite"></div>
+  </div>
+</dialog>
+
+<!-- 4. The installed app on a phone, first opening (push.js askInApp): one line, one button, "Later" -->
+<dialog class="dlg install-dlg" id="ask-dlg" aria-labelledby="ask-dlg-h" tabindex="-1">
+  <div class="dlg-in">
+    <h2 id="ask-dlg-h" data-i18n="ask.h">Receive notifications for new events and polls</h2>
+    <p class="dlg-err" id="ask-err" role="alert"></p>
+    <div class="push-hint" id="ask-hint" hidden></div>
+    <div class="install-act">
+      <button class="btn install-later" type="button" id="ask-later" data-i18n="ask.later">Later</button>
+      <button class="btn primary" type="button" id="ask-on" data-i18n="push.on">Turn on notifications</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- 5. Add to Home Screen: at each new visit in a phone's browser until the member has opened the installed app on such a phone,
+     about half a second after the page opens (before the site guide), and from the bell there. iPhone: four steps; inside
+     KakaoTalk, step 1 is "Open in Safari". Android: push.js fills #install-and, #install-alt and the big button for the browser
+     it is in. -->
 <dialog class="dlg install-dlg" id="install-dlg" aria-labelledby="install-dlg-h" aria-describedby="install-dlg-sub" tabindex="-1">
   <div class="dlg-in">
     <h2 id="install-dlg-h" data-i18n="install.h">Add the app to your Home Screen</h2>
-    <p class="install-sub" id="install-dlg-sub" data-i18n="install.sub">Add it as an app to get notifications.</p>
-    <ol class="push-steps install-steps">
+    <p class="install-sub" id="install-dlg-sub" aria-live="polite" data-i18n="install.sub">Add it as an app to get notifications.</p>
+    <ol class="push-steps install-steps" id="install-ios">
       <li id="install-s1"><span data-i18n-html="install.s1">Tap <b class="g-share">Share</b>. If it isn't there, tap <b>⋯</b> first.</span></li>
       <li id="install-s1k" hidden><span data-i18n="install.s1k">KakaoTalk can't add apps. Open this page in Safari first.</span>
         <a class="btn tint" id="install-safari" href="#" data-i18n="push.safari">Open in Safari</a></li>
@@ -72,9 +113,13 @@
       <li><span data-i18n-html="install.s3">Keep <b>Open as Web App</b> on if it shows, then tap <b>Add</b>.</span></li>
       <li><span data-i18n-html="install.s4">Open the app from your Home Screen.</span></li>
     </ol>
+    <ol class="push-steps install-steps" id="install-and" hidden></ol>
+    <div class="install-alt" id="install-alt" hidden></div>
     <div class="install-act">
-      <button class="btn install-later" type="button" data-install-close data-i18n="install.later">Not now</button>
-      <button class="btn primary" type="button" data-install-close data-i18n="install.ok">Got it</button>
+      <button class="btn install-later" type="button" id="install-later" data-install-close data-i18n="install.later">Not now</button>
+      <button class="btn primary" type="button" id="install-ok" data-install-close data-i18n="install.ok">Got it</button>
+      <button class="btn primary" type="button" id="install-go" hidden></button>
+      <a class="btn primary" id="install-out" href="#" data-install-out hidden></a>
     </div>
   </div>
 </dialog>

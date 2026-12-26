@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI log · Example Lab</title>
+<script>
+(function(d,t){try{t=localStorage.getItem("site_theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";try{localStorage.setItem("site_theme",t)}catch(e){}}d.setAttribute("data-theme",t);var m=[].slice.call(document.querySelectorAll('meta[name="theme-color"]')),c;m.forEach(function(x){if((x.media||"").indexOf(t)>0)c=x.content});if(c)m.forEach(function(x){x.content=c;x.removeAttribute("media")});try{if(localStorage.getItem("site_lang")==="ko")d.lang="ko"}catch(e){}})(document.documentElement);
+try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone===true)&&/iPhone|iPod/.test(navigator.userAgent)&&Math.max(screen.width,screen.height)>=812)document.documentElement.style.setProperty("--home","34px")}catch(e){}
+</script>
+<script src="../../../team-site-design-system/assets/still.js"></script>
+<!-- Demo only: the clock begins at Thu 2027-01-21 10:00 (Asia/Seoul) and goes on from there also after a reload (?fresh=1 begins
+     again); ?now=2027-01-21T12:00:00%2B09:00 picks another moment. Runs before any module. -->
+<script>
+(function(){var q=new URLSearchParams(location.search),s=q.get("now"),D=Date,k="demo_ailog_clock",delta=s||q.get("fresh")?0:+localStorage.getItem(k);
+if(!delta)delta=D.parse(s||"2027-01-21T10:00:00+09:00")-D.now();if(!s)localStorage.setItem(k,delta);
+function F(){var a=[].slice.call(arguments);return a.length?new (Function.prototype.bind.apply(D,[null].concat(a)))():new D(D.now()+delta)}
+F.prototype=D.prototype;F.now=function(){return D.now()+delta};F.parse=D.parse;F.UTC=D.UTC;window.Date=F})();
+</script>
+<!-- In a site the design system's files stand beside ailog.js, and ailog-md.js imports marked from /vendor/; the demo takes a
+     small stand-in for marked, so that nothing has to be downloaded -->
+<script type="importmap">{"imports":{"/vendor/marked/marked.esm.js":"./marked-lite.js","../site/js/i18n.js":"../../../team-site-design-system/assets/i18n.js","../site/js/load.js":"../../../team-site-design-system/assets/load.js","../site/js/sheet.js":"../../../team-site-design-system/assets/sheet.js"}}</script>
+<link rel="stylesheet" href="../../../team-site-design-system/assets/tokens.css">
+<link rel="stylesheet" href="../../../team-site-design-system/assets/components.css">
+<link rel="stylesheet" href="../../../team-site-design-system/assets/doc.css">
+<link rel="stylesheet" href="../site/css/ailog.css">
+<link rel="stylesheet" href="../site/css/verify.css">
+</head>
+<body>
+<div id="app" class="app">
+  <header class="bar">
+    <div class="bar-in">
+      <a class="brand" href="./"><span>Example Lab</span></a>
+      <nav class="tabs" role="tablist" data-i18n-aria="nav" aria-label="Sections">
+        <a role="tab" href="#calendar" aria-selected="false" data-i18n="tab.calendar">Calendar</a>
+        <a role="tab" href="#records" aria-selected="false" data-i18n="tab.records">Research log</a>
+        <a role="tab" href="#ai" aria-selected="true" data-i18n="tab.ai">AI log</a>
+      </nav>
+      <div class="bar-right">
+        <button class="lang-btn" type="button" id="lang-btn" title="Switch to Korean" aria-label="Language: English. Switch to Korean">EN</button>
+        <button class="icon-btn theme-btn" type="button" id="theme-btn" data-i18n-title="theme" data-i18n-aria="theme" title="Light or dark" aria-label="Light or dark" aria-pressed="false">
+          <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 14.6A8.5 8.5 0 0 1 9.4 3.6a8.5 8.5 0 1 0 11 11z"/></svg>
+          <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="tab-pane" id="pane-ai" data-pane="ai" hidden>
+      <div class="stick"><nav class="ai-tabs" id="ai-tabs" role="tablist" data-i18n-aria="tab.ai" aria-label="AI log">
+        <a role="tab" href="#ai" aria-selected="true" data-i18n="ai.back">Conversations</a><a role="tab" href="#ai/checks" aria-selected="false" data-i18n="vf.h">Verification</a>
+      </nav></div>
+      <div class="ai-top">
+        <nav class="ai-people" id="ai-people" role="tablist" data-i18n-aria="ai.people" aria-label="Members"></nav>
+        <button class="btn ghost small" type="button" id="ai-add" data-i18n-aria="ai.add" aria-label="Add conversations" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="ai.add">Add conversations</span></button>
+      </div>
+      <div class="ai-layout" id="ai-layout">
+        <article class="ai-conv" id="ai-conv"></article>
+        <aside class="ai-side" id="ai-side"></aside>
+      </div>
+      <div id="ai-checks" hidden></div>
+    </section>
+    <section class="tab-pane" id="pane-other" hidden><p class="muted">Another tab of the site. "AI log" leads back.</p></section>
+  </main>
+</div>
+
+<!-- Add conversations (site/js/ailog.js): a member's own Codex, Claude Code, Gemini CLI or Claude project records, read in this browser -->
+<dialog class="dlg ai-dlg" id="ai-dlg" aria-labelledby="ai-dlg-h">
+  <div class="dlg-in">
+    <div class="dlg-top"><h2 id="ai-dlg-h" data-i18n="ai.add">Add conversations</h2><button class="icon-btn" type="button" data-close data-i18n-title="close" data-i18n-aria="close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
+    <div id="ai-dlg-body"></div>
+  </div>
+</dialog>
+<script type="module" src="./demo.js"></script>
+</body>
+</html>

@@ -4,6 +4,7 @@
 //   ?mode=preview  Google not connected (striped official schedule, read only)
 //   ?mode=error    connected but the service account has no access (red banner, Try again)
 //   ?slow=900      every answer takes that many ms: what the page shows before Google has answered
+//   ?refuse=1      every save and every delete is refused: the change is taken back, and the window returns with what was typed
 import { addDays, dow, ymd, parse } from "../site/js/cal-util.js";
 import { calToday } from "../site/js/cal-layout.js";
 
@@ -27,7 +28,7 @@ const events = [
   ev({ title: "Report due", start: d(2), allDay: true, owner: "official", colorId: "11", author: "" }),
   // Wednesday: a short one and an evening one
   ev({ title: "Stand-up", start: d(3), startTime: "09:00", endTime: "09:30", owner: "team" }),
-  ev({ title: "Reading group", start: d(3), startTime: "19:00", endTime: "20:30", owner: "casey", location: "Zoom" }),
+  ev({ title: "Reading group", start: d(3), startTime: "19:00", endTime: "20:30", owner: "casey", location: "Zoom https://meet.example.org/reading-group", memo: "The text: https://example.org/library/heat-in-a-rod (chapter 2)." }),
   // Thursday: an afternoon block, and a late night after midnight that stays on Thursday
   ev({ title: "Office hours", start: d(4), startTime: "16:00", endTime: "17:00", owner: "alex" }),
   ev({ title: "Late simulation run", start: d(4), end: d(5), startTime: "23:00", endTime: "01:30", owner: "blair", memo: "Runs overnight; check the log in the morning." }),
@@ -80,6 +81,8 @@ window.fetch = async (input, init = {}) => {
     return MODE === "preview" ? json({ error: "not-configured", message: "Google Calendar is not connected yet." }, 503)
       : json({ error: "google-403", message: "The service account has no access to this calendar." }, 502);
   }
+  if (window.demoOffline) throw new TypeError("offline"); // demo/test-page.mjs
+  if (q.get("refuse") && method !== "GET") return json({ error: "google-500", message: "Google did not answer." }, 502);
   if (u.pathname === "/api/events" && method === "GET") {
     const from = u.searchParams.get("from"), to = u.searchParams.get("to");
     return json({ events: events.filter((e) => e.start <= to && e.end >= from), now: Date.now() });

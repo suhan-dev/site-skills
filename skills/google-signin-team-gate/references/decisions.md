@@ -55,7 +55,19 @@ changed.
   With "Fail open" the site would stay up after that, without its sign-in. A private site that is down until 00:00 UTC is
   better than one that is open.
 - **Sign out clears the browser too.** The site keeps the calendar's last answer in the browser so that it opens at
-  once. Deleting the session alone would leave that on a shared computer, so Sign out runs `onSignOut` first.
+  once. Deleting the session alone would leave that on a shared computer, so Sign out runs `onSignOut` first, and the
+  sign-in page removes what is in `FORGET` whenever it shows.
+- **A session that ended says so (December 2026).** Before: after 180 days, or after signing out in another tab, the
+  page fell back to the sign-in page without a word, in English, and what stood after the `#` of the address was lost
+  on the way. After: "You were signed out. Please sign in again." in the language last used in this browser, and the
+  `#` part comes back after signing in (`site_hash`, `hash-back.html`). Why: members thought the site was broken.
+- **What is being written survives a session that ended, not a sign-out (December 2026).** Before: the sign-in page
+  forgot everything the site kept, so a chat message written as the session ran out was gone. After: `HOLD` keeps it
+  for the same member; `/__logout` leaves `site_out` for a minute so the page knows that the member signed out by hand,
+  and then it goes too. Why: a session ends on its own at a moment nobody chooses; a sign-out is chosen.
+- **A database without an answer signs nobody out (December 2026).** Bug: when D1 failed (its free rows of the day used
+  up), every API call answered 401, so the pages went to the sign-in page, which said nothing useful, and the sign-in
+  said "team only". Fix: 503 `server` for the API and "Couldn't sign in. Try again." for the sign-in.
 - **Removing someone is a variable change.** The allow-list is read on every request, so a removed address is out on
   its next request; no code change, no database edit.
 
@@ -71,8 +83,13 @@ changed.
 - The old `/__login` (password page) redirect is gone; new sites never had it.
 - Cookie names are `site_sid` / `site_nonce` (the source had its own prefix); the arrival flag is the intro skill's
   `intro_arrive`.
-- `ONCE` lists `install` and `guide`, so the onboarding tour is also once per member on any device (the source kept the
-  tour's "seen" in the browser only).
+- `ONCE` lists `install`, `guide`, `app_ios` and `app_android`. `guide` makes the onboarding tour once per member on any
+  device; `install` stays for pages from before; the source's names for its own site guide are not here
+  (first-visit-spotlight-guide keeps its own state).
+- `FORGET` and `HOLD` are lists at the top of the file (the source wrote its keys into the script), with prefixes, so
+  each skill names what it keeps.
+- The sign-in page's language comes from `site_lang`, and a browser that has `site_theme` counts as one that had the
+  site open.
 - Hooks instead of imports for the optional parts: `MACHINE` (secret-header paths such as the push tick), `REWRITES`
   (the lecture reader) and `HEAD_EXTRA` (link-preview tags), so the gate runs on its own and each skill plugs in.
 - The demo runs the real gate in Node with a mock Google (`assets/demo/serve.mjs`), so the whole flow can be tried and

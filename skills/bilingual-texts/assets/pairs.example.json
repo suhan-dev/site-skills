@@ -1,0 +1,11 @@
+{
+  "second": "ko",
+  "pairs": [
+    { "kind": "whole", "files": ["references/notes/*.md", "references/companies/*.md"], "skip": ["README.md"] },
+    { "kind": "sections", "files": ["theory/*/*.md"], "skip": ["README.md"] },
+    { "kind": "report", "files": ["report/*/report.md"] },
+    { "kind": "lines", "files": ["references/README.md"] },
+    { "kind": "rows", "files": ["references/papers.csv"], "key": ["doi", "title"], "text": "note", "same": ["\\((?:un)?verified\\)$"] }
+  ],
+  "never": { "a path of somebody's computer": "/Users/|/home/|/mnt/|/tmp/" }
+}

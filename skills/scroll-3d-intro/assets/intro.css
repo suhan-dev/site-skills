@@ -86,3 +86,12 @@ html.intro-arrive .app{animation:ix-arrive .4s ease both}
 @keyframes ix-arrive{from{opacity:0}to{opacity:1}}
 html.ix-leave .app{opacity:0;transition:opacity .26s ease}
 @media (prefers-reduced-motion:reduce){html.intro-arrive .app{animation:none}html.ix-leave .app{transition:none}}
+
+/* "Skip the intro" and "Replay the intro", in a sheet of the site; the switch itself is the design system's (.sw) */
+.ix-rows{margin-top:12px;border-top:.5px solid var(--sep2)}
+.ix-row{display:flex;align-items:center;gap:16px;width:100%;min-height:44px;padding:0;text-align:left}
+.ix-row.sw-row{min-height:60px;padding:10px 0;border-bottom:.5px solid var(--sep2)}
+.ix-row span{flex:1;display:grid;gap:1px;min-width:0}
+.ix-row b{font-size:15px;font-weight:600;letter-spacing:-.012em;color:var(--ink)}
+.ix-row small{font-size:12.5px;color:var(--ink3)}
+@media (max-width:760px),(pointer:coarse) and (max-height:500px){.ix-rows{display:none}} /* no intro there */

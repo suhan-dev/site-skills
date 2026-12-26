@@ -6,14 +6,20 @@
 <title>App &amp; notifications · Example Lab</title>
 <!-- Demo of ios-webapp-push with a fake server and a fake device. Serve the REPOSITORY ROOT (it links the design
      system skill next door) and open /skills/ios-webapp-push/assets/demo/.
-       ?ua=ios | kakao | oldios | desktop   which browser to pretend to be (default: the real one)
+       ?ua=ios | kakao | oldios | android | samsung | desktop   which browser to pretend to be (default: the real one)
        ?app=1                               pretend to be the app opened from the Home Screen (standalone)
-       ?state=off | on | server | denied    the server's and the device's state (default off)
-       ?prefs=1111 | 1011 | …              the four switches, in the order of the sheet, as the server has them
-       ?open=push | install                 open the sheet or the pop-up at once
+       ?state=off | on | server | denied | fail   the server's and the device's state (default off; fail: the push service
+                                            never gives a subscription, so the sheet shows what to do and the step)
+       ?prefs=11111 | 10111 | …            the five switches, in the order of the sheet, as the server has them
+       ?open=push | install | ask | test    open the sheet, the install sheet, the installed app's question or the test window
+       ?member=blair                        another member (alex is the admin member: only alex has "Test notification")
+       ?polls=1                             a poll waits for this member's answer (group-poll calls setPending)
+       ?notices=0 · ?lately=0               no team notice · nothing in Lately
+       ?sent=1                              the test window after a test, with how far it got on each device
        ?lang=ko                             the second language
-     With ?ua=ios (or kakao) the "Add to Home Screen" pop-up opens by itself half a second after the page, once per
-     member in this browser; ?open=install shows it again. -->
+     In a phone's browser (?ua=ios, kakao, android, samsung) the "Add to Home Screen" sheet opens by itself half a second after
+     the page, once per browser session; ?open=install shows it again. With ?app=1 on a phone and notifications off, the app asks
+     at its first opening (once per day here: clear localStorage push_app_ask to see it again). -->
 <script>
 (function(d,t){try{t=localStorage.getItem("site_theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";try{localStorage.setItem("site_theme",t)}catch(e){}}d.setAttribute("data-theme",t);var m=[].slice.call(document.querySelectorAll('meta[name="theme-color"]')),c;m.forEach(function(x){if((x.media||"").indexOf(t)>0)c=x.content});if(c)m.forEach(function(x){x.content=c;x.removeAttribute("media")});try{if(localStorage.getItem("site_lang")==="ko")d.lang="ko"}catch(e){}})(document.documentElement);
 try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone===true)&&/iPhone|iPod/.test(navigator.userAgent)&&Math.max(screen.width,screen.height)>=812)document.documentElement.style.setProperty("--home","34px")}catch(e){}
@@ -22,48 +28,100 @@ try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone==
 <script>
 /* ---- the fake device and the fake server (demo only; push.js itself has no demo switches) ---- */
 (function () {
-  var q = new URLSearchParams(location.search), ua = q.get("ua"), state = q.get("state") || "off", prefs = q.get("prefs") || "11";
+  var q = new URLSearchParams(location.search), ua = q.get("ua"), state = q.get("state") || "off", prefs = q.get("prefs") || "11111";
   var UAS = {
     ios: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
     kakao: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KAKAOTALK 10.8.5",
     oldios: "Mozilla/5.0 (iPhone; CPU iPhone OS 15_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.7 Mobile/15E148 Safari/604.1",
+    android: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36",
+    samsung: "Mozilla/5.0 (Linux; Android 14; SM-S921N) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/25.0 Chrome/121.0.0.0 Mobile Safari/537.36",
+    desktop: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
   };
   if (UAS[ua]) {
     Object.defineProperty(navigator, "userAgent", { get: function () { return UAS[ua]; } });
-    Object.defineProperty(navigator, "platform", { get: function () { return "iPhone"; } });
+    Object.defineProperty(navigator, "platform", { get: function () { return /iPhone/.test(UAS[ua]) ? "iPhone" : /Android/.test(UAS[ua]) ? "Linux armv8l" : "MacIntel"; } });
+    Object.defineProperty(navigator, "maxTouchPoints", { get: function () { return ua === "desktop" ? 0 : 5; } });
   }
-  if (q.get("app") === "1") Object.defineProperty(navigator, "standalone", { get: function () { return true; } });
+  if (q.get("app") === "1") { Object.defineProperty(navigator, "standalone", { get: function () { return true; } }); try { sessionStorage.setItem("site_app", "1"); } catch (e) {} }
   if (q.get("lang") === "ko" || q.get("lang") === "en") try { localStorage.setItem("site_lang", q.get("lang")); } catch (e) {}
+  if (q.get("open") === "ask") try { localStorage.removeItem("push_app_ask"); } catch (e) {}
+  // Chrome on Android offers to install a moment after the page is up (head.html keeps the event as window.siteInstall)
+  if (ua === "android" && q.get("app") !== "1") setTimeout(function () {
+    window.siteInstall = { prompt: function () { return Promise.resolve(); }, userChoice: Promise.resolve({ outcome: "dismissed" }) };
+    window.dispatchEvent(new Event("site:install"));
+  }, 300);
 
-  var perm = state === "on" ? "granted" : state === "denied" ? "denied" : "default";
-  var saved = { registered: state === "on", notifyNew: prefs[0] !== "0", notifyBefore: prefs[1] !== "0", notifyTeam: prefs[2] !== "0", notifyChat: prefs[3] !== "0" };
-  var fakeSub = { endpoint: "https://push.example.com/demo", toJSON: function () { return { endpoint: this.endpoint, keys: { p256dh: "demo", auth: "demo" } }; } };
+  var NAMES = ["notifyNew", "notifyBefore", "notifyTeam", "notifyChat", "notifyLog"];
+  var perm = state === "on" || state === "fail" ? "granted" : state === "denied" ? "denied" : "default";
+  var saved = { registered: state === "on", keyed: true, gone: false };
+  NAMES.forEach(function (k, i) { saved[k] = prefs[i] !== "0"; });
+  var fakeSub = { endpoint: "https://push.example.com/demo", options: {}, unsubscribe: function () { sub = null; return Promise.resolve(true); },
+    toJSON: function () { return { endpoint: this.endpoint, keys: { p256dh: "demo", auth: "demo" } }; } };
   var sub = state === "on" ? fakeSub : null;
   if ("Notification" in window) {
     Object.defineProperty(Notification, "permission", { get: function () { return perm; }, configurable: true });
     Notification.requestPermission = function () { perm = "granted"; return Promise.resolve(perm); };
   }
   if ("serviceWorker" in navigator) {
-    var reg = { pushManager: { getSubscription: function () { return Promise.resolve(sub); }, subscribe: function () { sub = fakeSub; return Promise.resolve(sub); } } };
+    var subscribe = function () {
+      if (state === "fail") return new Promise(function (ok, no) { setTimeout(function () { no(Object.assign(new Error("Registration failed - push service error"), { name: "AbortError" })); }, 400); });
+      sub = fakeSub; return Promise.resolve(sub);
+    };
+    var reg = { active: { state: "activated" }, unregister: function () { return Promise.resolve(true); },
+      pushManager: { getSubscription: function () { return Promise.resolve(sub); }, subscribe: subscribe } };
     navigator.serviceWorker.register = function () { return Promise.resolve(reg); };
+    navigator.serviceWorker.getRegistration = function () { return Promise.resolve(reg); };
     Object.defineProperty(navigator.serviceWorker, "ready", { get: function () { return Promise.resolve(reg); } });
   }
+
+  /* the server's answers, in the shapes of functions/api/* */
+  var H = 3600e3, D = 24 * H, NOW = Date.now();
+  var ymd = function (ms) { return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(ms); };
+  var me = q.get("member") || "alex";
+  var ko = q.get("lang") === "ko";
+  var notices = q.get("notices") === "0" ? [] : [{ id: "demo-reading", title: ko ? "이번 주 읽을거리" : "Reading for this week",
+    body: ko ? "연구기록 탭의 노트를 읽어 주십시오." : "Please read the note on the Records tab.", url: "#records", until: ymd(NOW + 5 * D), read: false }];
+  var lately = q.get("lately") === "0" ? [] : [
+    { kind: "new", at: NOW - 2 * H, title: "Weekly sync", id: "ev1", start: ymd(NOW + 2 * D), end: ymd(NOW + 2 * D), startTime: "10:00", endTime: "11:00" },
+    { kind: "poll", at: NOW - 5 * H, title: ko ? "다음 주 언제?" : "When next week?", id: "7", start: ymd(NOW + 4 * D), end: ymd(NOW + 6 * D), startTime: "", endTime: "" },
+    { kind: "changed", at: NOW - 26 * H, title: "Workshop visit", id: "ev2", start: ymd(NOW + 3 * D), end: ymd(NOW + 3 * D), startTime: "13:00", endTime: "14:30" },
+    { kind: "cancelled", at: NOW - 50 * H, title: "Dinner", id: "", start: ymd(NOW + 1 * D), end: ymd(NOW + 1 * D), startTime: "18:00", endTime: "20:00" },
+  ];
+  // the test window (GET /api/push?state, POST /api/push/test): Alex has a phone and a computer, Blair a phone with an older
+  // server key, Casey's phone fell out three days ago
+  var test = { list: "demo-list", devices: [
+      { who: "alex", kind: "apple", since: NOW - 20 * D, code: 201, reason: "", at: NOW - 1 * D, oldKey: false },
+      { who: "alex", kind: "google", since: NOW - 5 * D, code: 201, reason: "", at: NOW - 1 * D, oldKey: false },
+      { who: "blair", kind: "apple", since: NOW - 40 * D, code: 201, reason: "", at: NOW - 2 * D, oldKey: true }],
+    gone: [{ who: "casey", kind: "apple", code: 410, reason: "Unregistered", at: NOW - 3 * D }], tries: [], sent: [] };
+  var sendTest = function (at) {
+    test.sent = [
+      { who: "alex", kind: "test", event_id: "test:" + at, sent_at: at, code: 201, got_at: at + 2100, reason: "", service: "apple", opened_at: at + 9000 },
+      { who: "alex", kind: "test", event_id: "test:" + at, sent_at: at, code: 201, got_at: at + 1300, reason: "", service: "google", opened_at: null },
+      { who: "blair", kind: "test", event_id: "test:" + at, sent_at: at, code: 403, got_at: null, reason: "BadJwtToken", service: "apple", opened_at: null }];
+  };
+  if (q.get("sent") === "1") sendTest(NOW - 40e3);
+
   var real = window.fetch.bind(window);
   var reply = function (body, status) { return new Promise(function (ok) { setTimeout(function () { ok(new Response(JSON.stringify(body), { status: status || 200, headers: { "content-type": "application/json" } })); }, 180); }); };
   window.fetch = function (input, init) {
     var u = new URL(typeof input === "string" ? input : input.url, location.href), m = ((init && init.method) || "GET").toUpperCase();
+    var b = {}; try { b = JSON.parse((init && init.body) || "{}"); } catch (e) {}
+    if (u.pathname === "/api/push" && u.search === "?state") return me === "alex" ? reply(test) : reply({ error: "admin" }, 403);
     if (u.pathname === "/api/push" && m === "GET") return reply(state === "server" ? { ready: false, publicKey: "" } : { ready: true, publicKey: "ZGVtbw" });
     if (u.pathname === "/api/push" && m === "POST") {
-      var b = JSON.parse((init && init.body) || "{}");
-      if (u.search === "?read") return reply(sub ? saved : { registered: false });
-      if (typeof b.notifyNew === "boolean") saved.notifyNew = b.notifyNew;
-      if (typeof b.notifyBefore === "boolean") saved.notifyBefore = b.notifyBefore;
-      if (typeof b.notifyTeam === "boolean") saved.notifyTeam = b.notifyTeam;
-      if (typeof b.notifyChat === "boolean") saved.notifyChat = b.notifyChat;
+      if (u.search === "?try" || u.search === "?got") return reply({ ok: true });
+      if (u.search === "?read") return reply(sub ? saved : { registered: false, keyed: "", gone: false });
+      NAMES.forEach(function (k) { if (typeof b[k] === "boolean") saved[k] = b[k]; });
       saved.registered = true;
       return reply(saved);
     }
-    if (u.pathname === "/api/me") return reply({ auth: "google", member: "alex", seen: { install: false } });
+    if (u.pathname === "/api/push/test" && m === "POST") { if (b.send) { sendTest(Date.now()); return reply(test); } return reply({ ok: true }); }
+    if (u.pathname === "/api/notices" && m === "GET") return reply({ notices: notices, on: state === "on" ? ["alex", "blair"] : ["blair"] });
+    if (u.pathname === "/api/notices" && m === "POST") { notices = notices.map(function (n) { return (b.read || []).indexOf(n.id) >= 0 ? Object.assign({}, n, { read: true }) : n; }); return reply({ read: b.read, notices: notices }); }
+    if (u.pathname === "/api/lately") return reply({ items: lately, failed: false });
+    if (u.pathname === "/api/me" && m === "GET") return reply({ auth: "google", member: me, seen: { app_ios: false, app_android: false } });
+    if (u.pathname === "/api/me" && m === "POST") return reply({ ok: true });
     return real(input, init);
   };
 })();
@@ -71,8 +129,9 @@ try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone==
 <link rel="stylesheet" href="../../../team-site-design-system/assets/tokens.css">
 <link rel="stylesheet" href="../../../team-site-design-system/assets/components.css">
 <link rel="stylesheet" href="../site/css/push.css">
-<!-- push.js imports "./i18n.js"; in a site that file is the design system's i18n.js copied next to it -->
-<script type="importmap">{"imports":{"../site/js/i18n.js":"../../../team-site-design-system/assets/i18n.js"}}</script>
+<!-- push.js imports "./i18n.js" and "./cal-config.js"; in a site those are the design system's i18n.js and the calendar's
+     cal-config.js copied next to it. Here: the design system's file, and the calendar demo's settings with the zone filled in -->
+<script type="importmap">{"imports":{"../site/js/i18n.js":"../../../team-site-design-system/assets/i18n.js","../site/js/cal-config.js":"../../../shared-google-calendar/assets/demo/cal-config.js"}}</script>
 <style>
   /* demo-only page body: a week of placeholder events behind the sheet */
   .wk{display:grid;max-width:720px}
@@ -88,7 +147,7 @@ try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone==
 <div id="app" class="app">
 <header class="bar">
   <div class="bar-in">
-    <button class="brand" type="button"><span>Example Lab</span></button>
+    <a class="brand" href="./"><span>Example Lab</span></a>
     <nav class="tabs" role="tablist" data-i18n-aria="nav" aria-label="Sections">
       <a role="tab" href="#" aria-selected="true" data-i18n="tab.calendar">Calendar</a>
       <a role="tab" href="#" data-i18n="tab.records">Research log</a>
@@ -105,7 +164,7 @@ try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone==
         <i class="chat-dot" hidden></i>
       </button>
       <a class="icon-btn" id="catchup-btn" href="#catchup" data-i18n-title="catchup" data-i18n-aria="catchup" title="Catch up" aria-label="Catch up">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 6.7 9.2 4.4l5.6 2.3 5.4-2.3v12.9l-5.4 2.3-5.6-2.3-5.4 2.3zM9.2 4.4v12.9M14.8 6.7v12.9"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.9C10.3 5.6 7.6 5 4 5.2v12.6c3.6-.2 6.3.4 8 1.7 1.7-1.3 4.4-1.9 8-1.7V5.2c-3.6-.2-6.3.4-8 1.7zM12 6.9v12.6"/></svg>
         <i class="btn-dot" hidden></i>
       </a>
     </div>
@@ -121,7 +180,7 @@ try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone==
     <div class="ev"><time><span data-i18n="demo.fri">Fri</span> 16:00</time><b>Reading group</b><span style="--c:var(--gc-6)">Casey</span></div>
   </section>
 </main>
-<footer class="foot"><span>Example Lab · demo data</span><span>?ua=ios · ?ua=kakao · ?app=1 · ?state=on · ?open=push</span></footer>
+<footer class="foot"><span>Example Lab · demo data</span><span>?ua=ios · ?ua=android · ?app=1 · ?state=on · ?open=push · ?open=test</span></footer>
 </div>
 
 <script type="module">
@@ -134,7 +193,7 @@ try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone==
   Object.assign(D.en, { "demo.week": "This week", "demo.team": "Team", "demo.tue": "Tue", "demo.wed": "Wed", "demo.thu": "Thu", "demo.fri": "Fri" });
   Object.assign(D.ko, { "demo.week": "이번 주", "demo.team": "팀", "demo.tue": "화", "demo.wed": "수", "demo.thu": "목", "demo.fri": "금" });
 
-  // the real markup: the bell goes first in the header's right side, the two dialogs at the end of <body>
+  // the real markup: the bell goes first in the header's right side, the four dialogs at the end of <body>
   const html = await (await fetch("../site/push-dialogs.html")).text();
   const tpl = document.createElement("template");
   tpl.innerHTML = html;
@@ -152,16 +211,30 @@ try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone==
   }
   document.getElementById("push-out").href = location.pathname;
 
-  const push = createPush({ appName: "Lab", member: "alex", name: "Alex", seen: { install: false }, onOpen: (url) => console.log("open", url),
+  const q = new URLSearchParams(location.search);
+  const member = q.get("member") || "alex";
+  const team = { members: [{ id: "alex", name: "Alex" }, { id: "blair", name: "Blair" }, { id: "casey", name: "Casey" }] };
+  const seen = { app_ios: false, app_android: false }; // GET /api/me of google-signin-team-gate
+  const push = createPush({ appName: "Lab", member, name: team.members.find((m) => m.id === member)?.name || member, seen, team,
+    admin: "alex", onOpen: (url) => console.log("open", url),
     onSignOut: () => { sessionStorage.clear(); } }); // a site: forgetKept() of the calendar, and what else it keeps for a member
   initTheme({ button: document.getElementById("theme-btn") });
   wireLangButton(); // after createPush: it puts the saved language on every word that is there
   lockPhoneZoom();
-  sheetDialogs(); // the page stays still behind the two sheets; a press outside closes them, on phones a pull down too
+  sheetDialogs(); // the page stays still behind the sheets; a press outside closes them, on phones a pull down too
 
-  const q = new URLSearchParams(location.search);
-  if (q.get("open") === "push") push.open();
-  else if (q.get("open") === "install") push.openInstall();
+  // what the other features give the bell: a poll waiting (group-poll), a line of the site's own in Lately (weekly-research-log)
+  if (q.get("polls") === "1") push.setPending([{ id: "7", title: "When next week?", when: "Mon 12/28 – Wed 12/30" }]);
+  if (q.get("lately") !== "0") {
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(Date.now() - 864e5);
+    push.setOwn([{ title: { en: "Week 3 log: Blair", ko: "3주차 일지: Blair" }, date: day, href: "#records/3", label: { en: "Research log", ko: "연구기록" } }]);
+  }
+
+  const open = q.get("open");
+  if (open === "push") push.open();
+  else if (open === "install") push.openInstall();
+  else if (open === "ask") push.askInApp();
+  else if (open === "test") { await push.open(); document.getElementById("push-test").click(); }
   else if (!push.welcome()) setTimeout(() => push.offerInstall(), 500); // the site: ~0.5 s after the page, before the site guide
 </script>
 </body>

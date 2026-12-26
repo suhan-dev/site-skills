@@ -1,5 +1,5 @@
-// Tests for the team chat (lib/chat.js, functions/api/messages.js, the sign-in gate in front of it when present, and the
-// words of the panel in both languages, site/js/chat-strings.js).
+// Tests for the team chat (lib/chat.js, functions/api/messages.js, the sign-in gate in front of it when present, the page's
+// own decisions in site/js/chat-rules.js, and the words of the panel in both languages, site/js/chat-strings.js).
 //   node tools/test-chat.mjs        (from the folder that holds functions/, lib/ and site/)
 // Runs offline: D1 is SQLite in memory (node:sqlite, Node 22.13+). The members and the address are made up.
 import { DatabaseSync } from "node:sqlite";
@@ -13,6 +13,7 @@ const api = await import("../functions/api/messages.js");
 const chat = await import("../lib/chat.js");
 // The gate comes from google-signin-team-gate; section 10 is skipped when it is not there yet.
 const gate = await import("../functions/_middleware.js").catch(() => null);
+const rules = await import("../site/js/chat-rules.js");
 
 let pass = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); pass++; console.log("  ✓ " + msg); };
@@ -53,6 +54,7 @@ async function call(env, method, path, { member = "alex", body, raw } = {}) {
   return { status: res.status, j: JSON.parse(text), h: res.headers };
 }
 const post = (env, body, member) => call(env, "POST", "/api/messages", { body, member });
+const patch = (env, id, text, member) => call(env, "PATCH", "/api/messages?id=" + id, { body: { text }, member });
 const del = (env, id, member) => call(env, "DELETE", "/api/messages?id=" + id, { member });
 const list = (env, q = "", member) => call(env, "GET", "/api/messages" + q, { member });
 const MSG_KEYS = ["id", "rev", "ts", "member", "text", "page", "title", "anchor", "quote", "prefix", "suffix"];
@@ -70,7 +72,7 @@ eq([r.status, r.j.error], [503, "db"], "no D1 binding → 503 db");
 r = await call({}, "POST", "/api/messages", { body: { text: "hi" } });
 eq([r.status, r.j.error], [503, "db"], "POST without D1 → 503 db too");
 r = await call(env, "PUT", "/api/messages", { body: { text: "hi" } });
-eq([r.status, r.j.error, r.h.get("Allow")], [405, "method", "GET, POST, DELETE"], "PUT → 405 method, with Allow");
+eq([r.status, r.j.error, r.h.get("Allow")], [405, "method", "GET, POST, PATCH, DELETE"], "PUT → 405 method, with Allow");
 
 /* ---------- 2. post and read ---------- */
 section("Post and read");
@@ -283,37 +285,167 @@ if (!gate) {
   eq([g.status, g.j.error], [401, "auth"], "on the live address (DEV_MEMBER ignored) without a session → 401 from the gate");
 }
 
+/* ---------- sent twice, edited, answered, read ---------- */
+section("A message sent again is stored once");
+env = { DB: new D1() };
+{
+  const cid = "c-1234567890";
+  const one = await post(env, { text: "Hello again", cid });
+  eq([one.status, one.j.message.cid], [201, cid], "the page's own name (cid) comes back with the message");
+  const two = await post(env, { text: "Hello again", cid });
+  eq([two.status, two.j.message], [200, one.j.message], "the same cid again: 200 with the message of the first time");
+  eq(env.DB.rows("SELECT count(*) n FROM chat_messages")[0].n, 1, "and one row");
+  const other = await post(env, { text: "Hello again", cid }, "casey");
+  eq([other.status, other.j.message.member], [201, "casey"], "another member's cid is another message");
+  await del(env, one.j.message.id);
+  const gone = await post(env, { text: "Hello again", cid });
+  eq([gone.status, gone.j.message.deleted, gone.j.message.text], [200, true, undefined], "sent again after it was deleted: it stays deleted");
+  const [p, q] = [await post(env, { text: "Same words" }), await post(env, { text: "Same words" })];
+  ok(p.j.message.id !== q.j.message.id && !("cid" in p.j.message), "a page from before sends no cid: every message is a new one, with the fields it knows");
+  for (const bad of ["short", "x".repeat(41), "a b c d e f g", 12345678, null]) ok(!("cid" in (await post(env, { text: "t", cid: bad })).j.message), `cid ${JSON.stringify(bad).slice(0, 16)} is left out`);
+}
+section("Edit");
+{
+  const m = (await post(env, { text: "A tpyo", quote: "a passage", page: "refs" })).j.message, top = m.rev;
+  r = await patch(env, m.id, "Someone else's words", "casey");
+  eq([r.status, r.j.error], [403, "owner"], "someone else's message → 403 owner");
+  r = await patch(env, m.id, "  A typo ");
+  eq([r.status, r.j.message.text, r.j.message.id, r.j.message.ts, r.j.message.quote, r.j.rev], [200, "A typo", m.id, m.ts, "a passage", top + 1], "the author's new words, trimmed; the same message, its time and its passage; the next rev");
+  ok(r.j.message.edited >= m.ts, "marked as edited, with the time");
+  const same = await patch(env, m.id, "A typo");
+  eq([same.status, same.j.rev], [200, top + 1], "the same words again change nothing");
+  eq((await list(env, "?since=" + top)).j.messages, [r.j.message], "the others get it with the next look");
+  for (const text of ["", " \n", "x".repeat(4001)]) { r = await patch(env, m.id, text); eq([r.status, r.j.error], [400, "text"], `${text.length} characters of ${JSON.stringify(text.slice(0, 2))} → 400 text`); }
+  await del(env, m.id);
+  r = await patch(env, m.id, "Back again");
+  eq([r.status, r.j.error], [404, "none"], "a deleted message → 404 none");
+  r = await patch(env, 999999, "Nobody");
+  eq([r.status, r.j.error], [404, "none"], "no such message → 404 none");
+}
+section("Reply");
+{
+  const q = (await post(env, { text: "Which rod?\n" + "x".repeat(300) }, "casey")).j.message, n0 = q.rev;
+  const a = (await post(env, { text: "The copper one", re: q.id })).j.message;
+  eq(a.re, { id: q.id, member: "casey", text: ("Which rod?\n" + "x".repeat(300)).slice(0, 160) }, "the answer carries who and the first 160 characters of what it answers");
+  eq((await list(env, "?since=" + n0)).j.messages, [a], "and so do the others' lists");
+  await patch(env, q.id, "Which sample?", "casey");
+  eq((await list(env)).j.messages.find((x) => x.id === a.id).re, { id: q.id, member: "casey", text: "Which sample?" }, "the words follow an edit");
+  await del(env, q.id, "casey");
+  eq((await list(env)).j.messages.find((x) => x.id === a.id).re, { id: q.id, member: "", text: "" }, "and are gone with the message");
+  ok(!env.DB.rows("SELECT * FROM chat_messages").some((x) => JSON.stringify(x).includes("Which")), "none of them is stored anywhere else");
+  for (const re of [q.id, 999999, -1, "3", 1.5]) ok(!("re" in (await post(env, { text: "t", re })).j.message), `re ${JSON.stringify(re)} (deleted, or none) → a plain message`);
+}
+section("Read up to here, on every device");
+{
+  const top = Math.max(...(await list(env)).j.messages.map((m) => m.id)), told = (id, member) => call(env, "POST", "/api/messages?read=" + id, { body: {}, member });
+  ok(!("read" in (await list(env)).j), "nothing told yet: the answer says nothing");
+  eq([(await told(3)).j, (await told(5)).j, (await told(4)).j], [{ read: 3 }, { read: 5 }, { read: 5 }], "the number only rises");
+  eq([(await list(env)).j.read, (await list(env, "?since=0")).j.read, (await list(env, "", "casey")).j.read], [5, 5, undefined], "both lists say it, to that member only");
+  eq((await told(99999999, "casey")).j.read, env.DB.rows("SELECT max(id) n FROM chat_messages")[0].n, "never past the last message");
+  ok(top > 5, "(there were more)");
+  eq(env.DB.rows("SELECT count(*) n FROM chat_read")[0].n, 2, "one row for each member");
+  r = await told("x");
+  eq([r.status, r.j.error], [400, "read"], "no number → 400 read");
+}
+section("A table from before");
+{
+  env = { DB: new D1() };
+  env.DB.db.exec(`CREATE TABLE chat_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, rev INTEGER NOT NULL, ts INTEGER NOT NULL, member TEXT NOT NULL,
+    text TEXT NOT NULL, page TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', anchor TEXT NOT NULL DEFAULT '', quote TEXT NOT NULL DEFAULT '',
+    prefix TEXT NOT NULL DEFAULT '', suffix TEXT NOT NULL DEFAULT '', deleted INTEGER NOT NULL DEFAULT 0);
+    INSERT INTO chat_messages (rev, ts, member, text) VALUES (1, 1700000000000, 'casey', 'From before')`);
+  r = await list(env);
+  eq(r.j, { messages: [{ id: 1, rev: 1, ts: 1700000000000, member: "casey", text: "From before", page: "", title: "", anchor: "", quote: "", prefix: "", suffix: "" }], rev: 1, me: "alex" }, "its messages come as they were");
+  const a = await post(env, { text: "Now", re: 1, cid: "c-after-the-change" });
+  eq([a.status, a.j.message.re.text], [201, "From before"], "and it takes the new columns");
+  eq((await patch(env, 1, "Mended", "casey")).j.message.text, "Mended", "an old message can be edited too");
+  await chat.recent({ DB: Object.assign(new D1(), { db: env.DB.db }) });
+  ok(true, "another isolate finds the columns there and goes on");
+}
+
+/* ---------- the page's own decisions (site/js/chat-rules.js) ---------- */
+section("What counts as read");
+{
+  const M = (id, member) => ({ id, member }), msgs = [M(1, "blair"), M(2, "alex"), M(3, "casey"), M(4, "blair"), M(5, "alex"), M(6, "casey")];
+  const read = (seen, also, listed) => { const r = rules.readTo(msgs, "alex", seen, new Set(also), new Set(listed)); return [r.seen, [...r.also], rules.unreadOf(msgs, "alex", r.seen, r.also).map((m) => m.id)]; };
+  eq(read(0, [], [1, 2, 3, 4, 5, 6]), [6, [], []], "All lists everything: all of it is read");
+  eq(read(0, [], [3]), [0, [3], [1, 4, 6]], "\"This page\" lists one comment: that one is read, the others stay unread and the dot stays");
+  eq(read(0, [3], [4]), [0, [3, 4], [1, 6]], "another page later: both are remembered");
+  eq(read(0, [3, 4], [1]), [5, [], [6]], "once nothing unread lies between, one number says it all");
+  eq(read(3, [], []), [3, [], [4, 6]], "nothing listed: nothing is read");
+  eq(read(4, [2, 6], []), [6, [], []], "one's own messages never count as unread");
+}
+section("Addresses in a message");
+{
+  const urls = (s) => { const p = rules.pieces(s); assert.equal(p.map((x) => x.text).join(""), s, "no letter gets lost"); return p.filter((x) => x.url).map((x) => x.url).join(" "); };
+  for (const [s, want, what] of [
+    ["https://example.org/a에서 봤습니다", "https://example.org/a", "a Korean word right after it is not part of it"],
+    ["(https://example.org/a), https://example.org/b. https://example.org/c!", "https://example.org/a https://example.org/b https://example.org/c", "nor is what closes a bracket or a sentence"],
+    ["https://en.wikipedia.org/wiki/Mercury_(planet) and [x](https://example.org/y).", "https://en.wikipedia.org/wiki/Mercury_(planet) https://example.org/y", "a bracket opened inside the address stays"],
+    ["「https://example.org/a」, https://example.org/b… https://example.org/c。", "https://example.org/a https://example.org/b https://example.org/c", "full-width and typographic marks end it"],
+    ["https://example-lab.pages.dev/#records/w01/alex?x=1&y=%ED%95%9C 확인", "https://example-lab.pages.dev/#records/w01/alex?x=1&y=%ED%95%9C", "a # and a query are part of it"],
+    ["https:// and http://... are none", "", "no address without a host"], ["plain", "", "plain words"], ["", "", "nothing"],
+  ]) eq(urls(s), want, what);
+}
+{
+  const h = rules.holds;
+  eq([h("Bring the SAMPLE\nBlair", "sample bring"), h("Bring the sample", "sample tomorrow"), h("\u1109\u1175\u11af\u1112\u1165\u11b7 결과", "실험"), h("anything", "")], [true, false, true, true], "the search: every word, in any order, in either case, however the Korean letters are stored");
+}
+section("No connection");
+{
+  const next = (down, open) => [1, 2, 3, 4, 50].map((n) => rules.nextLook(down, n, open) / 1000);
+  eq([rules.nextLook("", 0, true), rules.nextLook("", 0, false)], [4000, 45000], "all is well: every 4 s while open, every 45 s while closed");
+  eq([next("net", true), next("net", false)], [[5, 10, 30, 30, 30], [5, 10, 30, 300, 300]], "no answer: again after 5, 10 and 30 s, then every 30 s while open and every 5 minutes while closed");
+  eq(next("off", true), [300, 300, 300, 300, 300], "a server without a chat is asked every 5 minutes");
+  eq([rules.nextLook("", 0, true, true), rules.nextLook("", 0, false, true), rules.nextLook("net", 1, true, true)], [60000, 300000, 5000],
+    "with the live line up: every minute while open, every 5 minutes while closed; no answer still means again after 5 s");
+  const E = (status, code) => rules.noChat({ status, code });
+  eq([E(503, "db"), E(404, "no-api"), E(undefined, "offline"), E(503, ""), E(500, "server"), E(502, "")], [true, true, false, false, false, false], "only \"no database\" and \"no such address\" mean that there is no chat; everything else passes");
+}
+
 /* ---------- 10b. with notifications on the site ---------- */
 section("A message tells the others (lib/news.js of ios-webapp-push)");
 {
   const at = mkdtempSync(join(tmpdir(), "chat-news-")), here = new URL("..", import.meta.url);
   for (const f of ["lib/chat.js", "lib/chat-live.js", "functions/api/messages.js"]) { mkdirSync(dirname(join(at, f)), { recursive: true }); cpSync(new URL(f, here), join(at, f)); }
   writeFileSync(join(at, "package.json"), '{"type":"module"}');
-  writeFileSync(join(at, "lib/news.js"), "export const on = true, items = []; export const notifyMembers = async (env, x) => { if (env.fails) throw new Error('made up'); items.push(x); };");
-  const load = (f) => import(pathToFileURL(join(at, f)).href), mod = await load("functions/api/messages.js"), { items } = await load("lib/news.js");
-  const team = { fetch: async () => new Response(JSON.stringify({ members: [{ id: "alex", name: "Alex" }] })) };
-  const say = async (env, text) => {
+  writeFileSync(join(at, "lib/news.js"), "export const on = true, items = [], gone = []; export const notifyMembers = async (env, x) => { if (env.fails) throw new Error('made up'); items.push(x); }; export const forgetMembers = async (env, key) => { gone.push(key); };");
+  const load = (f) => import(pathToFileURL(join(at, f)).href), mod = await load("functions/api/messages.js"), { items, gone } = await load("lib/news.js");
+  const team = { fetch: async () => new Response(JSON.stringify({ members: [{ id: "alex", name: "Alex", full: "알렉스" }] })) };
+  const ask = async (env, method, path, body) => {
     const waiting = [];
-    const res = await mod.onRequest({ request: new Request(ORIGIN + "/api/messages", { method: "POST", body: JSON.stringify({ text }) }), env, data: { user: user("alex") }, waitUntil: (p) => waiting.push(p) });
+    const res = await mod.onRequest({ request: new Request(ORIGIN + path, { method, body: body && JSON.stringify(body) }), env, data: { user: user("alex") }, waitUntil: (p) => waiting.push(p) });
     await Promise.all(waiting);
     return res.status;
   };
+  const say = (env, text, more = {}) => ask(env, "POST", "/api/messages", { text, ...more });
   const DB = new D1();
   eq([await say({ DB, ASSETS: team }, "Have a look at eq. 3"), items.length], [201, 1], "one item for each message");
-  eq([items[0].kind, items[0].by, items[0].title, items[0].body, items[0].url, items[0].tag], ["chat", "alex", "Alex", "Have a look at eq. 3", "/?chat=1", "chat"], "with the shown name, the words and the way there");
+  eq([items[0].kind, items[0].by, items[0].title, items[0].body, items[0].url, items[0].tag], ["chat", "alex", { en: "Alex", ko: "알렉스" }, "Have a look at eq. 3", "/?chat=1", "chat"],
+    "with the name in each device's language, the words and the way there");
   await say({ DB }, "no files");
-  eq(items[1].title, "alex", "without the site's files, the member's id");
+  eq(items[1].title, { en: "alex", ko: "alex" }, "without the site's files, the member's id");
+  const once = { cid: "c-told-once" };
+  eq([await say({ DB }, "Once", once), await say({ DB }, "Once", once), await ask({ DB }, "PATCH", "/api/messages?id=3", { text: "Once more" }), await ask({ DB }, "POST", "/api/messages?read=3", {}), items.length],
+    [201, 200, 200, 200, 3], "a new message is told; the same one again, an edit and what is read are not");
+  eq([await ask({ DB }, "DELETE", "/api/messages?id=3"), gone], [200, ["chat:3"]], "a deleted message: what has not gone out of it yet does not go (forgetMembers)");
   const w = console.warn;
   console.warn = () => {};
   eq(await say({ DB, ASSETS: team, fails: true }, "x"), 201, "a notification that fails does not fail the message");
   console.warn = w;
+  const at2 = mkdtempSync(join(tmpdir(), "chat-news-old-"));
+  cpSync(at, at2, { recursive: true });
+  writeFileSync(join(at2, "lib/news.js"), "export const on = true; export const notifyMembers = async () => {};");
+  const old = await import(pathToFileURL(join(at2, "functions/api/messages.js")).href);
+  const res = await old.onRequest({ request: new Request(ORIGIN + "/api/messages?id=4", { method: "DELETE" }), env: { DB }, data: { user: user("alex") }, waitUntil: () => {} });
+  eq(res.status, 200, "a news.js without forgetMembers (the stub, or one from before): a delete still works");
 }
 
 /* ---------- 11. no address anywhere ---------- */
 section("No email address");
 ok(seen.length > 50 && seen.every((t) => !t.includes(EMAIL) && !t.includes("@")), `none of the ${seen.length} answers holds an email address`);
 const tableCols = local.DB.rows("PRAGMA table_info(chat_messages)").map((c) => c.name);
-eq(tableCols, ["id", "rev", "ts", "member", "text", "page", "title", "anchor", "quote", "prefix", "suffix", "deleted"], "the table has no email column");
+eq(tableCols, ["id", "rev", "ts", "member", "text", "page", "title", "anchor", "quote", "prefix", "suffix", "deleted", "cid", "edited", "re"], "the table has no email column");
 
 /* ---------- 12. the words of the panel ---------- */
 section("Words");

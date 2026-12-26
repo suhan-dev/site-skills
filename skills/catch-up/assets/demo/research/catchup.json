@@ -25,7 +25,7 @@
     "ko": {"title": "실험대 캘린더", "text": "이번 주 측정 담당과 실험대가 비는 시간"}},
    {"id": "first-run", "to": "research/reports/2027-01-08-first-profile.md", "part": ["What came out", "What it decided"], "rev": 2,
     "detail": [{"to": "research/reports/2027-01-08-first-profile.md", "en": "The whole report", "ko": "보고서 전체"},
-               {"to": "research/notes/2009-oster-rods-that-sag.md", "part": ["Context"], "en": "Who saw the sag first", "ko": "처짐을 처음 본 사람"}],
+               {"to": "references/notes/2009-oster-rods-that-sag.md", "part": ["Context"], "en": "Who saw the sag first", "ko": "처짐을 처음 본 사람"}],
     "en": {"title": "The first profile", "text": "Both faults at their full size: 7.3 K and 54 %"},
     "ko": {"title": "첫 온도 분포", "text": "본래 크기로 드러난 두 결함: 7.3 K와 54 %"}}
   ]},
@@ -44,7 +44,7 @@
   ]}
 ],
 "topics": [
- {"id": "contact",
+ {"id": "contact", "notes": ["Contact at the ends"],
   "en": {"title": "Contact at the ends"},
   "ko": {"title": "끝의 접촉"},
   "items": [
@@ -54,12 +54,8 @@
    {"id": "grease-or-foil", "to": "research/reports/2027-01-13-grease-or-foil.md",
     "en": {"title": "Grease or foil", "text": "Our own rod: 7.3, 4.1 and 1.6 K"},
     "ko": {"title": "그리스인가 포일인가", "text": "우리 막대의 값: 7.3, 4.1, 1.6 K"}}
-  ],
-  "papers": [
-   {"id": "arden-2011", "to": "research/notes/2011-arden-gap.md", "title": "The gap that is not there", "by": "Arden & Venn", "venue": "Annals of Invented Heat", "year": 2011},
-   {"id": "quill-2014", "to": "research/notes/2014-quill-filling-the-gap.md", "title": "Filling the gap", "by": "Quill et al.", "venue": "Proceedings of the Rod Society", "year": 2014}
   ]},
- {"id": "side",
+ {"id": "side", "notes": ["Heat lost at the side"],
   "en": {"title": "Heat lost at the side"},
   "ko": {"title": "옆면으로 새는 열"},
   "items": [
@@ -69,10 +65,30 @@
    {"id": "foam-sleeve", "to": "research/reports/2027-01-19-foam-sleeve.md", "added": "2027-01-19",
     "en": {"title": "The foam sleeve", "text": "Our own rod: from 50 to 13 % of the heat lost"},
     "ko": {"title": "폼 슬리브", "text": "우리 막대의 값: 새는 열 50 %에서 13 %로"}}
-  ],
-  "papers": [
-   {"id": "oster-2009", "to": "research/notes/2009-oster-rods-that-sag.md", "title": "Rods that sag", "by": "Oster", "venue": "Letters on Made-up Measurements", "year": 2009},
-   {"id": "lindqvar-2016", "to": "research/notes/2016-lindqvar-sleeve.md", "title": "A sleeve for a rod", "by": "Lindqvar & Oster", "venue": "Annals of Invented Heat", "year": 2016}
+  ]}
+],
+"ways": [
+ {"id": "way-refs",
+  "en": {"title": "Paper notes", "goal": "How to find the paper you need"},
+  "ko": {"title": "논문 노트", "goal": "필요한 논문을 찾는 순서"},
+  "items": [
+   {"id": "way-refs-list", "to": "#refs/papers", "do": "open", "minutes": 2,
+    "en": {"title": "One topic of the list", "text": "Press one topic, such as contact at the ends. A dot marks what you have opened, a tick what you have read here."},
+    "ko": {"title": "목록에서 주제 하나", "text": "끝의 접촉처럼 주제 하나를 누릅니다. 점은 열어 본 논문, 체크는 여기에서 읽은 논문입니다."}},
+   {"id": "way-refs-note", "to": "references/notes/2014-quill-filling-the-gap.md", "part": ["Context", "What it means for our work"],
+    "en": {"title": "One note from top to bottom", "text": "Every note has the same parts. Who and why stands first, and what it means for our work comes after the numbers."},
+    "ko": {"title": "노트 하나를 처음부터", "text": "모든 노트의 구성이 같습니다. 누가 왜 했는지가 먼저 나오고, 우리 연구에 주는 뜻은 수치 다음에 있습니다."}}
+  ]},
+ {"id": "way-records",
+  "en": {"title": "Research log", "goal": "What to look at around a meeting"},
+  "ko": {"title": "연구기록", "goal": "회의 전후에 볼 곳"},
+  "items": [
+   {"id": "way-records-last", "to": "#records", "do": "open", "minutes": 2,
+    "en": {"title": "The last entry", "text": "Open the newest entry and read what was decided. The older ones can wait until something in it is not clear."},
+    "ko": {"title": "가장 최근 기록", "text": "가장 최근 기록을 열어 정한 것부터 봅니다. 이전 기록은 모르는 내용이 나왔을 때 열면 됩니다."}},
+   {"id": "way-records-search", "to": "#records", "do": "open", "minutes": 1,
+    "en": {"title": "A word in all entries", "text": "Search for a word such as grease. The entries that hold it stand in order of time, so a decision can be followed back."},
+    "ko": {"title": "모든 기록에서 낱말 찾기", "text": "그리스 같은 낱말을 찾습니다. 그 낱말이 나오는 기록이 시간 순서로 나오므로, 결정의 과정을 거슬러 볼 수 있습니다."}}
   ]}
 ]
 }

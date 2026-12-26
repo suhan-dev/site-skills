@@ -8,11 +8,18 @@
 Folder shape (see references/authoring.md):
     theory/sections.json                 [{"id": "heat", "title": "Heat and Diffusion", "short": "Heat"}, …]  (parts, in order)
     theory/<id>/<label>-slug.md          one chapter per file: h1-heat-flow-in-a-rod.md → label "H1"
+    theory/<id>/<label>-slug.ko.md       the sections of that chapter that are translated (optional; skill bilingual-texts)
     theory/<id>/figures/*.svg            figures (copied to <out>/<base>/<root>/<id>/figures/ unless --no-images)
 
 theory.json:
     {"root": "theory", "base": "/repo/", "repo": "owner/name", "branch": "main",
-     "sections": [{"id", "title", "short", "chapters": [{"id", "label", "no", "title", "md"}]}]}
+     "sections": [{"id", "title", "short", "chapters": [{"id", "label", "no", "title", "md", "ko": true if translated}]}]}
+
+theory-ko.json, a file of its own, which a page in English never loads:
+    {"<part>/<chapter>": {"title", "md": the English chapter with the translated sections in their place, "ko": [their numbers],
+                          "list": [[section number or translated heading, heading number], …]}}
+
+A folder with .ko.md files needs pairs.py (skill bilingual-texts) beside this script.
 """
 import argparse
 import json
@@ -25,6 +32,19 @@ import unicodedata
 IMG = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp"}
 # Chapter file names: <letter><number>-slug.md (h1-heat-flow.md → label "H1") or NN-slug.md (01-intro.md → "1").
 CHAPTER = re.compile(r"^([A-Za-z]?)(\d+)(?:[-_ ]|$)")
+
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parents[1] / "bilingual-texts" / "assets")]  # in a site: beside this file; in this library: the skill
+
+
+def pairs():
+    """The module that reads two languages. Only a folder with .ko.md files asks for it."""
+    try:
+        import pairs as p
+    except ModuleNotFoundError:
+        sys.exit("a .ko.md is here: copy pairs.py from the skill bilingual-texts beside build_theory.py")
+    return p
 
 
 def nfc(s):
@@ -51,7 +71,7 @@ def natural(name):
 
 
 def chapter_files(d):
-    return sorted((f for f in d.iterdir() if f.is_file() and f.suffix.lower() == ".md" and f.stem.lower() != "readme"),
+    return sorted((f for f in d.iterdir() if f.is_file() and f.suffix.lower() == ".md" and f.stem.lower() != "readme" and not f.name.endswith(".ko.md")),
                   key=lambda f: natural(f.name)) if d.is_dir() else []
 
 
@@ -89,9 +109,26 @@ def theory(src):
                 "title": chapter_title(title, label) if title else
                          (re.sub(r"^[A-Za-z]?\d+[-_ ]*", "", stem).replace("-", " ").strip().capitalize() or stem),
                 "md": md,
+                **({"ko": True} if ko_file(f).exists() else {}),
             })
         sections.append({"id": s["id"], "title": s.get("title") or s["id"], "short": s.get("short") or "", "chapters": chapters})
     return sections
+
+
+def ko_file(f):
+    return f.with_name(f.stem + ".ko.md")
+
+
+def theory_ko(src):
+    """The chapters with a .ko.md: the English chapter with the translated sections put in their place."""
+    out = {}
+    for s in spec(src):
+        for i, f in enumerate(chapter_files(src / s["id"]), 1):
+            if ko_file(f).exists():
+                x = pairs().merge_sections(read(f), read(ko_file(f)))
+                x["title"] = chapter_title(x["title"], chapter_label(nfc(f.stem), i)[0]) if x["title"] else ""
+                out[f"{s['id']}/{nfc(f.stem)}"] = x
+    return out
 
 
 def check(src):
@@ -116,6 +153,10 @@ def check(src):
             if key in seen:
                 out.append(f"{name} (chapter label {label} is also used by {seen[key]})")
             seen.setdefault(key, name)
+            k = ko_file(f)
+            if k.exists():
+                out += [f"{src.name}/{sid}/{k.name} ({x})" for x in pairs().check_sections(read(f), read(k)) + pairs().lost_pictures(k, read(k))]
+        out += [f"{src.name}/{sid}/{k.name} (no {k.name[:-6]}.md beside it)" for k in sorted((src / sid).glob("*.ko.md")) if not k.with_name(k.name[:-6] + ".md").exists()]
     return out
 
 
@@ -147,9 +188,11 @@ def main():
     data = {"root": root, "base": base, "repo": a.repo, "branch": a.branch, "sections": theory(src)}
     (out / "data").mkdir(parents=True, exist_ok=True)
     (out / "data" / "theory.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    ko = theory_ko(src)
+    (out / "data" / "theory-ko.json").write_text(json.dumps(ko, ensure_ascii=False, separators=(",", ":")), "utf-8")
     imgs = 0 if a.no_images else copy_images(src, out / base.strip("/") / root)
     n = sum(len(s["chapters"]) for s in data["sections"])
-    print(f"theory.json: {len(data['sections'])} parts, {n} chapters, {imgs} figures copied")
+    print(f"theory.json: {len(data['sections'])} parts, {n} chapters, {len(ko)} of them with Korean sections, {imgs} figures copied")
     if a.check:
         bad = check(src)
         if bad:

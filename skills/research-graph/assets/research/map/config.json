@@ -1,0 +1,19 @@
+{
+ "about": "The words of the research graph (research/map/README.md). Topics: the English name is the one written in references/notes.csv; the order is the order of the colours of the earlier flat view (css/graph.css --g-t). Evidence: what a paper rests on, id → words. reports: where the report of links.report is. verification: the rows that say how a result was checked (columns id and status: verified, pending, rejected). nicknames: regular expressions of words that WORDS.md rules out (merge_map.py warns). never: regular expressions that must not stand in any text of the graph (merge_map.py refuses).",
+ "topics": [
+  {"en": "{{TOPIC_1_EN}}", "ko": "{{TOPIC_1_KO}}"},
+  {"en": "{{TOPIC_2_EN}}", "ko": "{{TOPIC_2_KO}}"},
+  {"en": "Other", "ko": "기타"}
+ ],
+ "evidence": {
+  "measurement": {"en": "Measurement", "ko": "측정"},
+  "model": {"en": "Model", "ko": "모델"},
+  "method": {"en": "Method", "ko": "방법"},
+  "review": {"en": "Review", "ko": "리뷰"}
+ },
+ "read": ["full text", "part", "abstract"],
+ "reports": "research/reports/{id}.md",
+ "verification": "verification/*/*.csv",
+ "nicknames": {"en": [], "ko": []},
+ "never": ["\\bthread\\b", "\\bsession\\b"]
+}

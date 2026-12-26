@@ -18,6 +18,8 @@ export const diffDays = (a, b) => Math.round((new Date(b + "T00:00:00Z") - new D
 
 export const md = (s) => { const p = parse(s); return `${p.m + 1}.${String(p.d).padStart(2, "0")}`; }; // "1.05", for the templates
 
+export const nm = (m) => m.name || m.en || m.id; // a member's shown name
+
 // Google Calendar colour ids → the design system's --gc-1…11 (member colours, as in the calendar)
 export const GCOLORS = Object.fromEntries(Array.from({ length: 11 }, (_, i) => [String(i + 1), `var(--gc-${i + 1})`]));
 

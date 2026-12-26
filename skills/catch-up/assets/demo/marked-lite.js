@@ -18,7 +18,7 @@ export class Marked {
       .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>");
   }
   parse(src) {
-    return src.trim().split(/\n{2,}/).map((b) => {
+    return src.replace(/\s*<!--.*?-->/g, "").trim().split(/\n{2,}/).map((b) => {
       const h = b.match(/^(#{1,6})\s+(.*)$/), rows = b.split("\n");
       if (h) return `<h${h[1].length}>${this.inline(h[2])}</h${h[1].length}>`;
       if (/^[-*]\s/.test(b)) return `<ul>${b.split(/\n(?=[-*]\s)/).map((li) => `<li>${this.inline(li.replace(/^[-*]\s+/, ""))}</li>`).join("\n")}</ul>`;

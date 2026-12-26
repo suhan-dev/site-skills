@@ -1,0 +1,23 @@
+# Builds the site as Cloudflare Pages does, so a merge can't fail there: build.py, then the functions with Pages' own
+# wrangler. That one is old (3.101.0, esbuild 0.17) and refuses newer syntax, such as a JSON import
+# (`import x from "./a.json" with { type: "json" }`), that Node and a newer wrangler take.
+# A draft is not checked, so work on the way sends no mail of a failed run. The checks run when the draft is lifted.
+# Every job counts as whole minutes on GitHub: keep it to one job, and to the paths that can break the build.
+name: site-build
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ["site/**", "functions/**", "lib/**", "build.py", "tools/**", ".github/workflows/site-build.yml"]
+permissions:
+  contents: read
+jobs:
+  site-build:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: python3 build.py --check
+      - run: npx -y wrangler@3.101.0 pages functions build --outdir "$RUNNER_TEMP/functions"

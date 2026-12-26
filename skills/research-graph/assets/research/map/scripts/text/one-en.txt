@@ -1,0 +1,2 @@
+# One sentence per paper note, in English: <note id> | <what the paper reports, in the technical terms of WORDS.md>
+# build_papers.py copies it unchanged and stops with the names of the notes that have none yet.

@@ -8,6 +8,12 @@
 //   import { memberIds } from "./site.js";
 //   import * as polls from "./polls.js";
 //   const TOOLS = { polls: async (env, now) => polls.reminders(await polls.open(env, now), await memberIds(env), now) };
+//
+//   With weekly-research-log (the "Weekly log" reminder on the evening a week closes, lib/logs.js of this skill):
+//   import { logReminders } from "./logs.js";
+//   const TOOLS = { logs: logReminders };
+//
+//   Both: const TOOLS = { polls: …, logs: logReminders };
 const TOOLS = {};
 
 export async function dueNews(env, now = Date.now()) {

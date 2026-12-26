@@ -10,5 +10,6 @@ export const TIMEZONE = "{{TIMEZONE}}";
 export const DAY_START_HOUR = 7;
 
 // localStorage keys: <prefix>view (week | month), <prefix>hidden (owner ids turned off in "Calendars") and <prefix>kept (the
-// last answer, so the next opening draws at once; cal-util.js forgetKept() drops it on sign-out)
+// last answer, so the next opening draws at once). sessionStorage: <prefix>draft (typed into the event window, not saved yet).
+// cal-util.js forgetKept() drops the last two on sign-out
 export const PREF_PREFIX = "cal_";

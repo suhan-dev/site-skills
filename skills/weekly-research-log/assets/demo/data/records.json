@@ -65,12 +65,12 @@
    "title": "Model vs data",
    "team": {
     "path": "logs/week03_0119/team.md",
-    "md": "# Week 3 · 1.19 (Tue) — Model vs data\n\n- Scribe: Alex\n- Attendees: Alex, Blair, Casey\n\n## Decisions this week\n- Fit $h$ from the steady part of each run, then compare the three fits.\n\n## To do by next week\n- [ ] Runs at 15 and 20 W — Alex\n- [ ] One plot with all runs and the model — Casey\n"
+    "md": "# Week 3 · 1.19 (Tue) — Model vs data\n\n- Scribe: Alex\n- Attendees: Alex, Blair, Casey\n\n## Decisions this week\n- Fit $h$ from the steady part of each run, then compare the three fits.\n\n## To do by next week\n- [x] Order two spare thermocouples — Casey\n- [ ] Runs at 15 and 20 W by Sat 01-23 — Alex\n- [ ] One plot with all runs and the model — Casey\n- [ ] Read the safety sheet of the heater — Alex\n- [ ] Read the safety sheet of the heater — Blair\n- [ ] Read the safety sheet of the heater — Casey\n- [ ] Book the room for the midterm talk\n"
    },
    "people": {
     "alex": {
      "path": "logs/week03_0119/alex.md",
-     "md": "# Alex · Week 3 (1.19)\n\n## Done\n- Re-seated the 28 cm sensor: it now reads within 0.1 °C of the bath. The old offset was contact.\n- Ran 15 W (40 min). 20 W is booked for Thursday.\n\n## Next week\n- [ ] 20 W run\n"
+     "md": "# Alex · Week 3 (1.19)\n\n## Done\n- Re-seated the 28 cm sensor: it now reads within 0.1 °C of the bath. The old offset was contact.\n- Ran 15 W (40 min). 20 W is booked for Thursday.\n\n## Next week\n- [x] Paste for the last sensor\n- [ ] Write up the contact problem\n"
     },
     "casey": {
      "path": "logs/week03_0119/casey.md",

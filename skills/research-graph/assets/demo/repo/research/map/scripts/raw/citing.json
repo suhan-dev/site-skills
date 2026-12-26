@@ -1,0 +1,122 @@
+{
+ "fetched": "2027-01-20",
+ "least": 2,
+ "works": {
+  "W0000002032": [
+   "",
+   "Sleeves on long rods, a first look",
+   2023,
+   [
+    "W0000000002",
+    "W0000000007"
+   ],
+   "article",
+   [
+    "quarry",
+    "yarrow",
+    "gessle"
+   ]
+  ],
+  "W0000002033": [
+   "10.0000/w.2021.33",
+   "Ends that touch, a comparison",
+   2021,
+   [
+    "W0000000003",
+    "W0000000005",
+    "W0000000009"
+   ],
+   "article",
+   [
+    "vane"
+   ]
+  ],
+  "W0000002034": [
+   "10.0000/w.2024.34",
+   "Sensors and sleeves",
+   2024,
+   [
+    "W0000000006",
+    "W0000000007"
+   ],
+   "article",
+   [
+    "corrin",
+    "jarrow"
+   ]
+  ],
+  "W0000002035": [
+   "10.0000/w.2019.35",
+   "A rod, a block and a room",
+   2019,
+   [
+    "W0000000001",
+    "W0000000002",
+    "W0000000004"
+   ],
+   "article",
+   [
+    "holm",
+    "oakes",
+    "vane"
+   ]
+  ],
+  "W0000002036": [
+   "",
+   "Contact pastes for teaching labs",
+   2022,
+   [
+    "W0000000005",
+    "W0000000009"
+   ],
+   "article",
+   [
+    "merrow"
+   ]
+  ],
+  "W0000002037": [
+   "10.0000/w.2025.37",
+   "How students measure a rod",
+   2025,
+   [
+    "W0000000006",
+    "W0000000008",
+    "W0000000010"
+   ],
+   "article",
+   [
+    "rusk",
+    "ashgrove"
+   ]
+  ],
+  "W0000002038": [
+   "10.0000/w.2026.38",
+   "The sag, ten years on",
+   2026,
+   [
+    "W0000000002",
+    "W0000000007",
+    "W0000000010"
+   ],
+   "article",
+   [
+    "wexley",
+    "farrow",
+    "merrow"
+   ]
+  ],
+  "W0000002039": [
+   "10.0000/w.2020.39",
+   "Rods in a draught",
+   2020,
+   [
+    "W0000000004",
+    "W0000000007"
+   ],
+   "article",
+   [
+    "daskel"
+   ]
+  ]
+ }
+}

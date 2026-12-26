@@ -3,7 +3,8 @@
 // A poll has a title, a run of days and the hours of a day it asks about. Every member marks half-hour slots; the marks are
 // kept as one string of 0s and 1s, day after day, so an answer is one row however long the poll is. "No time works for me" is an
 // answer of its own, the word "none" in place of that string; a grid with nothing marked is no answer. Anyone on the team can
-// put a time from it on the shared Google Calendar.
+// put a time from it on the shared Google Calendar. Who asked can change the title while the poll is open; the days and the hours
+// stay, because the answers are marked on them.
 // Nothing ends a poll by itself: not a time on the calendar, not that everybody has answered, not its last day. A member
 // ends it, with the time that is on the calendar or without one, and can open it again. Only who asked can delete it.
 //
@@ -13,12 +14,13 @@ import { store } from "./store.js";
 import { HOUR, isDay, addDays, daysFrom, clockAt, at, dayWords } from "./days.js";
 
 export const STEP = 30; // minutes in a slot
-// The hours a poll asks about: 9:00 to midnight. Every poll keeps the hours it was made with, so changing these two changes
-// new polls only.
+// The hours a poll asks about when the member who makes it says nothing else: 9:00 to midnight. The page's form starts with them.
+// Every poll keeps the hours it was made with, so changing these two changes new polls only.
 export const DAY_FROM = 9 * 60, DAY_TO = 24 * 60;
 export const MAX_DAYS = 31, MAX_TITLE = 120, AHEAD = 366;
 export const KEEP_DAYS = 14; // so long after its last day a poll that nobody has ended is still in the list
 export const NONE = "none"; // an answer: no time works. The page has the same word (site/js/poll-grid.js)
+const GRACE = 60_000; // two answers of one member this close together: the one that arrives last counts
 const CLAIM = 60_000; // while an event is being made nobody else can take a time; longer than this, and that had failed
 
 const db = store([
@@ -37,15 +39,19 @@ const CONTROL = /[\u0000-\u001F\u007F-\u009F]/g;
 const oneLine = (v) => (typeof v === "string" ? v.replace(CONTROL, " ").replace(/\s+/g, " ").trim() : "");
 const length = (p) => (daysFrom(p.from, p.to) + 1) * ((p.t1 - p.t0) / STEP);
 
-/** A posted body → { poll: { title, from, to } } or { error }. */
+const titleOf = (v) => [...oneLine(v)].slice(0, MAX_TITLE).join("");
+
+/** A posted body → { poll: { title, from, to, t0, t1 } } or { error }. Hours: hourFrom and hourTo, whole ones from 0 to 24; without
+ *  them (an older page) DAY_FROM and DAY_TO. */
 export function readPoll(b, now = Date.now()) {
-  const title = [...oneLine(b.title)].slice(0, MAX_TITLE).join(""), { from, to } = b, today = clockAt(now).day;
+  const title = titleOf(b.title), { from, to, hourFrom = DAY_FROM / 60, hourTo = DAY_TO / 60 } = b, today = clockAt(now).day;
   if (!title) return { error: "title" };
   if (!isDay(from) || !isDay(to)) return { error: "date" };
   if (to < from) return { error: "order" };
   if (from < today) return { error: "past" };
   if (daysFrom(from, to) + 1 > MAX_DAYS || to > addDays(today, AHEAD)) return { error: "long" };
-  return { poll: { title, from, to } };
+  if (![hourFrom, hourTo].every((h) => Number.isInteger(h) && h >= 0 && h <= 24) || hourTo <= hourFrom) return { error: "hours" };
+  return { poll: { title, from, to, t0: hourFrom * 60, t1: hourTo * 60 } };
 }
 
 /** The answer fits the poll: one 0 or 1 for every slot, or NONE. */
@@ -88,28 +94,43 @@ export async function get(env, id) {
 export async function add(env, member, p, now = Date.now()) {
   const d = await db(env);
   const r = await d.prepare("INSERT INTO polls (ts, member, title, day_from, day_to, t0, t1) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *")
-    .bind(now, member, p.title, p.from, p.to, DAY_FROM, DAY_TO).first();
+    .bind(now, member, p.title, p.from, p.to, p.t0, p.t1).first();
   return shape(r, []);
+}
+
+/** Another title for an open poll, by the member who asked. → "" when it is changed, "title", or why not: "maker", "done", "none". */
+export async function rename(env, member, id, title) {
+  const d = await db(env), to = titleOf(title);
+  if (!to) return "title";
+  const r = await d.prepare("UPDATE polls SET title = ? WHERE id = ? AND member = ? AND done = 0").bind(to, id, member).run();
+  if (r.meta.changes > 0) return "";
+  const p = await d.prepare("SELECT member FROM polls WHERE id = ?").bind(id).first();
+  return !p ? "none" : p.member !== member ? "maker" : "done";
 }
 
 /**
  * A member's answer, the whole of it; only while the poll is open. Nothing marked takes the answer back: the member is asked
- * again. → true, or false when the poll was ended meanwhile.
+ * again. → "" when it is kept, "done" when the poll was ended meanwhile, "newer" when it waited in a browser for a connection
+ * (age: how long, in ms) and the member has answered since, on another device: it never takes the place of that answer.
  */
-export async function vote(env, id, member, slots, now = Date.now()) {
+export async function vote(env, id, member, slots, now = Date.now(), age = 0) {
   const d = await db(env);
+  if (age > 0) {
+    const was = await d.prepare("SELECT ts FROM poll_votes WHERE poll_id = ? AND member = ?").bind(id, member).first();
+    if (was && Number(was.ts) > now - age + GRACE) return "newer";
+  }
   if (slots !== NONE && !slots.includes("1")) {
     const [, open] = await d.batch([
       d.prepare("DELETE FROM poll_votes WHERE poll_id = ?1 AND member = ?2 AND EXISTS (SELECT 1 FROM polls WHERE id = ?1 AND done = 0)").bind(id, member),
       d.prepare("SELECT id FROM polls WHERE id = ? AND done = 0").bind(id),
     ]);
-    return open.results.length > 0;
+    return open.results.length > 0 ? "" : "done";
   }
   const r = await d.prepare(
     `INSERT INTO poll_votes (poll_id, member, ts, slots) SELECT id, ?, ?, ? FROM polls WHERE id = ? AND done = 0
      ON CONFLICT (poll_id, member) DO UPDATE SET ts = excluded.ts, slots = excluded.slots`
   ).bind(member, now, slots, id).run();
-  return r.meta.changes > 0;
+  return r.meta.changes > 0 ? "" : "done";
 }
 
 // A time for the calendar: claim → make the event → put (or release when the calendar refused). Two members who press the

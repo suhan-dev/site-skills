@@ -1,0 +1,437 @@
+{
+ "W0000001001": [
+  "10.0000/w.1968.1",
+  "Contact between polished bars",
+  1968,
+  "article",
+  [
+   "farrow",
+   "merrow"
+  ]
+ ],
+ "W0000001002": [
+  "10.0000/w.1974.2",
+  "Heat across a pressed joint",
+  1974,
+  "article",
+  [
+   "kestel",
+   "rusk",
+   "ashgrove"
+  ]
+ ],
+ "W0000001003": [
+  "10.0000/w.1981.3",
+  "A bench for comparing thermocouples",
+  1981,
+  "article",
+  [
+   "pruett"
+  ]
+ ],
+ "W0000001004": [
+  "",
+  "Reading eight sensors at once",
+  1987,
+  "article",
+  [
+   "umber",
+   "daskel"
+  ]
+ ],
+ "W0000001005": [
+  "10.0000/w.1993.5",
+  "Drift of thermocouples in warm air",
+  1993,
+  "article",
+  [
+   "bellmere",
+   "ibbot",
+   "pruett"
+  ]
+ ],
+ "W0000001006": [
+  "10.0000/w.1999.6",
+  "Copper blocks as fixed ends",
+  1999,
+  "article",
+  [
+   "gessle"
+  ]
+ ],
+ "W0000001007": [
+  "10.0000/w.1972.7",
+  "Cooling of a bar in still air",
+  1972,
+  "article",
+  [
+   "lunn",
+   "sallow"
+  ]
+ ],
+ "W0000001008": [
+  "",
+  "The profile of a fin, measured",
+  1978,
+  "article",
+  [
+   "quarry",
+   "yarrow",
+   "gessle"
+  ]
+ ],
+ "W0000001009": [
+  "10.0000/w.1984.9",
+  "Convection from thin horizontal rods",
+  1984,
+  "article",
+  [
+   "vane"
+  ]
+ ],
+ "W0000001010": [
+  "10.0000/w.1990.10",
+  "A room that keeps its temperature",
+  1990,
+  "article",
+  [
+   "corrin",
+   "jarrow"
+  ]
+ ],
+ "W0000001011": [
+  "10.0000/w.1996.11",
+  "Radiation from a warm bar",
+  1996,
+  "article",
+  [
+   "holm",
+   "oakes",
+   "vane"
+  ]
+ ],
+ "W0000001012": [
+  "",
+  "Handbook of invented heat",
+  2001,
+  "book",
+  [
+   "merrow"
+  ]
+ ],
+ "W0000001013": [
+  "10.0000/w.1992.13",
+  "Roughness and the step at a contact",
+  1992,
+  "article",
+  [
+   "rusk",
+   "ashgrove"
+  ]
+ ],
+ "W0000001014": [
+  "10.0000/w.1998.14",
+  "Force and contact, a second look",
+  1998,
+  "article",
+  [
+   "wexley",
+   "farrow",
+   "merrow"
+  ]
+ ],
+ "W0000001015": [
+  "10.0000/w.2003.15",
+  "Air in the gap",
+  2003,
+  "article",
+  [
+   "daskel"
+  ]
+ ],
+ "W0000001016": [
+  "",
+  "Pastes between metals",
+  2007,
+  "article",
+  [
+   "ibbot",
+   "pruett"
+  ]
+ ],
+ "W0000001017": [
+  "10.0000/w.2009.17",
+  "Foils between metals",
+  2009,
+  "article",
+  [
+   "norrin",
+   "umber",
+   "daskel"
+  ]
+ ],
+ "W0000001018": [
+  "10.0000/w.1986.18",
+  "One coefficient for the side of a rod",
+  1986,
+  "article",
+  [
+   "sallow"
+  ]
+ ],
+ "W0000001019": [
+  "10.0000/w.1995.19",
+  "When the room is not still",
+  1995,
+  "article",
+  [
+   "yarrow",
+   "gessle"
+  ]
+ ],
+ "W0000001020": [
+  "",
+  "Side loss and rod length",
+  2006,
+  "article",
+  [
+   "elphin",
+   "lunn",
+   "sallow"
+  ]
+ ],
+ "W0000001021": [
+  "10.0000/w.1997.21",
+  "Calibrating sensors in a bath",
+  1997,
+  "article",
+  [
+   "jarrow"
+  ]
+ ],
+ "W0000001022": [
+  "10.0000/w.2003.22",
+  "How sensors age",
+  2003,
+  "article",
+  [
+   "oakes",
+   "vane"
+  ]
+ ],
+ "W0000001023": [
+  "10.0000/w.2008.23",
+  "Two baths are better than one",
+  2008,
+  "article",
+  [
+   "thorne",
+   "corrin",
+   "jarrow"
+  ]
+ ],
+ "W0000001024": [
+  "",
+  "Sensors glued or clamped",
+  2011,
+  "article",
+  [
+   "ashgrove"
+  ]
+ ],
+ "W0000001025": [
+  "10.0000/w.2006.25",
+  "Foam around warm pipes",
+  2006,
+  "article",
+  [
+   "farrow",
+   "merrow"
+  ]
+ ],
+ "W0000001026": [
+  "10.0000/w.2012.26",
+  "Sleeves of different thickness",
+  2012,
+  "article",
+  [
+   "kestel",
+   "rusk",
+   "ashgrove"
+  ]
+ ],
+ "W0000001027": [
+  "10.0000/w.2009.27",
+  "Time constants of a heated bar",
+  2009,
+  "article",
+  [
+   "pruett"
+  ]
+ ],
+ "W0000001028": [
+  "",
+  "Waiting for the steady state",
+  2014,
+  "article",
+  [
+   "umber",
+   "daskel"
+  ]
+ ],
+ "W0000001029": [
+  "10.0000/w.2012.29",
+  "Grease after a hundred heatings",
+  2012,
+  "article",
+  [
+   "bellmere",
+   "ibbot",
+   "pruett"
+  ]
+ ],
+ "W0000001030": [
+  "10.0000/w.2016.30",
+  "Creased foil and its contact",
+  2016,
+  "article",
+  [
+   "gessle"
+  ]
+ ],
+ "W0000001031": [
+  "10.0000/w.2019.31",
+  "A table of rod profiles",
+  2019,
+  "article",
+  [
+   "lunn",
+   "sallow"
+  ]
+ ],
+ "W0000001040": [
+  "",
+  "The sag of a bare rod, explained",
+  1991,
+  "article",
+  [
+   "ibbot",
+   "pruett"
+  ]
+ ],
+ "W0000001041": [
+  "10.0000/w.1999.41",
+  "Measuring side loss with a heat balance",
+  1999,
+  "article",
+  [
+   "norrin",
+   "umber",
+   "daskel"
+  ]
+ ],
+ "W0000001042": [
+  "10.0000/w.2005.42",
+  "Long rods on a short bench",
+  2005,
+  "article",
+  [
+   "sallow"
+  ]
+ ],
+ "W0000000001": [
+  "10.0000/prs.2005.12",
+  "Blocks that hold the heat",
+  2005,
+  "article",
+  [
+   "hollis"
+  ]
+ ],
+ "W0000000002": [
+  "10.0000/lmm.2009.4",
+  "Rods that sag",
+  2009,
+  "article",
+  [
+   "oster"
+  ]
+ ],
+ "W0000000003": [
+  "10.0000/aih.2011.3",
+  "The gap that is not there",
+  2011,
+  "article",
+  [
+   "arden",
+   "venn"
+  ]
+ ],
+ "W0000000004": [
+  "10.0000/aih.2012.4",
+  "What the room takes from a rod",
+  2012,
+  "article",
+  [
+   "venn"
+  ]
+ ],
+ "W0000000005": [
+  "10.0000/prs.2014.21",
+  "Filling the gap",
+  2014,
+  "article",
+  [
+   "quill",
+   "venn",
+   "hollis"
+  ]
+ ],
+ "W0000000006": [
+  "10.0000/lmm.2015.10",
+  "Sensors that wander",
+  2015,
+  "article",
+  [
+   "pell"
+  ]
+ ],
+ "W0000000007": [
+  "10.0000/aih.2016.8",
+  "A sleeve for the side: the tables",
+  2016,
+  "article",
+  [
+   "lindqvar",
+   "oster"
+  ]
+ ],
+ "W0000000008": [
+  "10.0000/aih.2018.10",
+  "How long until a rod is steady",
+  2018,
+  "article",
+  [
+   "marrow"
+  ]
+ ],
+ "W0000000009": [
+  "10.0000/prs.2020.27",
+  "Grease that lasts",
+  2020,
+  "article",
+  [
+   "quill",
+   "marrow"
+  ]
+ ],
+ "W0000000010": [
+  "10.0000/rih.2022.2",
+  "Rods, ends and sides: a review",
+  2022,
+  "article",
+  [
+   "tamsin"
+  ]
+ ]
+}

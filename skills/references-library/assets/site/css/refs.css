@@ -1,12 +1,16 @@
-/* References tab — contents column, overview facts and numbers, tasks, link lists, the reading list with search and
-   topic filters, and the phone jump row.
-   Load after the design system's tokens.css, components.css and doc.css (team-site-design-system): every colour is a
-   token from there. Breakpoints: ≥761 desktop polish · 761–1100 one fact column · ≤899 two numbers a row · ≤760 phones.
-   --refs-bar-h: the height of the site header on phones (two rows: 44 + 38); the jump row sticks under it. */
+/* References tab, "Overview": contents column, facts and numbers, tasks, link lists. "Papers" and "Surveys": papers.css.
+   Load after the design system's tokens.css, components.css and doc.css (team-site-design-system) and theory.css
+   (lecture-notes-reader: the row of sub-tabs, .th-mtoc): every colour is a token.
+   Breakpoints: ≥761 desktop polish · 761–1100 one fact column · ≤899 two numbers a row · ≤760 phones. */
+
+/* ---------- Overview · Papers · Surveys, under the header ---------- */
+#pane-refs .stick{margin:-12px 0 32px}
+#pane-refs .th-tabs{margin-bottom:0}
+#pane-refs .th-tabs a{padding:14px 0 12px}
 
 /* ---------- layout: contents on the left, the sections on the right ---------- */
 .refs-layout{display:grid;grid-template-columns:208px minmax(0,1fr);gap:40px;align-items:start}
-.refs-toc{position:sticky;top:76px;display:grid;gap:1px;font-size:13.5px}
+.refs-toc{position:sticky;top:120px;display:grid;gap:1px;font-size:13.5px;max-height:calc(100vh - 140px);overflow:hidden auto;overscroll-behavior:none}
 .refs-toc b{font-size:12px;font-weight:600;color:var(--ink4);margin:14px 0 4px 10px}
 .refs-toc b:first-child{margin-top:0}
 .refs-toc a{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;color:var(--ink3);text-decoration:none}
@@ -15,8 +19,7 @@
 .refs-toc a.on{color:var(--ink);-webkit-text-stroke:.35px currentColor;box-shadow:inset 2px 0 0 var(--ink)}
 .refs-toc a small{color:var(--ink4);font-variant-numeric:tabular-nums}
 .refs-body{min-width:0}
-.refs-sec{margin-bottom:48px;scroll-margin-top:80px}
-.refs-jump{display:none}
+.refs-sec{margin-bottom:48px;scroll-margin-top:122px}
 .refs-sec>h2{margin:0 0 14px;font-size:clamp(24px,2.4vw,30px);font-weight:700;line-height:1.18;letter-spacing:-.025em}
 .refs-sec>p.lead{margin:-4px 0 16px;color:var(--ink3);font-size:14px;max-width:62em}
 
@@ -57,28 +60,6 @@
 .tag.guess{color:var(--warn)}
 .tag.ok{color:var(--ok)}
 
-/* ---------- reading list: search, topic filters, count, then the papers grouped by topic ---------- */
-.paper-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
-.paper-tools input{height:34px;min-width:240px;flex:1;max-width:380px;padding:0 12px;border-radius:10px;border:0;background:var(--fill);outline:none}
-.paper-tools input:focus{background:var(--card);box-shadow:0 0 0 1px var(--accent),0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}
-.chips{display:flex;flex-wrap:wrap;gap:0 2px}
-.chips button{height:30px;padding:0 8px;font-size:13px;font-weight:500;color:var(--ink3);white-space:nowrap}
-@media (hover:hover){.chips button:hover{color:var(--ink)}}
-.chips button[aria-pressed=true]{color:var(--ink);-webkit-text-stroke:.35px currentColor;box-shadow:inset 0 -2px 0 var(--ink)}
-.paper-count{font-size:12.5px;color:var(--ink3);margin-left:auto;font-variant-numeric:tabular-nums}
-.papers{border-top:.5px solid var(--sep2)}
-.papers .grp{padding:20px 0 8px;font-size:13px;font-weight:600;color:var(--ink);border-bottom:.5px solid var(--sep2);display:flex;gap:10px;align-items:baseline}
-.papers .grp small{font-weight:400;color:var(--ink4)}
-.paper{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:.5px solid var(--sep)}
-.paper .yr{font-size:12.5px;color:var(--ink4);padding-top:2px;font-variant-numeric:tabular-nums}
-.paper a.ti{color:var(--ink);font-weight:500;text-decoration:none;font-size:14.5px;line-height:1.45;letter-spacing:-.01em}
-@media (hover:hover){.paper a.ti:hover{color:var(--accent)}}
-.paper .au{font-size:12.5px;color:var(--ink3);margin-top:3px}
-.paper .au b{color:var(--ink2);font-weight:600}
-.paper .ve{font-size:12px;color:var(--ink4);margin-top:1px}
-.paper .note{font-size:12.5px;margin-top:4px;color:var(--ink2)}
-.papers .none{padding:24px;color:var(--ink3);text-align:center}
-
 /* ---------- desktop polish ---------- */
 @media (min-width:761px){
   /* the contents start at the page edge (the marker hangs in the margin) and mark the section being read without a
@@ -89,11 +70,6 @@
   .refs-sec>h2{font-size:24px;line-height:1.25;letter-spacing:-.022em}
   #sec-overview>h2{font-size:clamp(26px,2.6vw,34px);line-height:1.12;letter-spacing:-.025em;text-wrap:balance}
   .refs-sec>p.lead,.refs-sec>.doc{max-width:68ch}
-  /* papers: search and count on one line, the topic filters under it as a strip of tabs on the list's top rule */
-  .paper-tools{gap:10px 16px;margin-bottom:0}
-  .paper-tools input{flex:0 1 340px}
-  .chips{order:3;flex:1 0 100%;gap:0 20px}
-  .chips button{padding:0}
 }
 /* until the two fact columns have room, one column (dates and places stay on one line) */
 @media (min-width:761px) and (max-width:1100px){
@@ -115,18 +91,12 @@
   .step{grid-template-columns:minmax(0,1fr);gap:4px;padding:13px 0}
   .link-row{grid-template-columns:minmax(0,1fr)}
   .link-row .u{grid-column:1;grid-row:auto;padding-top:0}
-  /* Overview · Tasks · Links · Papers stay under the header (frosted like it); the contents column is hidden */
-  .refs-jump{display:flex;justify-content:space-between;gap:8px;position:sticky;top:var(--refs-bar-h,82px);z-index:20;margin:-10px -16px 20px;padding:0 16px;
-    background:color-mix(in srgb,var(--paper) 86%,transparent);backdrop-filter:saturate(1.8) blur(20px);-webkit-backdrop-filter:saturate(1.8) blur(20px);border-bottom:.5px solid var(--sep2)}
-  .refs-jump a{display:flex;align-items:center;height:44px;font-size:13.5px;font-weight:500;color:var(--ink3);white-space:nowrap;text-decoration:none}
-  @media (hover:hover){.refs-jump a:hover{text-decoration:none;color:var(--ink)}}
-  .refs-jump a.on{color:var(--ink);-webkit-text-stroke:.35px currentColor;box-shadow:inset 0 -2px 0 var(--ink)}
-  /* a jump lands under the header and the jump row (82 + 44 + 10) */
+  /* the row of sub-tabs goes from edge to edge under the header, which is two rows here (--bar-h, if the site sets it; 82 px is
+     the design system's phone header) */
+  #pane-refs .stick{top:var(--bar-h,82px);margin:-16px -16px 18px;padding:0 16px}
+  #pane-refs .th-tabs a{padding:13px 0 12px}
+  #rf-over .th-mtoc b{display:block;margin:6px 0 2px;font-size:12px;font-weight:600;color:var(--ink4)}
+  /* a jump lands under the header and the sub-tabs (82 + 44 + 10) */
   .refs-sec{scroll-margin-top:136px}
   .refs-sec>h2{font-size:24px}
-  /* search on its own line, 44 px; filters wrap; each filter has a 44 px tap area */
-  .chips{row-gap:6px}
-  .paper-tools input{height:44px;min-width:0;max-width:none;flex:1 0 100%;font-size:16px}
-  .chips button{position:relative}
-  .chips button::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
 }

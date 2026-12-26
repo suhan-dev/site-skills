@@ -1,9 +1,10 @@
 // GET /api/me → { auth: "google", member, seen }: the member signed in with Google (lib/auth.js). Without one (which the
 // gate in functions/_middleware.js never lets through, except on a misconfigured route) { auth: "none", member: "",
 // seen: null }. The page uses it to know who is here. No address is ever sent.
-// seen: what this member has already been shown once, e.g. { install: false, guide: true }, or null when D1 can't say
-// (then the page shows nothing once-only).
-// POST /api/me { seen: "guide" } records it (only names listed in ONCE in lib/auth.js).
+// seen: what this member has seen or done once, { install, guide, app_ios, app_android: true | false } (ONCE in lib/auth.js:
+// app_ios and app_android say that the member has opened the installed app on such a phone, so its browser stops offering
+// it), or null when D1 can't say (then the page shows nothing that depends on it).
+// POST /api/me { seen: "app_ios" } records one (only names listed in ONCE).
 import { seenFor, markSeen } from "../../lib/auth.js";
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), {

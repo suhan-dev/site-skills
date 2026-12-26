@@ -24,7 +24,7 @@ try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone==
 <div id="app" class="app">
 <header class="bar">
   <div class="bar-in">
-    <button class="brand" type="button"><span>Example Lab</span></button>
+    <a class="brand" href="./"><span>Example Lab</span></a>
     <nav class="tabs" role="tablist" data-i18n-aria="nav" aria-label="Sections">
       <a role="tab" href="#" data-i18n="tab.calendar">Calendar</a>
       <a role="tab" href="#" data-i18n="tab.records">Research log</a>
@@ -45,7 +45,7 @@ try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone==
         <i class="chat-dot" hidden></i>
       </button>
       <a class="icon-btn" id="catchup-btn" href="#catchup" data-i18n-title="catchup" data-i18n-aria="catchup" title="Catch up" aria-label="Catch up">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 6.7 9.2 4.4l5.6 2.3 5.4-2.3v12.9l-5.4 2.3-5.6-2.3-5.4 2.3zM9.2 4.4v12.9M14.8 6.7v12.9"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.9C10.3 5.6 7.6 5 4 5.2v12.6c3.6-.2 6.3.4 8 1.7 1.7-1.3 4.4-1.9 8-1.7V5.2c-3.6-.2-6.3.4-8 1.7zM12 6.9v12.6"/></svg>
         <i class="btn-dot" hidden></i>
       </a>
     </div>
@@ -78,44 +78,62 @@ try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone==
 <script type="module">
   // ---- an in-memory /api/messages with the same answers as functions/api/messages.js ----
   const ME = "alex";
+  const state = new URLSearchParams(location.search).get("state");
   const KST = 9 * 3600e3; // the demo's times are set in the team's zone (Asia/Seoul)
   const dayStart = (offsetDays) => { const n = Date.now() + KST; return n - (n % 864e5) - KST + offsetDays * 864e5; };
   const at = (d, h, m) => dayStart(d) + (h * 60 + m) * 60e3;
   const P = "theory/part-a/a1-sample-chapter";
   const rows = [
     { member: "blair", ts: at(-1, 21, 40), text: "Uploaded this week's log. The second table is still rough." },
-    { member: "casey", ts: at(-1, 22, 5), text: "Thanks, I'll read it tomorrow morning." },
-    { member: "alex", ts: at(0, 9, 12), text: "Does this mean the same thing as in section 1? I read it the other way.",
+    { member: "casey", ts: at(-1, 22, 5), text: "Thanks, I'll read it tomorrow morning.", re: 1 },
+    { member: "alex", ts: at(0, 9, 12), text: "Does this mean the same thing as in section 1? I read it the other way.", edited: at(0, 9, 14),
       page: P, title: "A1 Sample chapter › 2. Two ideas", anchor: "s2", quote: "a passage that two people read differently", prefix: "Here is ", suffix: ". A comment on it" },
-    { member: "blair", ts: at(0, 9, 30), text: "Same question. Let's settle it at Tuesday's meeting." },
+    { member: "blair", ts: at(0, 9, 30), text: "Same question. Let's settle it at Tuesday's meeting.", re: 3 },
     { member: "casey", ts: at(0, 10, 2), text: "Good: so edits elsewhere on the page won't break the mark.",
       page: P, title: "A1 Sample chapter › 1. What this page shows", anchor: "s1", quote: "Every comment keeps the words around it", prefix: "it is sent. ", suffix: ", so the mark finds" },
     { member: "blair", ts: at(0, 10, 15), text: "Slides draft for Tuesday: https://example.com/slides" },
   ];
   const db = rows.map((r, i) => ({ id: i + 1, rev: i + 1, page: "", title: "", anchor: "", quote: "", prefix: "", suffix: "", ...r }));
-  let rev = db.length;
+  let rev = db.length, read = 0;
+  // re is stored as an id and answered as { id, member, text }, read with the row (lib/chat.js)
+  const shape = (m) => {
+    if (m.deleted) return { id: m.id, rev: m.rev, deleted: true };
+    const { re, ...x } = m, o = re && db.find((y) => y.id === re);
+    return re ? { ...x, re: o && !o.deleted ? { id: re, member: o.member, text: o.text.slice(0, 160) } : { id: re, member: "", text: "" } } : x;
+  };
   const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json" } });
   const real = window.fetch.bind(window);
   window.fetch = async (input, init = {}) => {
     const u = new URL(typeof input === "string" ? input : input.url, location.href);
     if (u.pathname !== "/api/messages") return real(input, init);
     const method = (init.method || "GET").toUpperCase();
+    if (method === "POST" && u.searchParams.has("read")) return json({ read: (read = Math.max(read, Math.min(+u.searchParams.get("read"), db.length))) });
     if (method === "POST") {
+      if (state === "unsent") throw new TypeError("Failed to fetch"); // demo: no connection for sending
       const b = JSON.parse(init.body || "{}");
+      const was = b.cid && db.find((x) => x.cid === b.cid && x.member === ME);
+      if (was) return json({ message: shape(was), rev: was.rev }); // the same message again
+      const to = b.re && db.find((x) => x.id === b.re && !x.deleted);
       const m = { id: db.length + 1, rev: ++rev, ts: Date.now(), member: ME, text: String(b.text || "").trim(), page: b.page || "", title: b.title || "",
-        anchor: b.anchor || "", quote: b.quote || "", prefix: b.prefix || "", suffix: b.suffix || "" };
+        anchor: b.anchor || "", quote: b.quote || "", prefix: b.prefix || "", suffix: b.suffix || "", ...(b.cid ? { cid: b.cid } : {}), ...(to ? { re: to.id } : {}) };
       db.push(m);
-      return json({ message: m, rev }, 201);
+      return json({ message: shape(m), rev }, 201);
+    }
+    const m = db.find((x) => x.id === +u.searchParams.get("id") && !x.deleted);
+    if (method === "PATCH") {
+      if (!m) return json({ error: "none" }, 404);
+      const text = String(JSON.parse(init.body || "{}").text || "").trim();
+      if (text !== m.text) Object.assign(m, { text, edited: Date.now(), rev: ++rev });
+      return json({ message: shape(m), rev: m.rev });
     }
     if (method === "DELETE") {
-      const m = db.find((x) => x.id === +u.searchParams.get("id") && !x.deleted);
       if (!m) return json({ error: "none" }, 404);
-      m.deleted = true; m.rev = ++rev;
+      Object.assign(m, { deleted: true, text: "", quote: "", re: 0, rev: ++rev });
       return json({ deleted: m.id, rev });
     }
     const since = +u.searchParams.get("since") || 0;
-    const out = since ? db.filter((m) => m.rev > since).map((m) => (m.deleted ? { id: m.id, rev: m.rev, deleted: true } : m)) : db.filter((m) => !m.deleted);
-    return json({ messages: out, rev, me: ME });
+    const out = since ? db.filter((m) => m.rev > since) : db.filter((m) => !m.deleted);
+    return json({ messages: out.map(shape), rev, me: ME, ...(read ? { read } : {}) });
   };
 
   // ---- the page ----
@@ -125,12 +143,17 @@ try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone==
   initTheme({ button: document.getElementById("theme-btn") });
   lockPhoneZoom();
   wireLangButton();
-  try { localStorage.setItem("site_chat_seen", "3"); } catch (e) { /* the dot shows either way */ }
+  try {
+    localStorage.setItem("site_chat_seen", "3"); // read up to the 3rd: the 4th to the 6th are new (the count says 3), the line stands over the 4th
+    localStorage.removeItem("site_chat_also");
+    // demo: a message written while there was no connection, and a reply begun (js/chat.js keeps both in site_unsent)
+    if (state === "unsent") localStorage.setItem("site_unsent", JSON.stringify({ m: ME, out: [{ cid: "c-demo-unsent-1", ts: at(0, 10, 21), body: { text: "On my way, the bus is late." }, late: true }], text: "", pending: null, answer: null }));
+    else localStorage.removeItem("site_unsent");
+  } catch (e) { /* the dot shows either way */ }
   const team = { members: [{ id: "alex", name: "Alex", colorId: "7" }, { id: "blair", name: "Blair", colorId: "10" }, { id: "casey", name: "Casey", colorId: "6" }] };
-  const chat = createChat({ team });
+  const chat = createChat({ team, member: ME });
 
-  // ---- demo states for screenshots: ?state=open | here | quote | select ----
-  const state = new URLSearchParams(location.search).get("state");
+  // ---- demo states for screenshots: ?state=open | here | quote | select | find | unsent ----
   const selectWords = (words) => {
     const p = [...document.querySelectorAll(".demo-doc p")].find((x) => x.textContent.includes(words));
     const tw = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
@@ -146,6 +169,21 @@ try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone==
   setTimeout(() => {
     if (state === "open") chat.open("all");
     if (state === "here") chat.open("here");
+    if (state === "find") {
+      chat.open("all");
+      document.querySelector(".chat-fb").click();
+      const f = document.querySelector(".chat-find");
+      f.value = "tuesday";
+      f.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    if (state === "unsent") {
+      chat.open("all");
+      // a tap on Blair's message shows Reply; Reply puts "Reply to Blair" over the box
+      const li = [...document.querySelectorAll(".cm[id]")].find((x) => x.textContent.includes("Slides draft"));
+      li.click();
+      [...li.querySelectorAll(".cm-a")].find((b) => b.textContent === "Reply").click();
+      document.activeElement.blur();
+    }
     if (state === "select" || state === "quote") {
       selectWords("the link in the chat brings everyone back to the same line");
       document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));

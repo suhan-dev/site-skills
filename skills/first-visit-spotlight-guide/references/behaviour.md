@@ -126,9 +126,10 @@ was.
 
 When a member opens the site, one thing at a time:
 
-1. an iPhone or iPad **browser**: "Add to Home Screen" (ios-webapp-push `offerInstall(after)`), once per member;
-   the guide comes after it closes;
-2. the **installed app**: the notifications sheet once on that device (`appWelcome()`); the guide comes with the next opening;
+1. a phone's **browser**: "Add to Home Screen" (ios-webapp-push `offerInstall(after)`), at each new visit until the member has
+   opened the installed app on such a phone; the guide comes after it closes;
+2. the **installed app**: the question about notifications when it opens for the first time (`appWelcome()`); the guide comes
+   with the next opening;
 3. then `guide.auto("app" | "web")`: the guide, or the features that are new.
 
 It runs 600 ms after load when there is no intro, or 400 ms after `intro:done` (scroll-3d-intro). Nothing of it happens at an opening

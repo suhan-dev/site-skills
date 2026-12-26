@@ -1,9 +1,9 @@
 // What a member sees first, in order, once the page is up. One thing at a time, never two sheets on top of each other.
 //
-//   1. In an iPhone or iPad browser: "Add to Home Screen", once per member (ios-webapp-push: push.offerInstall(after)).
-//      When it closes, step 3 runs.
-//   2. Inside the installed app: the notifications sheet, once on this device (ios-webapp-push: push.welcome()). The guide comes
-//      with the next opening.
+//   1. In a phone's browser: "Add to Home Screen", at each new visit until the member has opened the installed app on such a
+//      phone (ios-webapp-push: push.offerInstall(after)). When it closes, step 3 runs.
+//   2. Inside the installed app: the question about notifications, when it opens for the first time (ios-webapp-push:
+//      push.welcome()). The guide comes with the next opening.
 //   3. The guide once on a computer and once in the installed app; later the features that are new since then (guide.auto).
 //
 // Nothing of this at an opening that has a goal of its own: a notification or a link led to one event, one message, one text.

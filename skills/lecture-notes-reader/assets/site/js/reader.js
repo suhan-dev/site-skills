@@ -11,13 +11,18 @@
 //   parts      the part is named above the title, and previous / next say so when they cross into another part.
 //   words      EN | KO in the top line, the same saved choice as the main site. They change in place (theory-strings.js word()):
 //              the chapter is not drawn again, so the reader stays at the line.
+//   Korean     a chapter with a .ko.md shows its translated sections in Korean while the site is in Korean, as the Theory tab does.
+//              Then the text is drawn again and put back at the same passage (text-place.js). ?lang=ko or ?lang=en asks for this
+//              one chapter in that language (links of comments).
 // from the design system (team-site-design-system): the page held behind an open sheet, the colour of the strip with the clock
 // in the installed app, and the words
 import { lockPage, unlockPage } from "./sheet.js";
 import { paintStatusBar, LANG_KEY } from "./theme.js";
 import { LANG, setLang, wireLangButton } from "./i18n.js";
 import { t, word } from "./theory-strings.js";
-import { renderChapter, readerUrl, tabUrl, labelOf, findChapter, allChapters, fitWide, sectionAt, readPlace, keepPlace, placeEl } from "./chapter.js";
+import { renderChapter, readerUrl, tabUrl, labelOf, findChapter, allChapters, fitWide, sectionAt, readPlace, keepPlace, placeEl, placeNow, goPlace } from "./chapter.js";
+import { getData, fileOf, notLoaded, waiting } from "./load.js";
+import { copyLink } from "./link.js";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -74,31 +79,31 @@ function outlineList(outline) {
   return `<ol class="rd-ol">${out}</ol>`;
 }
 
-// every part with its chapters; this chapter unfolded into its sections
-function contents(data, s, c, outline) {
+// every part with its chapters; this chapter unfolded into its sections. nameOf: a chapter's title in the language of the text
+function contents(data, s, c, outline, nameOf) {
   return data.sections.map((x, i) => {
     const first = x.chapters[0], last = x.chapters[x.chapters.length - 1];
     const range = first ? `${labelOf(first)}${last !== first ? "–" + labelOf(last) : ""}` : "";
     const chs = x.chapters.map((y) => {
-      const a = `<a href="${readerUrl(x.id, y.id)}"${y === c ? ' aria-current="page"' : ""}><span class="n">${esc(labelOf(y))}</span><span>${esc(y.title)}</span></a>`;
+      const a = `<a href="${readerUrl(x.id, y.id)}"${y === c ? ' aria-current="page"' : ""}><span class="n">${esc(labelOf(y))}</span><span>${esc(nameOf(x, y))}</span></a>`;
       return y === c ? `<li class="cur">${a}${outline.length ? outlineList(outline) : ""}</li>` : `<li>${a}</li>`;
     }).join("");
     return `<details class="rd-part"${x === s ? " open" : ""}><summary><span class="pn">${partNo(i)}</span><span class="pt">${esc(x.title)}</span><span class="pr">${esc(range)}</span></summary><ol class="rd-chs">${chs}</ol></details>`;
   }).join("");
 }
 
-function pnLink(data, x, cls, here) {
+function pnLink(data, x, cls, here, nameOf) {
   if (!x) return "";
   const cross = x.s.id !== here.id; // the neighbour is in another part
   const head = cross ? `<small>${word(`rd.${cls}Part`)}</small><b>${partNo(data.sections.indexOf(x.s))} · ${esc(x.s.title)}</b>` : `<small>${word(`th.${cls}`)}</small>`;
-  return `<a class="${cls}${cross ? " cross" : ""}" href="${readerUrl(x.s.id, x.c.id)}" rel="${cls}">${head}<span>${esc(labelOf(x.c))} · ${esc(x.c.title)}</span></a>`;
+  return `<a class="${cls}${cross ? " cross" : ""}" href="${readerUrl(x.s.id, x.c.id)}" rel="${cls}">${head}<span>${esc(labelOf(x.c))} · ${esc(nameOf(x.s, x.c))}</span></a>`;
 }
 
 // where the reading eye is: below the top bar on phones, a little below the top on wide screens
 const readLine = () => (PHONE.matches ? 48 + 56 : 140);
 
 /* the section being read: marked in both contents lists; its subsections unfold */
-function spy(onMove) {
+function spy(onMove, signal) {
   const lists = [...document.querySelectorAll(".rd-nav")];
   const links = lists.map((l) => [...l.querySelectorAll(".rd-ol a")]);
   const ids = (links[0] || []).map((a) => dec(a.hash.slice(1)));
@@ -130,8 +135,8 @@ function spy(onMove) {
     }
     if (onMove) onMove(at);
   };
-  addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(mark); } }, { passive: true });
-  PHONE.addEventListener("change", () => { last = null; mark(); });
+  addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(mark); } }, { passive: true, signal });
+  PHONE.addEventListener("change", () => { last = null; mark(); }, { signal });
   mark();
 }
 
@@ -144,12 +149,19 @@ function goTo(sec, f) {
 }
 
 /* ---------- phones: the bar at the top and its contents sheet ---------- */
-function phoneBar() {
+function phoneBar(signal) {
   const bar = $("#rd-bar");
   if (!bar) return;
   const btn = $("#rd-bar-btn"), sheet = $("#rd-sheet"), scrim = $("#rd-scrim");
   const set = (open) => {
-    if (open === sheet.hidden) (open ? lockPage : unlockPage)(); // the text stays where it is under the list
+    if (open === !sheet.hidden) return;
+    // the page stands still under the sheet, so the sheet ends inside the window wherever the bar is
+    if (open) {
+      const r = bar.getBoundingClientRect();
+      if (innerHeight - r.bottom < 320) window.scrollBy(0, r.top); // too low on the screen: the bar goes to the top first
+      sheet.style.setProperty("--room", `${Math.round(innerHeight - bar.getBoundingClientRect().bottom - 12)}px`);
+      lockPage();
+    } else unlockPage();
     btn.setAttribute("aria-expanded", String(open));
     sheet.hidden = !open;
     scrim.hidden = !open;
@@ -165,26 +177,32 @@ function phoneBar() {
   btn.addEventListener("click", () => set(sheet.hidden));
   scrim.addEventListener("click", () => set(false));
   sheet.addEventListener("click", (e) => { if (e.target.closest("a")) set(false); });
-  addEventListener("keydown", (e) => { if (e.key === "Escape" && !sheet.hidden) { set(false); btn.focus(); } });
-  PHONE.addEventListener("change", () => { if (!PHONE.matches) set(false); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && !sheet.hidden) { set(false); btn.focus(); } }, { signal });
+  PHONE.addEventListener("change", () => { if (!PHONE.matches) set(false); }, { signal });
+  signal.addEventListener("abort", () => set(false)); // drawn anew in the other language
 }
 
+const fileKo = fileOf("/data/theory-ko.json"); // the chapters with Korean sections by "part/chapter"
 async function main() {
   const parts = location.pathname.split("/").filter(Boolean).map(dec); // ["theory", sub-tab, chapter]
-  const data = await fetch("/data/theory.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  if (!data || !Array.isArray(data.sections)) return notFound("rd.noData");
+  let asked = new URLSearchParams(location.search).get("lang"); // one language for this chapter, whatever the site's
+  if (asked !== "ko" && asked !== "en") asked = "";
+  waiting(doc);
+  const data = await getData("/data/theory.json", (d) => Array.isArray(d.sections));
+  const anyKo = !!data && data.sections.some((x) => x.chapters.some((y) => y.ko)); // no Korean text at all: never asked for
+  const koTexts = () => (anyKo ? fileKo() : Promise.resolve({}));
+  let texts = (asked || LANG) === "ko" ? await koTexts() : {}; // the Korean ones, none while the text is in English
+  if (!data || !texts) { doc.removeAttribute("aria-busy"); notLoaded(doc, main); return; }
   const hit = parts[0] === "theory" && parts.length >= 3 ? findChapter(data, parts[1], parts[2]) : null;
   if (!hit) return notFound("rd.noChapter");
   const { s, c } = hit;
-  const label = labelOf(c);
+  const label = labelOf(c), key = `${s.id}/${c.id}`;
   const part = data.sections.indexOf(s);
-
-  const { html, outline } = await renderChapter(data, s, c, { mode: "reader" });
+  const nameOf = (x, y) => (texts[`${x.id}/${y.id}`] || {}).title || y.title;
   const all = allChapters(data);
   const i = all.findIndex((x) => x.c === c);
   const prev = all[i - 1], next = all[i + 1];
 
-  document.title = `${label} · ${c.title} · ${SITE}`;
   const back = tabUrl(s.id, c.id);
   $("#rd-crumbs").insertAdjacentHTML("beforeend", `<i aria-hidden="true">·</i><a href="/${back}">${esc(s.title)}</a>`);
   const bk = $("#rd-back");
@@ -195,38 +213,60 @@ async function main() {
     try { ref = document.referrer ? new URL(document.referrer) : null; } catch (err) { /* none */ }
     if (ref && ref.origin === location.origin && ref.pathname === "/" && history.length > 1) { e.preventDefault(); history.back(); }
   });
+  document.body.insertAdjacentHTML("beforeend", '<div class="rd-scrim" id="rd-scrim" hidden></div>');
 
   const aria = (k) => `data-i18n-aria="${k}" aria-label="${esc(t(k))}"`;
-  const nav = `<p class="rd-toc-h">${word("rd.toc")}</p>${contents(data, s, c, outline)}`;
-  toc.innerHTML = nav;
-  toc.classList.add("rd-nav");
-  doc.innerHTML = `
+  // the one word with a number in it: i18n.js cannot fill it in by itself
+  const number = () => { $("#rd-part").textContent = t("rd.part", { n: partNo(part) }); };
+  let text = null, unfit = null, on = null, moved = () => {}; // on: the listeners of what is drawn now
+  async function draw(at) {
+    const ko = texts[key] || null, title = nameOf(s, c), chat = `theory/${esc(s.id)}/${esc(c.id)}`;
+    const { html, outline } = await renderChapter(data, s, c, { mode: "reader", ko });
+    if (on) on.abort();
+    if (unfit) unfit();
+    on = new AbortController();
+    document.title = `${label} · ${title} · ${SITE}`;
+    const list = contents(data, s, c, outline, nameOf);
+    toc.innerHTML = `<p class="rd-toc-h">${word("rd.toc")}</p>${list}`;
+    toc.classList.add("rd-nav");
+    doc.innerHTML = `
     <header class="rd-head">
       <p class="rd-part-h"><span class="pn" id="rd-part"></span><a href="/${back}">${esc(s.title)}</a></p>
-      <h1><span class="hn">${esc(label)}</span>${esc(c.title)}</h1>
+      <h1><span class="hn">${esc(label)}</span>${esc(title)}</h1>
+      <p class="rd-acts">${copyLink(readerUrl(s.id, c.id))}</p>
     </header>
     <div class="rd-bar" id="rd-bar">
       <button class="rd-bar-btn" type="button" id="rd-bar-btn" aria-expanded="false" aria-controls="rd-sheet" ${aria("rd.toc")}>
         <span class="rd-where" id="rd-where" data-label="${esc(label)}"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
       </button>
-      <nav class="rd-sheet rd-nav" id="rd-sheet" ${aria("rd.toc")} hidden>${contents(data, s, c, outline)}</nav>
+      <nav class="rd-sheet rd-nav" id="rd-sheet" ${aria("rd.toc")} hidden>${list}</nav>
     </div>
-    <div class="doc rd-text">${html}</div>
-    ${prev || next ? `<nav class="rd-pn" ${aria("th.pn")}>${pnLink(data, prev, "prev", s)}${pnLink(data, next, "next", s)}</nav>` : ""}`;
-  // the one word with a number in it: i18n.js cannot fill it in by itself
-  const number = () => { $("#rd-part").textContent = t("rd.part", { n: partNo(part) }); };
-  number();
-  window.addEventListener("site:lang", number);
-  document.body.insertAdjacentHTML("beforeend", '<div class="rd-scrim" id="rd-scrim" hidden></div>');
-  doc.removeAttribute("aria-busy");
-
-  const text = doc.querySelector(".rd-text");
-  fitWide(text);
-  phoneBar();
+    <div class="doc rd-text" data-chat-page="${chat}" data-chat-also="${chat}/ko"${ko ? " data-chat-mixed" : ""} data-chat-title="${esc(`${label} ${title}`)}">${html}</div>
+    ${prev || next ? `<nav class="rd-pn" ${aria("th.pn")}>${pnLink(data, prev, "prev", s, nameOf)}${pnLink(data, next, "next", s, nameOf)}</nav>` : ""}`;
+    number();
+    doc.removeAttribute("aria-busy");
+    text = doc.querySelector(".rd-text");
+    unfit = fitWide(text);
+    phoneBar(on.signal);
+    if (at) goPlace(text, at, readLine);
+    moved();
+  }
+  await draw();
   paintStatusBar();
 
+  // the button of the site's language: the words change in place; the text too, when it has a Korean version, and what was under
+  // the eye stays there
+  window.addEventListener("site:lang", async () => {
+    number();
+    if (!anyKo) return;
+    const now = LANG === "ko" ? await koTexts() : {};
+    if (!now) { say("rd.noKo"); return; } // no connection: the text stays as it is
+    if (asked) { asked = ""; history.replaceState(history.state, "", location.pathname + location.hash); }
+    texts = now;
+    await draw(placeNow(text, readLine()));
+  });
+
   // the place to open at: a section (or equation, figure) named in the address, else where this chapter was last read
-  const key = `${s.id}/${c.id}`;
   const target = location.hash.length > 1 && document.getElementById(dec(location.hash.slice(1)));
   if (target) {
     location.replace(location.hash);
@@ -244,9 +284,20 @@ async function main() {
   };
   let ready = false;
   setTimeout(() => { ready = true; }, 600); // the jump at load is not reading
-  spy((at) => { now = at; if (ready) { clearTimeout(tm); tm = setTimeout(keep, 400); } });
+  moved = () => spy((at) => { now = at; if (ready) { clearTimeout(tm); tm = setTimeout(keep, 400); } }, on.signal);
+  moved();
   addEventListener("pagehide", () => { if (ready) keep(); });
   document.addEventListener("visibilitychange", () => { if (ready && document.hidden) keep(); });
+}
+
+// one line at the foot of the window for a few seconds
+function say(k) {
+  const p = $("#rd-say") || document.body.appendChild(Object.assign(document.createElement("p"), { id: "rd-say", className: "rd-say" }));
+  p.setAttribute("role", "status");
+  p.innerHTML = word(k);
+  p.hidden = false;
+  clearTimeout(say.tm);
+  say.tm = setTimeout(() => { p.hidden = true; }, 4000);
 }
 
 main();

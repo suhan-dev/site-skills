@@ -19,7 +19,7 @@ top. Phones skip it and open on the site.
 - Use when you can spend the effort on the picture: the bar is a high-end product render (see
   [references/quality.md](references/quality.md)). A line drawing or flat-coloured blocks will be rejected.
 - Not for phones: they never get the intro (≤ 760 px wide, or a phone on its side). Not for pages people open many
-  times a day: it shows once per browser tab, and the site name in the header replays it.
+  times a day: it plays once on a device, and two quiet rows in a sheet replay it or bring it back for every tab.
 - Not when you cannot serve about 900 KB of scripts (three.js r170, its addons and the scene; about 230 KB gzipped) from your own origin.
 
 ## What you get
@@ -29,11 +29,13 @@ top. Phones skip it and open on the site.
 | `assets/intro-markup.html` | The head script (decides intro on/off before the first paint), the import map, the section markup with brand, Skip, dots and headlines, the app wrapper, the sign-in hand-off line. |
 | `assets/intro.css` | Stage, sticky run (`373svh`), text on the picture, portrait framing, sign-in arrival, end fade, reduced motion. |
 | `assets/intro-story.js` | The run (`STORY`, `HOLD`, `FADE` screens) and the headline beats. Edit with your scene. |
-| `assets/intro.js` | Controller: scroll → story progress, headlines, dots, Skip, end, replay, frame caps, `window.introDebug`. Lazy-loads the engine. |
+| `assets/intro.js` | Controller: scroll → story progress, headlines, dots, Skip, end, replay, the switch "Skip the intro", frame caps, `window.introDebug`. Lazy-loads the engine. |
+| `assets/intro-strings.js` | The words of the rows "Skip the intro" and "Replay the intro", English and Korean, for the design system's `i18n.js`. |
 | `assets/intro-scene.js` | Engine: renderer, MSAA scene pass, GTAO, Bokeh, finish pass, studio light, camera rig (monotone curves in log distance), clock, events, warm-up, adaptive quality, snap mode. |
 | `assets/scenes/example-device.js` | The example scene: a device, its layers, a board, one chip and its die. Procedural geometry and canvas textures only. Replace with yours. |
 | `assets/fetch-vendor.sh` | Downloads three.js r170 from npm, checks its sha512, copies the build and the 16 addon files used into `vendor/three/`. |
 | `assets/tools/intro-frames.mjs` | Headless stills, the end-fade frame, posters and the motion metrics (Playwright + SwiftShader). |
+| `assets/tools/test-intro.mjs` | 16 checks of when the intro plays: once on a device, the switch, replay, deep links, phones (Playwright; no WebGL and no vendor files needed). |
 | `assets/demo/index.html` | The example running in front of a placeholder site (needs the design system skill next door). |
 
 | Open It Up (p 0.33) | Every Layer (p 0.62) |
@@ -52,7 +54,9 @@ top. Phones skip it and open on the site.
 3. **Copy the files** as in [references/architecture.md](references/architecture.md) §8: `intro.js`,
    `intro-story.js`, `intro-scene.js`, `scenes/` into `/js/`, `intro.css` into `/css/`. Paste the HEAD and BODY parts of
    `intro-markup.html` into `index.html`; wrap the rest of the page in `<div id="app" class="app">`.
-4. **Wire the site.** Give the header's site name `data-replay`. Point Skip's `href` at the first tab (`#calendar`).
+4. **Wire the site.** Put the two rows of `intro-markup.html` (`.ix-rows`) at the end of a sheet that is not opened every
+   day, such as the bell's (ios-webapp-push), and import `intro-strings.js`. The site name in the header stays a link home.
+   Point Skip's `href` at the first tab (`#calendar`).
    Make anything that opens over the page (pop-ups, the site guide) wait for the `intro:done` event on `window`, or run
    at once when `<html>` has `intro-off`.
 5. **Write your story.** Headlines first (4–6 beats, 1–3 words, the first is `{{SITE_NAME}}`) in the markup and in
@@ -103,7 +107,8 @@ top. Phones skip it and open on the site.
 | `--ix-poster`, `--ix-poster-tall` | `intro.css` `.ix` or inline | Sign-in and no-WebGL background | `url(/img/poster.webp)` |
 | Skip `href` | `intro-markup.html` | Where Skip lands | `#calendar` |
 | Import map | `intro-markup.html` | Where three.js is served | `/vendor/three/three.module.min.js` |
-| `intro_seen`, `intro_arrive` | `sessionStorage` keys | Shown once per tab; just signed in | — |
+| `intro_seen`, `intro_arrive` | `sessionStorage` keys | Shown in this tab; just signed in | — |
+| `intro_played`, `intro_skip` | `localStorage` keys | It has played on this device; `"0"`: "Skip the intro" is off, so it plays once per tab | — |
 
 URL parameters for stills and checks: `?p=0.42` (jump), `?t=4` (frozen clock, draw on demand), `?ev=0.5` (phase of
 the latest event), `?tier=low|high`, `?fx=0..3`, `?dpr=2`, `?ui=0` (no text), `?arrive=login`; in the demo `?again`
@@ -119,8 +124,9 @@ shows the intro again in the same tab. `window.introDebug`: `snap({p,t,ev,end,li
   `--end 0.5` in both).
 - **Reduced motion:** turn it on in the OS. No arrival, no drift, events final, Skip and the end are instant.
 - **States:** no WebGL (block WebGL in the browser: the poster shows, headlines still follow); `?arrive=login`;
-  replay from the site name; a deep link (`/?date=…`, `/#notes`) skips the intro; reload in the same tab skips it.
-- **Tests:** `metrics.txt` says `PASS`; `introDebug.quality().programs` is the same before and after a full scroll;
+  "Replay the intro" from another tab of the site: at the end that tab is there again; a deep link (`/?date=…`,
+  `/#notes`) skips the intro; a new browser tab skips it too, and plays it once "Skip the intro" is off.
+- **Tests:** `node assets/tools/test-intro.mjs` → `✓ all 16 checks of when the intro plays passed`; `metrics.txt` says `PASS`; `introDebug.quality().programs` is the same before and after a full scroll;
   the console shows no "Intro:" warning (height and `RUN` agree; headline count and `BEATS` agree).
 - **Privacy:** no real names, emails or project ids in the scene's canvas text (part numbers, labels); then
   `bash tools/privacy-scan.sh` prints only ✓.

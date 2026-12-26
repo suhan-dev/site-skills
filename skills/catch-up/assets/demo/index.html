@@ -19,7 +19,7 @@ F.prototype=D.prototype;F.now=function(){return D.now()+delta};F.parse=D.parse;F
 </script>
 <!-- in a site the design system's files stand beside catchup.js, and md.js imports marked from /vendor/; the demo takes a small
      stand-in for marked, so that nothing has to be downloaded -->
-<script type="importmap">{"imports":{"/vendor/marked/marked.esm.js":"./marked-lite.js","../site/js/i18n.js":"../../../team-site-design-system/assets/i18n.js","../site/js/sheet.js":"../../../team-site-design-system/assets/sheet.js"}}</script>
+<script type="importmap">{"imports":{"/vendor/marked/marked.esm.js":"./marked-lite.js","../site/js/i18n.js":"../../../team-site-design-system/assets/i18n.js","../site/js/sheet.js":"../../../team-site-design-system/assets/sheet.js","../site/js/load.js":"../../../team-site-design-system/assets/load.js"}}</script>
 <link rel="stylesheet" href="../../../team-site-design-system/assets/tokens.css">
 <link rel="stylesheet" href="../../../team-site-design-system/assets/components.css">
 <link rel="stylesheet" href="../../../team-site-design-system/assets/doc.css">
@@ -29,7 +29,7 @@ F.prototype=D.prototype;F.now=function(){return D.now()+delta};F.parse=D.parse;F
 <div id="app" class="app">
   <header class="bar">
     <div class="bar-in">
-      <button class="brand" type="button"><span>Example Lab</span></button>
+      <a class="brand" href="./"><span>Example Lab</span></a>
       <nav class="tabs" role="tablist" data-i18n-aria="nav" aria-label="Sections">
         <a role="tab" href="#calendar" aria-selected="false" data-i18n="tab.calendar">Calendar</a>
         <a role="tab" href="#records" aria-selected="false" data-i18n="tab.records">Research log</a>
@@ -49,7 +49,7 @@ F.prototype=D.prototype;F.now=function(){return D.now()+delta};F.parse=D.parse;F
           <i class="chat-dot" hidden></i>
         </button>
         <a class="icon-btn" id="catchup-btn" href="#catchup" data-i18n-title="catchup" data-i18n-aria="catchup" title="Catch up" aria-label="Catch up">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 6.7 9.2 4.4l5.6 2.3 5.4-2.3v12.9l-5.4 2.3-5.6-2.3-5.4 2.3zM9.2 4.4v12.9M14.8 6.7v12.9"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.9C10.3 5.6 7.6 5 4 5.2v12.6c3.6-.2 6.3.4 8 1.7 1.7-1.3 4.4-1.9 8-1.7V5.2c-3.6-.2-6.3.4-8 1.7zM12 6.9v12.6"/></svg>
           <i class="btn-dot" hidden></i>
         </a>
       </div>
@@ -58,7 +58,7 @@ F.prototype=D.prototype;F.now=function(){return D.now()+delta};F.parse=D.parse;F
 
   <main class="main">
     <section class="tab-pane" id="pane-catchup"></section>
-    <section class="tab-pane" id="pane-other" hidden><p class="muted">Another tab of the site. The map icon leads back.</p></section>
+    <section class="tab-pane" id="pane-other" hidden><p class="muted">Another tab of the site. The book icon leads back.</p></section>
   </main>
 </div>
 <script type="module" src="./demo.js"></script>

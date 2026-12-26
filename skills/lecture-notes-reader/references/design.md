@@ -173,6 +173,11 @@ row wraps. Check 375 and 340 for overflow anyway (the test checks `scrollWidth �
 ### Title block (`.rd-head`)
 - Part line: "PART I" (`--ink4`) then the part name as a link back to the tab (`--ink2`, hover `--ink`), gap .7em, flex-wrap.
 - h1: the label ("H1") in `--ink4` weight 600, margin-right .4em, then the title. `text-wrap: balance`.
+- Under it **Copy link** (`.rd-acts`, 13 px, margin-top 12, `--accent`; on phones a 44 px tap area). Not on paper.
+- With `?lang=ko` or a Korean page, a section that is in Korean stands in Korean, the others stay in English with `lang="en"` on
+  the section, so the browser breaks and reads each in its own language ([behaviour.md](behaviour.md)).
+- "The Korean text couldn't be loaded." (`.rd-say`): one dark pill (`#1d1d1f`, white, 13.5 px, padding 10 16) at the foot of the
+  window, 20 px above the home indicator, for a moment. The English text stands meanwhile.
 
 ### Text (`.rd-text`, built on `.doc`)
 - The first child has no top margin. The first section's h2 has no hairline and no top padding.
@@ -264,6 +269,10 @@ Open in reader ↗
 - Layout: grid `208px | minmax(0, 1fr)`, gap 40. Chapter list sticky at top 76 (header 52 + 24), max-height `100vh − 96`, gap 1.
 - Chapter list: "Chapters" then one row per chapter (label `--ink4` min-width 1.4em, gap 10). Under it, after a hairline (margin-top 12, padding-top 12), a second "Open in reader ↗" in `--accent`.
 - Chapter head (≥ 761): a 2-column grid; row 1 the eyebrow at the left and "Open in reader ↗" at the right (baseline aligned, column-gap 24); row 2 the title across both columns, so a long title keeps the full width. Margin-bottom 22.
+- The right side of the head (`.th-acts`): "Copy link" and "Open in reader ↗", 13 px 500, gap 18, never wrapping.
+- **Sections in Korean** (`.th-ko`, on a Korean page, when only some sections are translated): one line under the title, 13 px / 1.6
+  `--ink3`, margin-top 10, gap 2 12: a word, then the numbers of these sections as links (`tabular-nums`). When the whole chapter is in
+  Korean, or none of it, the line is not there.
 - Text: `.doc`, max-width 70ch (about 660 px at 15 px). h2 sections have the hairline rule of the reader at a smaller scale. Same equation and figure rules as the reader, smaller margins (see the table in §1).
 - Lazy sections as in the reader, with estimates `.358 / 69 / 285 / 23` (phones `.625 / 45 / 68 / 26`) and gaps 36 (h2) and 16 (h3; 18 after an equation or `hr`, 26 after a figure, so the larger margin wins as plain margins would).
 - In-chapter links (`#eq-…`, `#fig-…`, `#heading`) scroll smoothly inside the tab (headings to the top, others to the centre) and flash for 1.8 s. Their `scroll-margin-top` is 76.
@@ -277,12 +286,12 @@ Open in reader ↗
 |---|---|---|
 | Loading | `<article aria-busy="true">` empty; top line and grid already drawn | the pane stays as it was until the chapter is ready (no spinner) |
 | Not found | contents hidden; one line "Chapter not found. Back to Theory" (`--ink2`, link `--accent`); title "Chapter not found · Site" | an unknown chapter id falls back to the part's first chapter |
-| No data / offline / error | "Couldn't load the chapters. Back to Theory" | empty sub-tabs and "Chapters are being written." (`--ink3`) |
-| Not configured (no chapters) | as "no data" | "Chapters are being written." |
+| Offline / error | "Couldn't load this." and **Try again** (`.no-load` of the design system); asks again by itself when the connection is back | same |
+| Not configured (no chapters) | "Chapter not found. Back to Theory" | "Chapters are being written." |
 | Hover | links and rows go to `--ink`; prev / next underline the chapter (offset 2). Only where a pointer hovers (`@media (hover:hover)`) | same |
 | Focus | design-system `:focus-visible` (3 px `--accent` at 55 %, offset 1) | same |
 | Selected | current chapter `--ink` with the thin stroke; section being read `--ink` with a 1.5 px left bar | selected sub-tab underlined; current chapter with the thin stroke |
-| Language | the controls in the language of the site, changed in place ([behaviour.md §10](behaviour.md#10-language-light-dark-print)) | same |
+| Language | the controls and the text in the language of the site, changed in place; the passage at the reading line stays there ([behaviour.md §10](behaviour.md#10-language-light-dark-print)) | same |
 | Unknown reference | `(??)` in `--bad` | same |
 | Unpublished chapter link | `--ink3` text, title "Not published yet" | same |
 | Disabled, today, past | none in this feature | none |

@@ -688,16 +688,19 @@ const VOCAB = [
     ["components.css", ".tabs a,.me,.lang-btn,.icon-btn"], ["components.css", ".btn"], ["tokens.css", ":where(a,button,summary)"]]],
   ["Colour, fill and underline on hover, focus and selection", [
     ["components.css", ".segmented button"], ["components.css", ".fld input,.fld textarea"],
-    ["calendar.css", ".cal-view button"], ["records.css", ".week-tabs button"], ["guide.css", ".guide-next::before,.guide-go::before"], ["chat.css", ".cm-del"]]],
+    ["calendar.css", ".cal-view button"], ["records.css", ".week-tabs button"], ["guide.css", ".guide-next::before,.guide-go::before"]]],
   ["Calendar day cell on hover", [["calendar.css", ".day"]]],
   ["Small fades: switch track, guide layer, an hour label under the now label", [
     ["components.css", ".sw"], ["guide.css", ".guide"], ["calendar.css", ".wv-hours span"]]],
   ["Disclosure chevrons turning", [["theory.css", ".th-mtoc summary::after"], ["records.css", ".wk-table summary::after"], ["push.css", ".push-ios summary::after"], ["reader.css", ".rd-bar-btn svg"], ["catchup.css", ".cu-fold summary::after"]]],
   ["Switch knob sliding 20 px", [["components.css", ".sw::after"]]],
   ["Dialog rising into place (wider than a phone)", [["components.css", ".dlg[open]", "dlg-in"]]],
-  ["Chat panel sliding in, and the text making room beside it", [["chat.css", ".chat"], ["chat.css", ".app"], ["chat.css", ".bar"]]],
+  ["Chat panel sliding in (the text beside it makes room at once)", [["chat.css", ".chat"]]],
+  ["Answer · Edit · Delete under a message, on hover", [["chat.css", ".cm-acts"]]],
   ["Bottom sheet sliding up (phones)", [["components.css", ".dlg[open]", "dlg-sheet"]]],
   ["Catch up: the guide's low bar opening upwards (below 900 px)", [["catchup.css", ".cu-guide.up", "cu-up"]]],
+  ["Graph: the panel of a point opening, upwards on a phone and in place in the full window", [["graph.css", ".mp-panel.up", "mp-up"], ["graph.css", "#pane-map.full[data-spatial=true] .mp-panel.up", "mp-detail-in"]]],
+  ["The word \u201cLoading\u201d, only when half a second was not enough", [["components.css", ".loading"]]],
   ["Copy · Comment bar appearing", [["chat.css", ".selpop"]]],
   ["Highlight after a jump (a message, a commented passage, a section, an equation)", [
     ["chat.css", ".cm.flash"], ["chat.css", "mark.cm-mark.flash"], ["theory.css", ".th-doc .hit"], ["reader.css", ".rd-text :is(.katex-display,figure,h2,h3):target"]]],
@@ -730,6 +733,7 @@ function vocabRows() {
 // them, and what people see.
 const CAL = "skills/shared-google-calendar/assets/site/js/calendar.js";
 const CHAT = "skills/team-chat/assets/site/js/chat.js";
+const RULES = "skills/team-chat/assets/site/js/chat-rules.js";
 const LIVE = "skills/team-chat/assets/site/js/chat-live.js";
 const SHEET = DS + "sheet.js";
 const STILL = DS + "still.js";
@@ -784,7 +788,31 @@ const JS_MOTION = [
     "After the intro ends (`intro:done`), the first-visit step (install sheet, app welcome or guide) starts this long after."],
   [FIRST, "} else setTimeout(askOnce, 600);", /askOnce, (\d+)\)/, (m) => showMs(m[1]), "With no intro, the first-visit step starts this long after the page is up."],
   [PUSH, "if (f) setTimeout(f, 300);", /f, (\d+)\)/, (m) => showMs(m[1]), "When “Add to Home Screen” closes, the next step (the site guide, say) starts this long after."],
-  [PUSH, "setTimeout(open, 400);", /open, (\d+)\)/, (m) => showMs(m[1]), "First start of the installed app: the notifications sheet opens this long after."],
+  [PUSH, "const ASK_LONG = 15e3;", /ASK_LONG = (\d+)e3/, (m) => `${m[1]} s`, "Android: with no answer to the browser's question by now the sheet says what to do, because the question may never have come up."],
+  [PUSH, "const LIMIT = { ask: 60e3", /ask: (\d+)e3, worker: (\d+)e3, get: (\d+)e3, subscribe: (\d+)e3, save: (\d+)e3, api: (\d+)e3/, (m) => `${m[1]}, ${m[2]}, ${m[3]}, ${m[4]}, ${m[5]} and ${m[6]} s`,
+    "Turning notifications on: the longest wait for the answer to the question, the service worker, a look at what is there, the push service, the save and our server. After it the sheet says which step did not answer, so the switch never stands on \u201cTurning on\u201d for good."],
+  [PUSH, "doneTimer = setTimeout(() => inst.close(), 2200);", /, (\d+)\)/, (m) => showMs(m[1]), "Android: the install sheet says that the app is there and closes this long after."],
+  [PUSH, "afterInstall = null; setTimeout(() => inst.close(), 300);", /close\(\), (\d+)\)/, (m) => showMs(m[1]), "\u201cOpen in Chrome\u201d or \u201cOpen in Safari\u201d: the sheet closes this long after the press."],
+  [PUSH, "timer = setTimeout(ready, 1200);", /ready, (\d+)\)/, (m) => `${showMs(m[1])} at most`, "The offer to install waits this long for Chrome to say that it can install, so the button comes before the steps by hand."],
+  ["skills/ios-webapp-push/assets/site/js/lately.js", "setTimeout(() => go(href), 120);", /, (\d+)\)/, (m) => showMs(m[1]), "A press on a line of the bell's list: the sheet closes, and the page moves this long after."],
+  [POLLS, "const SLOW = 4_000, SEND = 15_000;", /SLOW = ([\d_]+), SEND = ([\d_]+)/, (m) => `${showMs(num(m[1]))} and ${showMs(num(m[2]))}`,
+    "An answer with no word from the server: \u201cNot saved yet\u201d after the first, and the request ends after the second."],
+  [CU, "scrollTo(0, 0); } }, was ? 500 : 0);", /was \? (\d+) : (\d+)/, (m) => `${showMs(m[1])} at most`, "The text before stays until the next one is here, this long at most; then \u201cLoading\u201d stands in its place."],
+  ["skills/shared-google-calendar/assets/site/js/calendar.js", "}, bad ? 8000 : 2200);", /\? (\d+) : (\d+)/, (m) => `${showMs(m[2])}, a failure ${showMs(m[1])}`, "The word under the page (\u201cSaved\u201d, or why not) goes away after this long."],
+  ["skills/lecture-notes-reader/assets/site/js/reader.js", "say.tm = setTimeout(() => { p.hidden = true; }, 4000);", /}, (\d+)\)/, (m) => showMs(m[1]), "The line at the foot of the reader (a place that is gone, say) goes away after this long."],
+  ["skills/lecture-notes-reader/assets/site/js/text-place.js", "setTimeout(() => c.abort(), 2500);", /, (\d+)\)/, (m) => `${showMs(m[1])} at most`, "A smooth jump to a heading or an equation is put right once it ends, unless the reader moves the page or it takes longer than this."],
+  ["skills/research-graph/assets/site/js/graph-opening.js", "export const HOLD_DELAY = 260;", /HOLD_DELAY = (\d+)/, (m) => showMs(m[1]), "Flat graph: holding on a point this long picks it up, so it can be pulled. A shorter press opens it."],
+  ["skills/research-graph/assets/site/js/graph-space.js", "drag.kind = \"pull\"; grab(drag.i); } }, 420);", /, (\d+)\)/, (m) => showMs(m[1]), "Graph in space: the same hold."],
+  ["skills/research-graph/assets/site/js/graph-space.js", "soon = setTimeout(() => hover(i, k),", /\? (\d+) : over >= 0 \|\| overWork >= 0 \? (\d+) : i >= 0 \? (\d+) : (\d+)/, (m) => `${m[2]} to ${m[4]} ms`, "Graph in space: a point answers when the pointer rests on it this long, so a pointer that only passes changes nothing."],
+  ["skills/research-graph/assets/site/js/graph-flat.js", "label(); }, 90); };", /}, (\d+)\)/, (m) => showMs(m[1]), "Flat graph: the names are placed again this long after the picture has stopped moving."],
+  ["skills/research-graph/assets/site/js/graph.js", "if (C.missing) setTimeout(lateWorks, moved ? 3000 : 0);", /\? (\d+) : 0/, (m) => showMs(m[1]), "The lines of the works that were missing are asked for this long after the graph opens, so its opening has the machine for itself."],
+  ["skills/ai-log/assets/site/js/ailog.js", 't("ai.delete"); } }, 4000);', /}, (\d+)\)/, (m) => showMs(m[1]), "Delete asks twice: the first press arms it, and it disarms after this long."],
+  ["skills/run-records/assets/site/js/runs.js", 'b.textContent = t("rn.del"); }, 4000);', /}, (\d+)\); return/, (m) => showMs(m[1]), "Delete of a run asks twice, in the same way."],
+  ["skills/run-records/assets/site/js/runs.js", 'b.textContent = t("rn.copy"); }, 1600);', /}, (\d+)\)/, (m) => showMs(m[1]), "\u201cCopied\u201d stands on the button this long."],
+  ["skills/ai-log/assets/site/js/verify.js", 'b.textContent = t("vf.copy"); }, 2000);', /}, (\d+)\)/, (m) => showMs(m[1]), "\u201cCopied\u201d stands on the button this long."],
+  [DS + "link.js", "b.classList.remove(\"done\"), 1800);", /, (\d+)\)/, (m) => showMs(m[1]), "The link button shows the tick this long after a copy."],
+  [DS + "load.js", "new Promise((r) => setTimeout(r, 400))", /r, (\d+)\)/, (m) => `${showMs(m[1])} at least`, "\u201cTry again\u201d stays pressed this long, so it can be seen that it was asked again."],
+  ["skills/team-reports/assets/site/js/reports.js", "new Promise((go) => setTimeout(go, 1000))", /go, (\d+)\)/, (m) => `${showMs(m[1])} at most`, "A report waits this long to know whether the row \u201cReports · Runs\u201d stands over it, because the row would push the text down."],
   [POLLS, "setTimeout(() => f.title.focus(), 30)", /, (\d+)\)/, (m) => showMs(m[1]), "New poll: the cursor goes into the title field this long after the form is drawn, with a mouse only."],
   [INTRO, "const OUT_S = 0.5", /OUT_S = ([\d.]+)/, (m) => `${m[1]} s`, "Skip: the picture fades into the page colour over this time, then the app shows."],
   [INTRO, "const OUT_S = 0.5", /IN_S = ([\d.]+)/, (m) => `${m[1]} s`, "Replay: the scene fades in out of the page colour over this time."],
@@ -812,14 +840,31 @@ const JS_QUIET = [
   [CAL, "const POLL_MS = 60_000;", "Reads Google again every minute while the tab is visible."],
   [CAL, "Date.now() - S.lastSync > 15_000", "Reads again on return to the tab after 15 s away."],
   [CAL, "setTimeout(r, 80)", "Waits for a running load before opening an event from a notification."],
-  [CHAT, "const POLL_OPEN = 4000, POLL_SHUT = 45000, POLL_OFF = 300000;", "Without the live line: asks every 4 s while the chat is open, every 45 s while closed, every 5 min when the server is off."],
-  [CHAT, "const LINE_OPEN = 60000, LINE_SHUT = 300000;", "With the live line up: asks every 60 s while the chat is open, every 5 min while closed."],
+  [RULES, "const POLL_OPEN = 4000, POLL_SHUT = 45000, POLL_OFF = 300000;", "Without the live line: asks every 4 s while the chat is open, every 45 s while closed, every 5 min when the server is off."],
+  [RULES, "const LINE_OPEN = 60000, LINE_SHUT = 300000;", "With the live line up: asks every 60 s while the chat is open, every 5 min while closed."],
   [LIVE, "late = setTimeout(() => drop(s), OPEN);", "The live line may take 8 s to open."],
   [LIVE, "beat = setInterval(() => ping(PONG), PING);", "A ping every 25 s keeps the line open…"],
   [LIVE, "late = setTimeout(() => drop(s), wait);", "…and without an answer for 10 s (3 s for a page that has just come back) the line is dropped."],
   [LIVE, "if (wanted) again = setTimeout(connect,", "A dropped line opens again after 1, 2, 4 … 60 s, each a little different."],
   ["skills/team-chat/assets/lib/chat-live.js", "late = setTimeout(() => no(", "On the server: telling the live line gives up after 2.5 s."],
   [PUSH, "const late = new Promise((r) => setTimeout(r, 1500));", "Sign out: the page leaves after 1.5 s at the latest, also when what the site does first has not ended."],
+  [CHAT, "const WAIT = 20000;", "A request with no answer for 20 s counts as no connection."],
+  [CHAT, "if (rest > 0 && now !== true) { tellT = setTimeout(tell, rest);", "The server hears at most every 20 s how far the member has read."],
+  [CHAT, "keepT = setTimeout(keep, 400);", "A half-written message is kept in the browser 400 ms after the last key."],
+  [PUSH, "langT = setTimeout(() => {", "Another language is told to the server 1.5 s after the switch."],
+  [PUSH, "const late = setTimeout(() => { if (document.hasFocus()) openAsk(); }, ASK_WAIT);", "If the browser shows no question of its own, our sheet opens after 8 s."],
+  [PUSH, "setInterval(moved, 1000);", "Browsers that cannot tell about a changed permission are asked every second while the question is open."],
+  ["skills/ai-log/assets/site/js/ailog.js", "setInterval(poll, EVERY);", "The open tab asks every 60 s for what changed."],
+  ["skills/ai-log/assets/site/js/ailog.js", "await new Promise((r) => setTimeout(r)); // the page stays alive", "Between the files of a big folder the page gets its turn."],
+  ["skills/ai-log/assets/site/js/verify.js", "URL.revokeObjectURL(a.href), 1000", "The memory of a saved table is given back after 1 s."],
+  ["skills/lecture-notes-reader/assets/site/js/text-place.js", "tm = setTimeout(save, 400);", "The place in a text is kept 400 ms after scrolling stops."],
+  ["skills/research-graph/assets/site/js/prefs.js", "later = setTimeout(send, 600);", "A choice about the look goes to the server 600 ms after the last change."],
+  ["skills/research-graph/assets/site/js/graph-flat.js", "piece = setTimeout(", "Names are measured again 40 ms after a piece of the font has come."],
+  ["skills/research-graph/assets/site/js/graph-util.js", 'addEventListener("online", () => setTimeout(', "What could not be loaded is asked for again when the connection is back."],
+  [DS + "load.js", 'for (const ev of ["online", "site:lang"])', "The same for every tab, and in another language."],
+  ["skills/weekly-research-log/assets/site/js/todos.js", "setInterval(() => { paint(); load(); }, 5 * 60e3);", "The to-do card asks every 5 min, and looks whether another week has begun."],
+  ["skills/ai-log/assets/demo/fake-api.js", "setTimeout(r, 120)", "Demo only: the fake API of the AI log answers after 120 ms."],
+  ["skills/research-graph/assets/demo/fake-api.js", "setTimeout(r, 60)", "Demo only: the fake API of the graph answers after 60 ms."],
   [POLLS, "setInterval(() => { if (document.visibilityState === \"visible\" && Date.now() - loadedAt", "Find a time asks for the polls every 60 s while the page is in view, every 8 s while the window is open."],
   [CU, "return Promise.race([asked, new Promise((go1) => setTimeout(go1, 1500))]);", "Catch up waits at most 1.5 s for everybody's progress before it draws the list."],
   [CU, "calm = setTimeout(note, 200);", "Catch up writes down the reader's line 200 ms after scrolling stops."],
@@ -834,7 +879,6 @@ const JS_QUIET = [
   ["skills/group-poll/assets/demo/fake-polls.js", "setTimeout(r, 120)", "Demo only: the fake API of the polls answers after 120 ms."],
   ["skills/group-poll/assets/demo/fake-polls.js", "setTimeout(() => { polls[0] = {", "Demo only: `?other=ends` ends the first poll after 10 s, as another member would."],
   ["skills/catch-up/assets/demo/fake-api.js", "setTimeout(r, 60)", "Demo only: the fake API of Catch up answers after 60 ms."],
-  ["skills/lecture-notes-reader/assets/demo/test-reader.mjs", "await new Promise((r) => setTimeout(r, 500));", "Demo test only: waits 500 ms before checking the page."],
 ];
 // lines that use a value explained above (through a constant or a helper) instead of holding it
 const JS_ALSO = [
@@ -845,7 +889,17 @@ const JS_ALSO = [
   [SHEET, "sheet.style.transition = ease;"],
   ["skills/lecture-notes-reader/assets/site/js/theory-tab.js", "tm = setTimeout(() => {"],
   [CAL, "load({ quiet: true }); }, POLL_MS);"],
-  [CHAT, "off ? POLL_OFF : line.up() ? (isOpen ? LINE_OPEN : LINE_SHUT) : isOpen ? POLL_OPEN : POLL_SHUT"],
+  [CHAT, "nextLook(down, tries, isOpen, line.up()));"],
+  [CHAT, "limit = setTimeout(() => ctl.abort(), WAIT);"],
+  [POLLS, "const slow = setTimeout(() => { fresh.delete(a.id);"],
+  [PUSH, "const timer = setTimeout(() => no(Object.assign("],
+  [PUSH, 'const timer = setTimeout(() => answer("Timeout"), LIMIT.ask);'],
+  [PUSH, "const long = ANDROID ? setTimeout("],
+  [PUSH, 'if (after) dlg.addEventListener("close", () => setTimeout(after, 300)'],
+  [PUSH, "dlg.close(); setTimeout(() => openInstall(), 120);"],
+  ["skills/research-graph/assets/site/js/graph-flat.js", "hold = setTimeout("],
+  ["skills/research-graph/assets/site/js/graph-util.js", "new Promise((r) => setTimeout(r, 400))"],
+  [CAL, "saidT = setTimeout("],
   ["skills/shared-google-calendar/assets/demo/fake-api.js", "const wait = (ms) => new Promise((r) => setTimeout(r, ms));"],
 ];
 // reduced motion in the JS
@@ -854,7 +908,7 @@ const JS_RM = [
   [GUIDE, "const k = reduced() ? 1 : easeOut(", "The spotlight and the panel jump to the next step."],
   [GUIDE, "if (reduced()) r.remove();", "The layer is removed at once, without the fade."],
   [GUIDE, 'window.scrollBy({ top: dy, behavior: reduced() ? "auto" : "smooth" })', "The page scrolls to the next target without smooth scrolling."],
-  ["skills/lecture-notes-reader/assets/site/js/theory-tab.js", "const still = matchMedia(", "A link inside a chapter jumps without smooth scrolling."],
+  ["skills/lecture-notes-reader/assets/site/js/text-place.js", "export function scrollToEl(el, behavior = matchMedia(", "A link inside a chapter jumps without smooth scrolling."],
   ["skills/references-library/assets/site/js/refs.js", "const smooth = !matchMedia(", "The jump row and contents jump without smooth scrolling."],
   [CHAT, 'behavior: mm("(prefers-reduced-motion: reduce)") ? "auto" : "smooth"', "Opening a comment jumps to its mark without smooth scrolling."],
   ["skills/catch-up/assets/site/js/catchup-text.js", "if (soft && !matchMedia(", "A press on a part to read, or on a link to a heading, jumps there without smooth scrolling."],
@@ -862,7 +916,6 @@ const JS_RM = [
   [INTRO, "if (RMQ.matches || !running) finish(to);", "Skip ends the intro at once, without the fade."],
   [INTRO, 'if (RMQ.matches || html.classList.contains("ix-leave")) { enter(false); return; }', "Replay starts at once, without the fade out and in."],
   [INTRO, "const scrollToP = (p) => scrollTo({", "The scene dots jump without smooth scrolling."],
-  [INTRO, 'window.scrollTo({ top: 0, behavior: RMQ.matches ? "auto" : "smooth" });', "Phones: the site name goes to the top without smooth scrolling."],
   [SCENE, "if (REDUCED) e.v = tg;", "Scene events (lid, layers, chip) jump to their end state."],
   [SCENE, "let tNow = qT != null ? qT : 0, clockRun = !(REDUCED || qT != null);", "The slow drift of the camera and the turntable stops."],
 ];
@@ -1034,10 +1087,10 @@ function motionMd() {
   // an identical copy of a file is explained by the same rows
   const known = new Set(knownAt.flatMap(([f, l]) => [f, ...sameCopies(f)].map((g) => `${g}:${l}`)));
   const calls = [];
-  for (const f of JS_FILES.filter((x) => !x.includes("/assets/tools/"))) JS_SRC[f].forEach((l, i) => { // not the tests' own waits
+  for (const f of JS_FILES.filter((x) => !/\/assets\/(tools|tests)\/|\/test-[^/]+\.mjs$/.test(x))) JS_SRC[f].forEach((l, i) => { // not the tests' own waits
     if (/\bset(Timeout|Interval)\s*\(|\.animate\s*\(|\.style\.transition\s*=|\bwait\(\d/.test(l)) calls.push({ f, line: i + 1, text: l.trim() });
   });
-  p(`<details><summary>${calls.length} lines with <code>setTimeout</code>, <code>setInterval</code>, <code>.animate()</code> or an inline transition (the tests in <code>assets/tools/</code> left out)</summary>`);
+  p(`<details><summary>${calls.length} lines with <code>setTimeout</code>, <code>setInterval</code>, <code>.animate()</code> or an inline transition (the tests left out)</summary>`);
   p();
   p(table(["Code", "Explained above", "Where"], calls.map((c) => [code(short(c.text, 110)), known.has(`${c.f}:${c.line}`) ? "yes" : "", link(c.f, c.line)])));
   p();

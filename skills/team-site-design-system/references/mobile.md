@@ -118,7 +118,7 @@ page under the window. `lockPage()` does three things:
    Not on `<body>` of a computer, or the sticky header would come loose.
 2. The room of a scrollbar that takes some (Windows, a Mac with a mouse) stays: `tokens.css` keeps it at all times
    (`scrollbar-gutter:stable`), and where a browser does not know that, a padding of `--sbar` stands in. Nothing moves sideways
-   when a window opens.
+   when a window opens. No dim layer reaches that room, so `<html>` itself has the colour of the dimmed page there.
 3. A `touchmove` listener on the document, **capture phase, not passive**, that cancels every finger move unless it
    scrolls something under the finger that still has room to move that way. An input or textarea always gets the move
    (the caret and text selection need it). While it is there, `still.js` leaves the finger to it.

@@ -1,17 +1,14 @@
-// References tab: the project at a glance (site/data/problem.json, optional), the link lists and notes of
-// references/README.md, and the reading list from references/papers.csv with search and topic filters.
-// Data: refs.json (build_refs.py) and problem.json. A contents column on the left follows the reading; on phones it is a
-// row of jumps that stays under the header.
+// References tab. "Overview": the project at a glance (site/data/problem.json, optional), the link lists and texts of
+// references/README.md; in Korean references/README.ko.md (it comes with /data/refs-ko.json), or the English text with a line that
+// says so. "Papers" and "Surveys" are papers.js. Data: build_refs.py and problem.json. A contents column on the left follows the
+// reading; on phones the same list folds out above the text.
+// Deep links: #refs · #refs/papers/<note> · #refs/surveys/<survey>, and /ko or /en at the end for one language.
 import { $, $$, esc, keepPairs } from "./refs-util.js";
 import { LANG } from "./i18n.js";
 import { t, L } from "./refs-strings.js";
 import { renderMd } from "./md.js";
-
-// a CSV row's topic: the "group" column (or "step", the source site's name for it); blank → Other. The key is the same in
-// every language, so a filter that is on stays on; nameOf() is what one reads.
-const OTHER = "Other";
-const groupOf = (p) => String(p.group || p.step || "").trim().replace(/\s+/g, " ") || OTHER;
-const nameOf = (g) => (g === OTHER ? t("refs.other") : g);
+import { createPapers, refsLink } from "./papers.js";
+import { fileOf, notLoaded, waiting } from "./load.js";
 
 // Split by "## Title". A section whose items are all "- [Name](url) — description" becomes a link list, any other
 // section is rendered as Markdown text.
@@ -54,78 +51,86 @@ export function tagOf(desc) {
   return null;
 }
 
-// ctx: { team, refsUrl, overviewUrl, highlight, groups, pane, lang }
+// ctx: { team, dataUrl, overviewUrl, highlight, reading, place, base, mapUrl, pane, tab, lang }
 //   team        team.json: repo ("owner/name"), branch
-//   refsUrl     "/data/refs.json" (build_refs.py)
+//   dataUrl     "/data": the folder of refs.json, notes.json, notes/<id>.json … (build_refs.py)
 //   overviewUrl "/data/problem.json", or null for no Overview and Tasks sections
 //   highlight   { names: ["A. Author"], label: "our advisors" }: names shown bold in author lists, with a tooltip.
 //               The label may be { en, ko }.
-//   groups      ["Task 1", "Task 2", …]: the order of the topic filters (default: natural order, "Other" last)
+//   reading     what one has read (skill catch-up): the object createCatchup() returns, or a promise of it: mine() → { tick: … },
+//               look() asks the server for newer ones. Left out: no ticks in the list, and the filter "Read" stays empty
+//   place       (path, hash) → the address on this site of a repository file outside references/ (a chapter, a report), or null:
+//               then the link opens on GitHub
+//   base        where the build copied the images ("/repo/")
+//   mapUrl      "#map/graph": the address of the research graph (skill research-graph), for notes that have a point on it
 //   pane        the tab's element ("#pane-refs"); the contents only follow the reading while it is shown
+//   tab         the tab's link in the header: pressed from another tab it opens what was open here last, pressed again the overview
 //   lang        () => "en" | "ko" …: which language block of problem.json to show (default: the header's EN | KO button)
 export function createRefs(ctx) {
-  const { team, refsUrl = "/data/refs.json", overviewUrl = "/data/problem.json", highlight = null, pane = "#pane-refs" } = ctx;
+  const { team, dataUrl = "/data", overviewUrl = "/data/problem.json", highlight = null, base = "/repo/", pane = "#pane-refs", tab = '.tabs a[href^="#refs"]' } = ctx;
   const lang = ctx.lang || (() => LANG);
   const hlNames = (highlight && highlight.names) || [];
   let data = null;
-  let filter = "all";
-  let q = "";
-  let seq = 0; // the newest drawing: an older one that is still waiting for its math gives up
+  const files = {}, load = (name) => (files[name] = files[name] || fileOf(`${dataUrl}/${name}.json`))(); // null when it didn't come
+  const refs = () => load("refs");
+  // no such file (404): this site has no overview. Anything else that goes wrong is said
+  const problem = fileOf(overviewUrl), overview = async () => (overviewUrl ? (await problem()) || ((await fetch(overviewUrl).then((r) => r.status === 404, () => false)) ? {} : null) : {});
 
-  async function ensure() {
-    if (data) return data;
-    const [a, b] = await Promise.all([
-      fetch(refsUrl, { cache: "no-cache" }).then((r) => r.json()).catch(() => ({ papers: [], readme: "" })),
-      overviewUrl ? fetch(overviewUrl).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null,
-    ]);
-    data = { ...a, problem: b, secs: sections(a.readme) };
-    return data;
-  }
-
-  function order(keys) {
-    const pos = (k) => { const i = (ctx.groups || []).indexOf(k); return i < 0 ? 1e6 : i; };
-    return keys.sort((x, y) => (x === OTHER) - (y === OTHER) || pos(x) - pos(y) || x.localeCompare(y, undefined, { numeric: true }));
-  }
-
-  function authorsHtml(a) {
+  // names of highlight in bold, with what they are as the tooltip
+  function bold(a) {
     if (!hlNames.length) return esc(a);
     const re = new RegExp(hlNames.map((n) => esc(n).replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s")).join("|"), "g");
     return esc(a).replace(re, (m) => `<b title="${esc(L(highlight.label))}">${m}</b>`);
   }
+  const papers = createPapers({ ...ctx, dataUrl, base, refs, load, bold });
 
-  function renderPapers() {
-    const box = $("#paper-list");
-    if (!box) return;
-    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-    const rows = data.papers.filter((p) => (filter === "all" || groupOf(p) === filter) &&
-      words.every((w) => `${p.title} ${p.authors} ${p.venue} ${p.year} ${p.note || ""}`.toLowerCase().includes(w)));
-    $("#paper-count").textContent = t("refs.count", { n: rows.length, t: data.papers.length });
-    if (!rows.length) { box.innerHTML = `<div class="none">${esc(t("refs.none"))}</div>`; return; }
-    const groups = {};
-    for (const p of rows) (groups[groupOf(p)] = groups[groupOf(p)] || []).push(p);
-    box.innerHTML = order(Object.keys(groups)).map((g) => `
-      <div class="grp">${esc(nameOf(g))}<small>${esc(t("refs.n", { n: groups[g].length }))}</small></div>
-      ${groups[g].sort((a, b) => (b.year || "").localeCompare(a.year || "")).map((p) => `<div class="paper"><span class="yr">${esc(p.year)}</span><div>
-        <a class="ti" href="${esc(p.url || (p.doi ? "https://doi.org/" + p.doi : "#"))}" target="_blank" rel="noopener">${esc(p.title)}</a>
-        <div class="au">${authorsHtml(p.authors)}</div>
-        <div class="ve">${esc(p.venue)}${p.doi ? ` · doi:${esc(p.doi)}` : ""}</div>
-        ${p.read_by || p.note ? `<div class="note">${p.read_by ? esc(t("refs.readBy", { n: p.read_by })) : ""}${p.read_by && p.note ? " · " : ""}${esc(p.note || "")}</div>` : ""}
-      </div></div>`).join("")}`).join("");
-    keepPairs(box);
+  async function ensure() {
+    if (data) return data;
+    const [a, b] = await Promise.all([refs(), overview()]);
+    return a && b ? (data = { ...a, problem: b, secs: sections(a.readme) }) : null;
+  }
+  // the sections of the README in the language of the site, and whether they are Korean. Section n is section n in both
+  // (build_refs.py --check), so a Korean one has the address of the English one. null: the Korean one didn't come.
+  async function readme() {
+    const k = LANG === "ko" ? await load("refs-ko") : {};
+    if (!k) return null;
+    if (!k.readme) return [data.secs, false];
+    return [sections(k.readme).map((s, i) => ({ ...s, id: (data.secs[i] || s).id })), true];
   }
 
-  async function render() {
-    const my = ++seq;
-    await ensure();
-    const P = data.problem && (data.problem[lang()] || data.problem.en);
-    const secs = data.secs;
-    const counts = {};
-    for (const p of data.papers) counts[groupOf(p)] = (counts[groupOf(p)] || 0) + 1;
+  // Changing the language draws the page again. The block at the reading line (a quarter of the way down the window), found
+  // by its number, comes back to it. Returns what puts it back.
+  function place() {
+    const body = $("#refs-body");
+    if ($(pane).hidden || $("#rf-over").hidden || !body.childElementCount) return () => {};
+    const top = $("#pane-refs .stick").getBoundingClientRect().bottom, line = top + (innerHeight - top) / 4;
+    const secs = () => $$(".refs-sec", body), blocks = (sec) => $$("h2, h3, p, li, tr, dt, .link-row", sec);
+    const last = (els) => els.reduce((n, x, i) => ((!x.checkVisibility || x.checkVisibility()) && x.getBoundingClientRect().top <= line ? i : n), -1);
+    const s = scrollY > 80 ? last(secs()) : -1; // at the top of the page: it stays there
+    const were = s < 0 ? [] : blocks(secs()[s]), n = last(were);
+    const f = n < 0 ? 0 : (line - were[n].getBoundingClientRect().top) / Math.max(1, were[n].getBoundingClientRect().height);
+    return () => {
+      const sec = secs()[s], b = sec && ((blocks(sec).length === were.length && blocks(sec)[n]) || sec);
+      if (b) scrollTo({ top: b.getBoundingClientRect().top + scrollY - line + (b === sec ? 0 : Math.min(1, f) * b.getBoundingClientRect().height), behavior: "instant" });
+    };
+  }
 
+  let seq = 0, shown = false, last = 0, was = "#refs"; // last: the part of the tab that was open last; was: its address
+  async function render(stay) {
+    const my = ++seq;
+    waiting($("#refs-body"));
+    const read = (await ensure()) && (await readme());
+    if (!read) { // nothing here looks like an empty page: it says so, and the next opening asks again
+      if (my !== seq) return;
+      shown = false;
+      $("#refs-toc").innerHTML = "";
+      notLoaded($("#refs-body"), over);
+      return;
+    }
+    const P = data.problem[lang()] || data.problem.en, [secs, ko] = read, steps = P && P.steps && P.steps.length;
     let toc = "";
-    if (P) toc += `<b>${esc(t("refs.comp"))}</b><a href="#refs" data-jump="sec-overview">${esc(t("refs.overview"))}</a>${P.steps && P.steps.length ? `<a href="#refs" data-jump="sec-steps">${esc(t("refs.steps"))}</a>` : ""}`;
+    if (P) toc += `<b>${esc(t("refs.comp"))}</b><a href="#refs" data-jump="sec-overview">${esc(t("refs.overview"))}</a>${steps ? `<a href="#refs" data-jump="sec-steps">${esc(t("refs.steps"))}</a>` : ""}`;
     if (secs.length) toc += `<b>${esc(t("refs.links"))}</b>` + secs.map((s) => `<a href="#refs" data-jump="${s.id}">${esc(s.title)}</a>`).join("");
-    toc += `<b>${esc(t("refs.papers"))}</b><a href="#refs" data-jump="sec-papers">${esc(t("refs.lab"))}<small>${data.papers.length}</small></a>`;
 
     let html = "";
     if (P) {
@@ -135,11 +140,12 @@ export function createRefs(ctx) {
         <dl class="facts">${(P.facts || []).filter((x) => !x.kpi).map((x) => `<div class="fact"><dt>${esc(x.k)}</dt><dd>${esc(x.v)}</dd></div>`).join("")}</dl>
         ${prize ? `<div class="prize"><p class="prize-l">${esc(prize.k)}</p><div class="kpis">${prize.kpi.map(([l, n]) => `<div class="kpi"><div class="kpi-l">${esc(l)}</div><div class="kpi-v"><b>${esc(n)}</b><small>${esc(prize.unit || "")}</small></div></div>`).join("")}</div></div>` : ""}
         <div class="doc">${P.background ? `<p>${esc(P.background)}</p>` : ""}${P.premises && P.premises.length ? `<h3>${esc(t("refs.premises"))}</h3><ul>${P.premises.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</div></section>`;
-      if (P.steps && P.steps.length) {
+      if (steps) {
         html += `<section class="refs-sec" id="sec-steps"><h2>${esc(t("refs.stepsH"))}</h2>${P.grading ? `<p class="lead">${esc(P.grading)}</p>` : ""}
         <ol class="steps">${P.steps.map((s) => `<li class="step"><div class="step-h"><span class="no">${esc(t("refs.step", { n: s.no }))}</span><b>${esc(s.name)}</b></div><p>${esc(s.q)}</p></li>`).join("")}</ol></section>`;
       }
     }
+    if (LANG === "ko" && !ko && secs.length) html += `<p class="pp-noko">${esc(t("pp.noKo"))}</p>`;
     for (const s of secs) {
       html += `<section class="refs-sec" id="${s.id}"><h2>${esc(s.title)}</h2>`;
       if (s.cards) {
@@ -152,95 +158,70 @@ export function createRefs(ctx) {
           return `<a class="link-row" href="${esc(c.url)}" target="_blank" rel="noopener"><b>${esc(c.title)}${tg ? `<span class="tag ${tg[0]}">${esc(tg[1])}</span>` : ""}</b>${desc ? `<span class="d">${esc(desc)}</span>` : ""}<span class="u">${esc(host)}</span></a>`;
         }).join("")}</div>`;
       } else {
-        html += `<div class="doc">${await renderMd(s.md, { dir: "references", repo: team.repo, branch: team.branch || "main" })}</div>`;
+        html += `<div class="doc">${await renderMd(s.md, { dir: "references", repo: team.repo, branch: team.branch || "main", base, link: (path, hash) => refsLink(path) || (ctx.place ? ctx.place(path, hash) : null) })}</div>`;
       }
       html += `</section>`;
     }
-    const csv = `<a href="https://github.com/${esc(team.repo)}/blob/${esc(team.branch || "main")}/references/papers.csv" target="_blank" rel="noopener">references/papers.csv</a>`;
-    const hl = hlNames.length && L(highlight.label) ? t("refs.hl", { label: L(highlight.label) }) : "";
-    const lead = esc(t("refs.papersLead", { hl, link: "\u0001" })).replace("\u0001", csv);
-    html += `<section class="refs-sec" id="sec-papers"><h2>${esc(t("refs.papersH"))}</h2>
-      <p class="lead">${lead}</p>
-      <div class="paper-tools"><input type="search" id="paper-q" placeholder="${esc(t("refs.search"))}" aria-label="${esc(t("refs.search"))}" value="${esc(q)}">
-      <div class="chips" id="paper-chips"><button type="button" data-f="all" aria-pressed="${filter === "all"}">${esc(t("refs.all"))}</button>${order(Object.keys(counts)).map((g) => `<button type="button" data-f="${esc(g)}" aria-pressed="${filter === g}">${esc(nameOf(g))} · ${counts[g]}</button>`).join("")}</div>
-      <span class="paper-count" id="paper-count"></span></div>
-      <div class="papers" id="paper-list"></div></section>`;
-    // phones (the contents column is hidden there): a row of jumps that stays under the header; the link sections share
-    // one entry
-    const jump = `<nav class="refs-jump" aria-label="${esc(t("refs.toc"))}">${P ? `<a href="#refs" data-jump="sec-overview">${esc(t("refs.overview"))}</a>` : ""}${P && P.steps && P.steps.length ? `<a href="#refs" data-jump="sec-steps">${esc(t("refs.steps"))}</a>` : ""}${secs.length ? `<a href="#refs" data-jump="${secs[0].id}">${esc(t("refs.links"))}</a>` : ""}<a href="#refs" data-jump="sec-papers">${esc(t("refs.papers"))}</a></nav>`;
-    if (my !== seq) return;
-    const back = hold(), typing = document.activeElement && document.activeElement.id === "paper-q";
+    if (my !== seq) return; // the language changed again meanwhile
+    const back = stay ? place() : null;
     $("#refs-toc").innerHTML = toc;
-    $("#refs-body").innerHTML = jump + html;
+    // phones (the contents column is hidden there): the same list folds out above the text
+    $("#refs-body").innerHTML = (toc ? `<details class="th-mtoc"><summary>${esc(t("refs.toc"))}</summary>${toc}</details>` : "") + html;
     keepPairs($("#refs-body"));
-    renderPapers();
-    back();
-    if (typing) $("#paper-q").focus({ preventScroll: true });
-  }
-
-  // where the reading eye is: 48 px under the header, or under the jump row on phones
-  const jumpRow = () => { const row = $(".refs-jump"); return row && row.offsetParent ? row : null; };
-  function readLine() {
-    const top = jumpRow() || $(".bar");
-    return (top ? top.getBoundingClientRect().bottom : 0) + 48;
-  }
-  // The words of the other language are longer or shorter: the row that is being read stays where it is on the screen.
-  // hold() is called before the page is drawn again, what it returns after.
-  function hold() {
-    const rows = () => $$("#refs-body :is(.refs-sec,.fact,.step,.link-row,.paper)");
-    const p = $(pane), line = readLine(), y = (el) => el.getBoundingClientRect().top;
-    const i = p && p.hidden ? -1 : rows().findLastIndex((el) => y(el) <= line);
-    if (i < 0) return () => {};
-    const was = y(rows()[i]);
-    return () => { const el = rows()[i]; if (el) scrollBy(0, y(el) - was); };
+    if (back) back();
   }
 
   document.addEventListener("click", (e) => {
     const j = e.target.closest("[data-jump]");
-    if (j) {
-      e.preventDefault();
-      const el = document.getElementById(j.dataset.jump);
-      const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (el) el.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
-      $$("#refs-toc a, .refs-jump a").forEach((a) => a.classList.toggle("on", a.dataset.jump === j.dataset.jump));
-      return;
-    }
-    const c = e.target.closest("#paper-chips [data-f]");
-    if (c) {
-      filter = c.dataset.f;
-      $$("#paper-chips button").forEach((b) => b.setAttribute("aria-pressed", String(b === c)));
-      renderPapers();
-    }
-  });
-  document.addEventListener("input", (e) => {
-    if (e.target.id === "paper-q") { q = e.target.value; renderPapers(); }
+    if (!j) return;
+    e.preventDefault();
+    const fold = j.closest("details.th-mtoc");
+    if (fold) fold.open = false;
+    const el = document.getElementById(j.dataset.jump);
+    const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (el) el.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+    $$("#refs-toc a").forEach((a) => a.classList.toggle("on", a.dataset.jump === j.dataset.jump));
   });
 
-  // The contents follow the reading: the last section whose top has reached the line just under the header (where a
-  // jump from the contents puts it); at the very bottom of the page, the last section. Phones mark the same place in
-  // the jump row under the header, where the link sections share one entry.
+  // The contents follow the reading: the last section whose top has reached the line just under the sub-tabs (where a
+  // jump from the contents puts it); at the very bottom of the page, the last section.
   let raf = 0;
   function spy() {
     raf = 0;
-    const p = $(pane);
-    if (p && p.hidden) return;
+    if ($(pane).hidden || $("#rf-over").hidden) return;
     const secs = $$("#refs-body .refs-sec");
     if (!secs.length) return;
-    const row = jumpRow(), line = readLine();
+    const line = $("#pane-refs .stick").getBoundingClientRect().bottom + 48;
     let cur = secs[0];
     for (const s of secs) if (s.getBoundingClientRect().top <= line) cur = s;
-    if (innerHeight + scrollY >= document.scrollingElement.scrollHeight - 2) cur = secs[secs.length - 1];
+    if (scrollY > 0 && innerHeight + scrollY >= document.scrollingElement.scrollHeight - 2) cur = secs[secs.length - 1];
     $$("#refs-toc a").forEach((a) => a.classList.toggle("on", a.dataset.jump === cur.id));
-    if (row) {
-      const ids = secs.map((x) => x.id), at = ids.indexOf(cur.id);
-      let on = null;
-      for (const a of row.querySelectorAll("a")) if (ids.indexOf(a.dataset.jump) <= at) on = a;
-      row.querySelectorAll("a").forEach((a) => a.classList.toggle("on", a === on));
-    }
   }
   addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(spy); }, { passive: true });
 
-  let shown = false;
-  window.addEventListener("site:lang", async () => { if (shown) { await render(); spy(); } });
-  return { show: async () => { if (!shown) { shown = true; await render(); } spy(); }, ensure };
+  async function over() { if (!shown) { shown = true; await render(); } spy(); }
+  window.addEventListener("site:lang", async () => { if (shown) { await render(true); spy(); } });
+
+  // before the browser follows the link, so there is one step in the history and one route
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest(tab);
+    if (a) a.setAttribute("href", $(pane).hidden ? was : "#refs");
+  }, true);
+
+  /** Shows what an address asks for: show(...location.hash.slice(2).split("/").slice(1)), #refs/<part>/<id>/<language>. part: "papers",
+   *  "surveys" or nothing for the overview. */
+  async function show(part, id, only) {
+    const n = ["papers", "surveys"].indexOf(part) + 1;
+    ["#rf-over", "#rf-papers", "#rf-surveys"].forEach((s, i) => { $(s).hidden = i !== n; });
+    const tabs = $$("#rf-tabs a");
+    tabs.forEach((a, i) => a.setAttribute("aria-selected", String(i === n)));
+    refs().then((d) => { if (d) tabs[2].hidden = !d.surveys.length; });
+    const from = last;
+    last = n;
+    was = ["#refs", part, id, only].slice(0, n ? 4 : 1).filter(Boolean).map((x, i) => (i ? encodeURIComponent(x) : x)).join("/");
+    if (n === 1) await papers.showPapers(id, only, from === n);
+    else if (n === 2) await papers.showSurvey(id, only, false, from === n);
+    else { if (from) scrollTo(0, 0); await over(); }
+  }
+  return { show, warm: refs };
 }

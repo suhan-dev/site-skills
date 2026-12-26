@@ -1,4 +1,5 @@
-<!-- ios-webapp-push: put these in <head> of every page that can be the first page (index.html, sign-in page).
+<!-- ios-webapp-push: put these in <head> of every page that can be the first page (index.html, sign-in page), the inline
+     script as early as you can (before the modules).
      The manifest and the icons must stay reachable without signing in (the sign-in gate lists them in PUBLIC), or iOS shows a grey
      letter instead of the icon and "Add to Home Screen" opens a plain bookmark. -->
 <link rel="manifest" href="/manifest.webmanifest">
@@ -12,4 +13,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1c1c1e" media="(prefers-color-scheme: dark)">
+<!-- installing (js/push.js). ?app=1 is the manifest's start_url: this window was opened from the app's icon (Samsung Internet's
+     apps have not always matched display-mode: standalone), kept in sessionStorage site_app and taken out of the address.
+     Chrome on Android says early, before the modules load, that the site can be installed: kept as window.siteInstall for the
+     "Install app" button, with the event site:install. Samsung Internet's own way is its menu, so it is left alone. -->
+<script>(function(){try{var q=location.search;if(/[?&]app=1\b/.test(q)){sessionStorage.setItem("site_app","1");history.replaceState(null,"",location.pathname+q.replace(/([?&])app=1&?/,"$1").replace(/[?&]$/,"")+location.hash)}}catch(e){}
+var u=navigator.userAgent;if(/Android/.test(u)&&!/SamsungBrowser/.test(u))addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.siteInstall=e;dispatchEvent(new Event("site:install"))})})()</script>
 <link rel="stylesheet" href="/css/push.css">

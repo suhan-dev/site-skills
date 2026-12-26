@@ -1,9 +1,15 @@
 // "Find a time": polls that ask the team when they are free. Rules, storage and notifications: lib/polls.js.
-//   GET    /api/polls          → { polls: [Poll], me }   those that nobody has ended, the oldest first
+//   GET    /api/polls          → { polls: [Poll], me, hours }   those that nobody has ended, the oldest first. hours: [9, 24],
+//                                                          what the form of a new poll starts with
 //   GET    /api/polls?id=ID    → { poll, me }            one, also after it was ended; 404 "none"
-//   POST   /api/polls  { title, from, to }               → 201 { poll }   (the other members are told)
-//   PATCH  /api/polls?id=ID  { slots: "0110…" }          → { poll }       my marks, all of them; "none": no time works for me;
+//   POST   /api/polls  { title, from, to, hourFrom?, hourTo? } → 201 { poll }   (the other members are told). Whole hours from 0
+//                                                          to 24; without them those of lib/polls.js
+//   PATCH  /api/polls?id=ID  { title }                   → { poll }       another title for an open poll, by the member who asked;
+//                                                          403 "maker", 409 "done"
+//   PATCH  /api/polls?id=ID  { slots: "0110…", me?, age? } → { poll }     my marks, all of them; "none": no time works for me;
 //                                                          only zeros: my answer is taken back; 409 "done"
+//            me: whose answer the page thinks it is; 409 "member" if somebody else is signed in by now. age: how long (ms) it
+//            waited in the browser for a connection; 409 "newer" if this member has answered since
 //   PATCH  /api/polls?id=ID  { pick: { day, t0, t1 } }   → { poll, event } the time becomes an event in the shared calendar and
 //                                                          the poll goes on; no event when that very time is there already;
 //                                                          409 "busy" while somebody else is adding one
@@ -23,7 +29,7 @@ import { addEvent, hasEvent } from "./events/index.js";
 
 const WHY = {
   title: "Add a title.", date: "Dates must be YYYY-MM-DD.", order: "The end date is before the start.",
-  past: "The first day is over.", long: `At most ${P.MAX_DAYS} days, within a year.`,
+  hours: "Pick whole hours from 0 to 24, the later one last.", past: "The first day is over.", long: `At most ${P.MAX_DAYS} days, within a year.`,
 };
 const ended = () => refuse(409, "done", "This poll has ended.");
 async function find(env, id) {
@@ -33,7 +39,7 @@ async function find(env, id) {
 }
 
 export const onRequest = memberApi({
-  GET: async ({ env, me, id, one }) => (one ? { poll: await find(env, id), me } : { polls: await P.open(env), me }),
+  GET: async ({ env, me, id, one }) => (one ? { poll: await find(env, id), me } : { polls: await P.open(env), me, hours: [P.DAY_FROM / 60, P.DAY_TO / 60] }),
   POST: async ({ env, me, body, later }) => {
     const r = P.readPoll(await body());
     if (r.error) throw refuse(400, r.error, WHY[r.error]);
@@ -47,10 +53,20 @@ export const onRequest = memberApi({
       await P.setDone(env, id, b.done, b.timed === true);
       return { poll: await find(env, id) };
     }
+    if (typeof b.title === "string") {
+      const no = await P.rename(env, me, id, b.title);
+      if (no === "maker") throw refuse(403, "maker", "Only the member who asked can change the title.");
+      if (no === "title") throw refuse(400, "title", WHY.title);
+      if (no) throw ended();
+      return { poll: await find(env, id) };
+    }
+    if (typeof b.me === "string" && b.me !== me) throw refuse(409, "member", "Another member is signed in now.");
     if (poll.done) throw ended();
     if (b.pick) return putOnCalendar(env, me, poll, b.pick, later);
     if (!P.slotsOk(poll, b.slots)) throw refuse(400, "slots", "One 0 or 1 for every half hour, or none.");
-    if (!(await P.vote(env, id, me, b.slots))) throw ended();
+    const no = await P.vote(env, id, me, b.slots, Date.now(), Number.isFinite(b.age) ? b.age : 0);
+    if (no === "newer") throw refuse(409, "newer", "A newer answer is saved already.");
+    if (no) throw ended();
     const now = await find(env, id);
     const news = P.newsAnswered(now, await memberIds(env), me);
     if (news) later(notifyMembers(env, news));

@@ -22,7 +22,10 @@ File names are the member ids in `site/data/team.json` ({{MEMBER_IDS}}).
    link to them.
 3. **Never edit a closed week.** Put corrections in this week's log as "Correction to week N: …".
 4. Figures go in the same folder: `![caption](figure.png)`. Math as `$x$` or `$$…$$`.
-5. Write in English.
+5. **A to-do is a line `- [ ] …`**, done when it is `- [x] …`. In your own log it is yours. In `team.md` put the name behind it:
+   `- [ ] Book the bench — <name>`; without a name it is the team's. The site lists them over the logs and beside the
+   calendar. A day in the words ("by Sat 01-23") puts it on that day of the calendar.
+6. Write in English.
 
 ## Weeks and closing times
 
