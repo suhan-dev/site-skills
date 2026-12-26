@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" font-family="Inter, sans-serif" font-size="13">
+  <path d="M50 20V200H460" fill="none" stroke="#000"/>
+  <path d="M50 40C150 120 300 165 450 180" fill="none" stroke="#000" stroke-width="2"/>
+  <path d="M50 40C180 80 320 130 450 165" fill="none" stroke="#000" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="150" y="150">no sleeve</text>
+  <text x="250" y="90">with the sleeve</text>
+  <text x="200" y="228">along the rod, 0 to 200 mm</text>
+</svg>

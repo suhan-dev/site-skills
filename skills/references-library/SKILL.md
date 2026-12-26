@@ -30,6 +30,7 @@ More: [a search inside the notes](screenshots/search-1440-dark.png) · [overview
 - Use with a GitHub repository and a site built from it (`team-site-setup`). Nobody needs a database.
 - Links and a reading list alone work without notes: leave `notes/` empty, and the tab shows Overview and Papers.
 - Not a reference manager: no BibTeX, no PDF store, no library per user.
+- Whether each DOI belongs to the title beside it is asked at Crossref and DataCite by `check_dois.py` of `checked-research`.
 - It is one of three skills that read the same notes; see [One notes folder](#one-notes-folder-three-skills).
 
 ## What you get

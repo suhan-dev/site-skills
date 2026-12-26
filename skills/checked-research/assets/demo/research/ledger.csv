@@ -1,0 +1,6 @@
+id,says,value,source,pattern,used
+rod-step,"first run, no grease: step at the hot end, K",7.3,code/results/rod_first-run.txt,^step at the hot end ([\d.]+) K,research/reports/2027-01-19-foam-sleeve.md
+rod-lost,"first run, no sleeve: share of the heat that leaves at the side, %",54,code/results/rod_first-run.txt,"^heat at the cold end [\d.]+ W, lost on the way ([\d.]+) %",research/reports/2027-01-19-foam-sleeve.md
+sleeve-step,"grease and sleeve: step at the hot end, K",1.6,code/results/rod_foam-sleeve.txt,^step at the hot end ([\d.]+) K,
+sleeve-lost,"grease and sleeve: share of the heat that leaves at the side, %",13,code/results/rod_foam-sleeve.txt,"^heat at the cold end [\d.]+ W, lost on the way ([\d.]+) %",research/reports/2027-01-19-foam-sleeve.md
+sleeve-middle,"sleeve against grease alone: the middle of the rod is warmer by, K",4.6,code/results/rod_foam-sleeve.txt,^mark S2 .*: ([\d.]+) K,research/reports/2027-01-19-foam-sleeve.md

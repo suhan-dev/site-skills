@@ -1,0 +1,5 @@
+rod: copper, 200 mm, 10 mm; heater 4.00 W; room 21.1 C; grease at both ends, foam sleeve 20 mm
+step at the hot end 1.5891 K
+heat at the cold end 3.4804 W, lost on the way 12.99 %
+mark S1 (at most 15 % lost): 12.99 %
+mark S2 (middle at least 5 K warmer than with grease alone): 4.61 K

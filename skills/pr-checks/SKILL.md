@@ -28,7 +28,8 @@ pattern and run under the same script.
 - Not needed for a public repository's minutes: standard runners are free there ([references/minutes.md](references/minutes.md)).
   The checks themselves still help.
 - Not a test runner for the site's own tests: those run on the machine that changes the code (each skill's
-  `tools/test-*.mjs`). A check here is what must hold before a merge, whoever made the change.
+  `tools/test-*.mjs`). A check here is what must hold before a merge, whoever made the change. The numbers of reports
+  (`checked-research`) and the guide for assistants (`study-with-an-assistant`) are such checks: one step each in `site-build`.
 
 ## What you get
 

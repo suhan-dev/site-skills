@@ -122,4 +122,6 @@ and, for a second language, `bilingual-texts` (`pairs.py`).
 - [references/design.md](references/design.md): sizes, layout, phones, paper, states.
 - [references/decisions.md](references/decisions.md): before → after → why.
 
+Related: `checked-research` checks the numbers and sources of a report; `study-with-an-assistant` finds the line behind a section, figure or equation number of the page.
+
 Origin: the NAND Capstone 2026 Winter team site.

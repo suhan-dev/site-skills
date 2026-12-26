@@ -17,6 +17,7 @@ is on the site under **Reports → Runs**, without a commit or a deploy, and two
 - Use when a result must be repeatable by somebody else: a course project, a paper, a competition.
 - Not for raw output. A record is at most 200 KB; big files stay in the team's folder and the record holds the link and the SHA-256.
 - Not a tracker of training runs with live curves. A record is written once, at the end, and never changes.
+- Not a check of what the reports say about a run: `checked-research` holds each number against its result file.
 - Not needed for one person with one script: keep the JSON beside the code (`results/<run id>.json`) and skip the site.
 
 ## What you get

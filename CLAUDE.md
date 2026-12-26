@@ -3,8 +3,8 @@
 You are working with **site-skills**: a library of Claude skills that rebuild a private team site (calendar, polls, research
 log, papers with notes, research graph, lecture-notes and report readers in two languages, catching up with the research,
 records of simulation runs, AI log, Google sign-in, a phone app with notifications, team chat, onboarding tour, link
-previews, 3D intro), the pull request checks and team working rules around it, and how to stay within Cloudflare's free
-plan.
+previews, 3D intro), the pull request checks and team working rules around it, research whose numbers are checked and a guide
+for assistants that answer members' questions, and how to stay within Cloudflare's free plan.
 
 There are two kinds of jobs here. Find out which one the user wants.
 
