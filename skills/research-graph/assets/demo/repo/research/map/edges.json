@@ -1,0 +1,453 @@
+[
+ {
+  "from": "r-first-profile",
+  "to": "2009-oster-rods-that-sag",
+  "type": "uses",
+  "why": {
+   "en": "The sag of a bare rod is read the way the paper reads it.",
+   "ko": "맨 막대의 처짐을 이 논문의 방식으로 읽는다."
+  },
+  "source": "research/reports/2027-01-08-first-profile.md",
+  "weight": 0.4,
+  "cited_times": 1
+ },
+ {
+  "from": "r-first-profile",
+  "to": "2015-pell-wandering-sensors",
+  "type": "uses",
+  "why": {
+   "en": "The sensors were compared in a bath first, as the paper advises.",
+   "ko": "논문의 권고대로 먼저 수조에서 센서를 비교했다."
+  },
+  "source": "research/reports/2027-01-08-first-profile.md",
+  "weight": 0.4,
+  "cited_times": 1
+ },
+ {
+  "from": "r-first-profile",
+  "to": "r-grease",
+  "type": "leads",
+  "why": {
+   "en": "The 7.3 K step at the hot end of the first profile asked for a better contact.",
+   "ko": "첫 분포에서 뜨거운 끝의 7.3 K 단차가 더 나은 접촉을 요구했다."
+  },
+  "source": "research/reports/2027-01-13-grease-or-foil.md",
+  "weight": 0.5
+ },
+ {
+  "from": "r-first-profile",
+  "to": "r-foil",
+  "type": "leads",
+  "why": {
+   "en": "Foil was the other way to a better contact.",
+   "ko": "포일은 더 나은 접촉을 위한 또 다른 방법이었다."
+  },
+  "source": "research/reports/2027-01-13-grease-or-foil.md",
+  "weight": 0.5
+ },
+ {
+  "from": "r-first-profile",
+  "to": "q-settle",
+  "type": "leads",
+  "why": {
+   "en": "The sensors stood still only after 40 minutes.",
+   "ko": "센서 값은 40분이 지나서야 멈췄다."
+  },
+  "source": "research/reports/2027-01-08-first-profile.md",
+  "weight": 0.5
+ },
+ {
+  "from": "r-press-limit",
+  "to": "2011-arden-gap",
+  "type": "prior",
+  "why": {
+   "en": "The paper found the limit of 8 N first.",
+   "ko": "8 N 한계는 이 논문이 먼저 찾았다."
+  },
+  "source": "research/reports/2027-01-13-grease-or-foil.md",
+  "weight": 0.4,
+  "cited_times": 1
+ },
+ {
+  "from": "r-grease",
+  "to": "r-press-limit",
+  "type": "replaces",
+  "why": {
+   "en": "Grease, not force, lowered the step; force stopped helping at 8 N.",
+   "ko": "힘이 아니라 그리스가 단차를 줄였다. 힘은 8 N에서 효과가 멈췄다."
+  },
+  "source": "research/reports/2027-01-13-grease-or-foil.md",
+  "weight": 0.5
+ },
+ {
+  "from": "r-grease",
+  "to": "2014-quill-filling-the-gap",
+  "type": "uses",
+  "why": {
+   "en": "Grease and foil were chosen from this paper.",
+   "ko": "그리스와 포일은 이 논문에서 골랐다."
+  },
+  "source": "research/reports/2027-01-13-grease-or-foil.md",
+  "weight": 0.4,
+  "cited_times": 1
+ },
+ {
+  "from": "r-grease",
+  "to": "2020-quill-grease-that-lasts",
+  "type": "uses",
+  "why": {
+   "en": "That grease lasts over many heatings comes from this paper.",
+   "ko": "그리스가 여러 번 가열해도 유지된다는 근거는 이 논문이다."
+  },
+  "source": "research/reports/2027-01-13-grease-or-foil.md",
+  "weight": 0.4,
+  "cited_times": 1
+ },
+ {
+  "from": "r-foil",
+  "to": "2014-quill-filling-the-gap",
+  "type": "agrees",
+  "why": {
+   "en": "Foil a little worse than a half, as in the paper.",
+   "ko": "논문과 같이 포일은 절반보다 조금 못하다."
+  },
+  "source": "research/reports/2027-01-13-grease-or-foil.md",
+  "weight": 0.4,
+  "cited_times": 1
+ },
+ {
+  "from": "r-grease",
+  "to": "q-sag",
+  "type": "answers",
+  "why": {
+   "en": "The ends make the 1.6 K step, not the 6 K sag in the middle.",
+   "ko": "끝은 1.6 K 단차를 만들 뿐, 가운데의 6 K 처짐은 끝 때문이 아니다."
+  },
+  "source": "research/reports/2027-01-13-grease-or-foil.md",
+  "weight": 0.8
+ },
+ {
+  "from": "r-grease",
+  "to": "r-sleeve",
+  "type": "leads",
+  "why": {
+   "en": "With the ends greased, the sag was left to the side.",
+   "ko": "끝에 그리스를 바르자 처짐의 원인은 옆면만 남았다."
+  },
+  "source": "research/reports/2027-01-19-foam-sleeve.md",
+  "weight": 0.5
+ },
+ {
+  "from": "r-sleeve",
+  "to": "2016-lindqvar-sleeve",
+  "type": "uses",
+  "why": {
+   "en": "The sleeve is the one of the paper: 10 mm of foam.",
+   "ko": "슬리브는 논문과 같은 두께 10 mm의 폼이다."
+  },
+  "source": "research/reports/2027-01-19-foam-sleeve.md",
+  "weight": 0.5,
+  "cited_times": 2
+ },
+ {
+  "from": "r-sleeve",
+  "to": "2012-venn-what-the-room-takes",
+  "type": "disagrees",
+  "why": {
+   "en": "The model of the paper predicts less side loss for the bare rod than we measured.",
+   "ko": "논문의 모델은 맨 막대의 옆면 손실을 우리 측정값보다 작게 예측한다."
+  },
+  "source": "research/reports/2027-01-19-foam-sleeve.md",
+  "weight": 0.4,
+  "cited_times": 1
+ },
+ {
+  "from": "r-sleeve",
+  "to": "q-sag",
+  "type": "answers",
+  "why": {
+   "en": "Most of the sag was the side: with the sleeve on, 13 % of the heat leaves there instead of 50 %.",
+   "ko": "처짐 대부분은 옆면 때문이었다. 슬리브를 씌우면 옆면으로 나가는 열이 50 %에서 13 %로 준다."
+  },
+  "source": "research/reports/2027-01-19-foam-sleeve.md",
+  "weight": 0.8
+ },
+ {
+  "from": "r-sleeve",
+  "to": "r-side-model",
+  "type": "leads",
+  "why": {
+   "en": "What is left after the sleeve asked for a model.",
+   "ko": "슬리브를 씌운 뒤에 남은 손실을 설명할 모델이 필요해졌다."
+  },
+  "source": "research/reports/2027-01-19-foam-sleeve.md",
+  "weight": 0.5
+ },
+ {
+  "from": "r-side-model",
+  "to": "2012-venn-what-the-room-takes",
+  "type": "uses",
+  "why": {
+   "en": "The model starts from the paper's one coefficient and adds a second.",
+   "ko": "모델은 논문의 계수 하나에서 출발해 하나를 더한다."
+  },
+  "source": "research/reports/2027-01-19-foam-sleeve.md",
+  "weight": 0.4,
+  "cited_times": 1
+ },
+ {
+  "from": "g-long-rods",
+  "to": "2016-lindqvar-sleeve",
+  "type": "near",
+  "why": {
+   "en": "The closest measurement: a sleeve on a rod of 60 mm.",
+   "ko": "가장 가까운 측정은 60 mm 막대에 씌운 슬리브다."
+  },
+  "source": "research/reports/2027-01-19-foam-sleeve.md",
+  "weight": 0.5,
+  "cited_times": 2
+ },
+ {
+  "from": "g-long-rods",
+  "to": "2009-oster-rods-that-sag",
+  "type": "near",
+  "why": {
+   "en": "Long bare rods are measured here, without a sleeve.",
+   "ko": "슬리브 없이 긴 맨 막대를 측정한 논문이다."
+  },
+  "source": "research/reports/2027-01-08-first-profile.md",
+  "weight": 0.4,
+  "cited_times": 1
+ },
+ {
+  "from": "g-settle-time",
+  "to": "2018-marrow-how-long",
+  "type": "near",
+  "why": {
+   "en": "The paper gives the time for a model rod, not for ours.",
+   "ko": "논문은 모델 막대의 시간을 제시할 뿐 우리 막대의 시간은 아니다."
+  },
+  "source": "research/reports/2027-01-08-first-profile.md",
+  "weight": 0.4,
+  "cited_times": 1
+ },
+ {
+  "from": "g-settle-time",
+  "to": "q-settle",
+  "type": "leads",
+  "why": {
+   "en": "Timing the start of a run is what the question needs.",
+   "ko": "질문에 답하려면 측정 시작부터 시간을 재야 한다."
+  },
+  "source": "research/reports/2027-01-08-first-profile.md",
+  "weight": 0.5
+ },
+ {
+  "from": "2011-arden-gap",
+  "to": "2005-hollis-blocks",
+  "type": "cites",
+  "weight": 0.83,
+  "overlap": 0.333,
+  "shared": 2,
+  "why": {
+   "en": "The later paper lists the earlier one in its references. They share 2 references.",
+   "ko": "후속 논문의 참고문헌 목록에 선행 논문이 있다. 두 논문의 공통 참고문헌은 2편이다."
+  },
+  "source": "reference list from OpenAlex"
+ },
+ {
+  "from": "2012-venn-what-the-room-takes",
+  "to": "2009-oster-rods-that-sag",
+  "type": "cites",
+  "weight": 0.68,
+  "overlap": 0.272,
+  "shared": 2,
+  "why": {
+   "en": "The later paper lists the earlier one in its references. They share 2 references.",
+   "ko": "후속 논문의 참고문헌 목록에 선행 논문이 있다. 두 논문의 공통 참고문헌은 2편이다."
+  },
+  "source": "reference list from OpenAlex"
+ },
+ {
+  "from": "2014-quill-filling-the-gap",
+  "to": "2005-hollis-blocks",
+  "type": "cites",
+  "weight": 0.42,
+  "overlap": 0.167,
+  "shared": 1,
+  "why": {
+   "en": "The later paper lists the earlier one in its references. They share 1 reference.",
+   "ko": "후속 논문의 참고문헌 목록에 선행 논문이 있다. 두 논문의 공통 참고문헌은 1편이다."
+  },
+  "source": "reference list from OpenAlex"
+ },
+ {
+  "from": "2014-quill-filling-the-gap",
+  "to": "2011-arden-gap",
+  "type": "cites",
+  "weight": 1,
+  "overlap": 0.5,
+  "shared": 3,
+  "why": {
+   "en": "The later paper takes the earlier paper's limit of 8 N as its starting point. They share 3 references.",
+   "ko": "후속 논문이 선행 논문의 8 N 한계를 출발점으로 삼는다. 두 논문의 공통 참고문헌은 3편이다."
+  },
+  "source": "research/map/scripts/text/cite-roles.txt (read in the paper); reference list from OpenAlex"
+ },
+ {
+  "from": "2016-lindqvar-sleeve",
+  "to": "2009-oster-rods-that-sag",
+  "type": "cites",
+  "weight": 0.94,
+  "overlap": 0.378,
+  "shared": 3,
+  "why": {
+   "en": "The later paper measures the sag of the earlier paper again, with a sleeve on. They share 3 references.",
+   "ko": "후속 논문이 선행 논문의 처짐을 슬리브를 씌우고 다시 측정한다. 두 논문의 공통 참고문헌은 3편이다."
+  },
+  "source": "research/map/scripts/text/cite-roles.txt (read in the paper); reference list from OpenAlex"
+ },
+ {
+  "from": "2016-lindqvar-sleeve",
+  "to": "2012-venn-what-the-room-takes",
+  "type": "cites",
+  "weight": 0.77,
+  "overlap": 0.309,
+  "shared": 2,
+  "why": {
+   "en": "The later paper lists the earlier one in its references. They share 2 references.",
+   "ko": "후속 논문의 참고문헌 목록에 선행 논문이 있다. 두 논문의 공통 참고문헌은 2편이다."
+  },
+  "source": "reference list from OpenAlex"
+ },
+ {
+  "from": "2018-marrow-how-long",
+  "to": "2009-oster-rods-that-sag",
+  "type": "cites",
+  "weight": 0.25,
+  "overlap": 0.0,
+  "shared": 0,
+  "why": {
+   "en": "The later paper lists the earlier one in its references.",
+   "ko": "후속 논문의 참고문헌 목록에 선행 논문이 있다."
+  },
+  "source": "reference list from OpenAlex"
+ },
+ {
+  "from": "2018-marrow-how-long",
+  "to": "2015-pell-wandering-sensors",
+  "type": "cites",
+  "weight": 0.77,
+  "overlap": 0.309,
+  "shared": 2,
+  "why": {
+   "en": "The later paper lists the earlier one in its references. They share 2 references.",
+   "ko": "후속 논문의 참고문헌 목록에 선행 논문이 있다. 두 논문의 공통 참고문헌은 2편이다."
+  },
+  "source": "reference list from OpenAlex"
+ },
+ {
+  "from": "2020-quill-grease-that-lasts",
+  "to": "2011-arden-gap",
+  "type": "cites",
+  "weight": 0.25,
+  "overlap": 0.0,
+  "shared": 0,
+  "why": {
+   "en": "The later paper lists the earlier one in its references.",
+   "ko": "후속 논문의 참고문헌 목록에 선행 논문이 있다."
+  },
+  "source": "reference list from OpenAlex"
+ },
+ {
+  "from": "2020-quill-grease-that-lasts",
+  "to": "2014-quill-filling-the-gap",
+  "type": "cites",
+  "weight": 1,
+  "overlap": 0.5,
+  "shared": 3,
+  "why": {
+   "en": "The later paper lists the earlier one in its references. They share 3 references.",
+   "ko": "후속 논문의 참고문헌 목록에 선행 논문이 있다. 두 논문의 공통 참고문헌은 3편이다."
+  },
+  "source": "reference list from OpenAlex"
+ },
+ {
+  "from": "2022-tamsin-review",
+  "to": "2012-venn-what-the-room-takes",
+  "type": "cites",
+  "weight": 0.25,
+  "overlap": 0.0,
+  "shared": 0,
+  "why": {
+   "en": "The later paper lists the earlier one in its references.",
+   "ko": "후속 논문의 참고문헌 목록에 선행 논문이 있다."
+  },
+  "source": "reference list from OpenAlex"
+ },
+ {
+  "from": "2022-tamsin-review",
+  "to": "2014-quill-filling-the-gap",
+  "type": "cites",
+  "weight": 0.25,
+  "overlap": 0.0,
+  "shared": 0,
+  "why": {
+   "en": "The later paper lists the earlier one in its references.",
+   "ko": "후속 논문의 참고문헌 목록에 선행 논문이 있다."
+  },
+  "source": "reference list from OpenAlex"
+ },
+ {
+  "from": "2022-tamsin-review",
+  "to": "2015-pell-wandering-sensors",
+  "type": "cites",
+  "weight": 0.25,
+  "overlap": 0.0,
+  "shared": 0,
+  "why": {
+   "en": "The later paper lists the earlier one in its references.",
+   "ko": "후속 논문의 참고문헌 목록에 선행 논문이 있다."
+  },
+  "source": "reference section of the PDF"
+ },
+ {
+  "from": "2022-tamsin-review",
+  "to": "2016-lindqvar-sleeve",
+  "type": "cites",
+  "weight": 0.71,
+  "overlap": 0.286,
+  "shared": 2,
+  "why": {
+   "en": "The later paper lists the earlier one in its references. They share 2 references.",
+   "ko": "후속 논문의 참고문헌 목록에 선행 논문이 있다. 두 논문의 공통 참고문헌은 2편이다."
+  },
+  "source": "reference list from OpenAlex"
+ },
+ {
+  "from": "2022-tamsin-review",
+  "to": "2018-marrow-how-long",
+  "type": "cites",
+  "weight": 0.39,
+  "overlap": 0.154,
+  "shared": 1,
+  "why": {
+   "en": "The later paper lists the earlier one in its references. They share 1 reference.",
+   "ko": "후속 논문의 참고문헌 목록에 선행 논문이 있다. 두 논문의 공통 참고문헌은 1편이다."
+  },
+  "source": "reference list from OpenAlex"
+ },
+ {
+  "from": "2015-pell-wandering-sensors",
+  "to": "2005-hollis-blocks",
+  "type": "related",
+  "weight": 1,
+  "overlap": 0.463,
+  "shared": 3,
+  "why": {
+   "en": "They share 3 references, an overlap of 46 % (the lists have 7 and 6 entries). Neither cites the other in the lists that we have.",
+   "ko": "공통 참고문헌은 3편이고, 중첩 비율은 46 %다(두 목록은 7편과 6편). 확보한 목록에는 서로 인용한 기록이 없다."
+  },
+  "source": "reference lists from OpenAlex and Crossref, research/map/scripts/build_papers.py"
+ }
+]

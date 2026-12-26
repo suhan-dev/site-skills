@@ -9,7 +9,7 @@ const [url, out] = process.argv.slice(2);
 const browser = await chromium.launch();
 const page = await (await browser.newContext({ viewport: { width: 794, height: 1123 }, deviceScaleFactor: 2, colorScheme: "dark" })).newPage();
 await page.goto(url, { waitUntil: "networkidle" });
-await page.waitForSelector("#rd-doc:not([aria-busy])");
+await page.waitForSelector("#rd-doc:not([aria-busy]), .th-doc"); // the reader, or a tab with one text (team-reports)
 await page.emulateMedia({ media: "print" });
 // @page margins do not apply to a screenshot: show them as padding so the shot looks like the sheet
 await page.addStyleTag({ content: "body{padding:18mm 18mm 20mm!important}" });

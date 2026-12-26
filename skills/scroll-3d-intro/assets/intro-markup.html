@@ -9,12 +9,13 @@
 <!-- three.js r170 from your own server (assets/fetch-vendor.sh); never from a CDN at run time -->
 <script type="importmap">{"imports":{"three":"/vendor/three/three.module.min.js","three/addons/":"/vendor/three/addons/"}}</script>
 <script>
-/* Show the intro once per tab, only on "/" with no #hash and no deep link in the address. Never on phones (≤760 px wide,
-   or a phone on its side): they open straight on the app. html.ix-login: just signed in (the sign-in page sets
+/* Show the intro once on this device (intro_played), or once per tab where "Skip the intro" is off (intro_skip = "0"). Only on
+   "/" with no #hash and no deep link in the address. Never on phones (≤760 px wide, or a phone on its side): they open
+   straight on the app. html.ix-login: just signed in (the sign-in page sets
    intro_arrive in sessionStorage), so the intro starts on the sign-in background and the title rises.
    ?arrive=login and ?ui=0 are for stills. Runs before the first paint, so the right layout is there from the start. */
 (function(){var c=document.documentElement.classList,q=location.search,show=false,login=/[?&]arrive=login\b/.test(q);
-try{show=!sessionStorage.getItem("intro_seen")&&!location.hash&&!/[?&](date|event)=/.test(q)&&!matchMedia("(max-width:760px),(pointer:coarse) and (max-height:500px)").matches;if(sessionStorage.getItem("intro_arrive")){sessionStorage.removeItem("intro_arrive");login=true}}catch(e){}
+try{var ls=localStorage;show=(!ls.getItem("intro_played")||ls.getItem("intro_skip")==="0")&&!sessionStorage.getItem("intro_seen")&&!location.hash&&!/[?&](date|event)=/.test(q)&&!matchMedia("(max-width:760px),(pointer:coarse) and (max-height:500px)").matches;if(sessionStorage.getItem("intro_arrive")){sessionStorage.removeItem("intro_arrive");login=true}}catch(e){}
 c.add(show?"intro-on":"intro-off");if(show&&login)c.add("ix-login");if(/[?&]ui=0\b/.test(q))c.add("ix-noui");
 if("scrollRestoration"in history)history.scrollRestoration="manual"})();
 </script>
@@ -39,7 +40,16 @@ if("scrollRestoration"in history)history.scrollRestoration="manual"})();
 </section>
 
 <div id="app" class="app">
-  <!-- the site. The site name in its header replays the intro: <button class="brand" type="button" data-replay>…</button> -->
+  <!-- the site. The site name in its header is a link home: <a class="brand" href="#home">…</a> -->
+
+  <!-- two rows for a sheet or a menu that is not opened every day: with ios-webapp-push the end of the bell's sheet
+       (#push-dlg), before the foot. Hidden on phones (intro.css). The words: intro-strings.js -->
+  <div class="ix-rows">
+    <button class="ix-row sw-row" type="button" role="switch" aria-checked="true" data-intro-skip>
+      <span><b data-i18n="intro.skip">Skip the intro</b><small data-i18n="intro.skipSub">It plays once on this device</small></span><i class="sw" aria-hidden="true"></i>
+    </button>
+    <button class="ix-row" type="button" data-replay><b data-i18n="intro.replay">Replay the intro</b></button>
+  </div>
 </div>
 
 <script type="module" src="/js/intro.js"></script>

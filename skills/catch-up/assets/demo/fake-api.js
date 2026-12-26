@@ -11,9 +11,9 @@ if (q.get("fresh")) for (const k of Object.keys(localStorage)) if (/^(catchup_|s
 
 const at = (day, time) => Date.parse(`2027-01-${String(day).padStart(2, "0")}T${time}:00+09:00`);
 const READ = {
-  alex: [["why-a-rod", 11, "20:10"], ["straight-or-sagging", 11, "20:14"], ["our-rod", 12, "09:02"], ["bench-calendar", 12, "09:03"], ["first-run", 12, "09:06"], ["story-side", 18, "21:30"], ["oster-2009", 18, "21:41"]],
-  blair: [["why-a-rod", 9, "10:00"], ["straight-or-sagging", 9, "10:03"], ["our-rod", 9, "10:06"], ["bench-calendar", 9, "10:07"], ["first-run", 16, "18:20"], ["ends-or-side", 20, "18:31"], ["story-contact", 13, "22:05"], ["arden-2011", 13, "22:12"], ["quill-2014", 13, "22:16"], ["grease-or-foil", 13, "22:20"]],
-  casey: [["why-a-rod", 14, "13:00"], ["straight-or-sagging", 14, "13:04"], ["story-side", 15, "08:40"], ["oster-2009", 15, "08:49"], ["lindqvar-2016", 15, "08:55"]],
+  alex: [["why-a-rod", 11, "20:10"], ["straight-or-sagging", 11, "20:14"], ["our-rod", 12, "09:02"], ["bench-calendar", 12, "09:03"], ["first-run", 12, "09:06"], ["story-side", 18, "21:30"], ["note-2009-oster-rods-that-sag", 18, "21:41"], ["way-refs-list", 18, "21:50"]],
+  blair: [["why-a-rod", 9, "10:00"], ["straight-or-sagging", 9, "10:03"], ["our-rod", 9, "10:06"], ["bench-calendar", 9, "10:07"], ["first-run", 16, "18:20"], ["ends-or-side", 20, "18:31"], ["story-contact", 13, "22:05"], ["note-2011-arden-gap", 13, "22:12"], ["note-2014-quill-filling-the-gap", 13, "22:16"], ["grease-or-foil", 13, "22:20"]],
+  casey: [["why-a-rod", 14, "13:00"], ["straight-or-sagging", 14, "13:04"], ["story-side", 15, "08:40"], ["note-2009-oster-rods-that-sag", 15, "08:49"], ["note-2016-lindqvar-sleeve", 15, "08:55"]],
 };
 const PLACE = { alex: ["ends-or-side", ""], blair: ["what-is-open", ""], casey: ["our-rod", "What a run is"] };
 /** rows: { member: { item: [ms, version] } } · last: { member: the number of their last change } · places: { member: [item, heading, ms] } */
@@ -39,9 +39,9 @@ function answer(method, url, body) {
     if (b.place && b.place[2] > ((db.places[member] || [])[2] || 0)) db.places[member] = b.place;
     localStorage.setItem(DB, JSON.stringify(db));
   }
-  const whole = !(since > 0 && since <= top()), skip = method === "POST" && since && before <= since ? member : "";
+  const whole = !(since > 0 && since <= top()), skip = method === "POST" && since && before && before <= since ? member : "";
   const read = Object.fromEntries(Object.keys(db.last).filter((m) => whole || (db.last[m] > since && m !== skip)).map((m) => [m, db.rows[m]]));
-  return [200, { me: member, now, since: top(), read, places: db.places, ...(method === "POST" ? { got, refused: [] } : {}) }];
+  return [200, { me: member, now, since: top(), read, at: db.last, places: db.places, ...(method === "POST" ? { got, refused: [] } : {}) }];
 }
 
 const real = globalThis.fetch.bind(globalThis);

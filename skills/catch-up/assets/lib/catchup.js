@@ -32,11 +32,11 @@ async function news(d, last, since, skip = "") {
   const who = last.filter((r) => all || (r.at > since && r.member !== skip)).map((r) => r.member), read = Object.fromEntries(who.map((m) => [m, {}]));
   const rows = who.length ? (await d.prepare("SELECT member, item, done, at, rev FROM progress WHERE member IN (SELECT value FROM json_each(?))").bind(JSON.stringify(who)).all()).results : [];
   for (const r of rows) read[r.member][r.item] = row(r);
-  return { since: top, read, places: Object.fromEntries(last.filter((r) => parsed(r.place)).map((r) => [r.member, [...parsed(r.place), r.placed]])) };
+  return { since: top, read, at: Object.fromEntries(last.map((r) => [r.member, r.at])), places: Object.fromEntries(last.filter((r) => parsed(r.place)).map((r) => [r.member, [...parsed(r.place), r.placed]])) };
 }
 
-/** { since, read, places }: what is new since the number `since` that an earlier answer gave: all rows of the members with a change, and
-    where everybody is. 0, or a number this database has not reached (it was restored): everybody's rows. */
+/** { since, read, at, places }: what is new since the number `since` that an earlier answer gave: all rows of the members with a change,
+    everybody's own number (one that is lower than before tells a browser that the database was put back), and where everybody is. 0, or a number this database has not reached (it was restored): everybody's rows. */
 export async function changes(env, since = 0) {
   const d = await db(env);
   return news(d, (await d.prepare(LAST).all()).results, since);
@@ -78,6 +78,7 @@ export async function save(env, member, known, { ticks = [], place = null, since
   const out = await d.batch([...todo, d.prepare(LAST)]); // one transaction: nothing of another device falls between the change and the answer
   const before = out[0].results.length ? out[0].results[0].at : 0;
   const got = last.size ? Object.fromEntries(out[3].results.map((r) => [r.item, row(r)])) : {};
-  // one's own rows go back whole only when another device had changed them since; else what was sent is all that is new
-  return { ...(await news(d, out.at(-1).results, since, since && before <= since ? member : "")), got, refused };
+  // one's own rows go back whole when another device had changed them since, or when none were here (a database that was emptied: the
+  // browser sees what is missing and sends it again); else what was sent is all that is new
+  return { ...(await news(d, out.at(-1).results, since, since && before && before <= since ? member : "")), got, refused };
 }

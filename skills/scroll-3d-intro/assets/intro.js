@@ -5,15 +5,16 @@
      the last beat (the drift goes on), then FADE screens where the picture brightens and melts into the page colour.
      Small things also move in time (an arrival move, a slow drift, short beat events); scroll never moves on its own.
    - At the end of the run the intro folds away in one step: the page is already the page colour, and the app fades in
-     at the top. Skip (top right) plays the same fade on a timer. The site name in the header ([data-replay]) plays the
-     intro again: the app fades to the page colour and the picture comes out of it. Reduced motion: no clock, no moves,
-     every switch is instant.
+     at the top. Skip (top right) plays the same fade on a timer. "Replay the intro" ([data-replay]) plays it again: the
+     app fades to the page colour, the picture comes out of it, and at its end the tab is there that was open. Reduced
+     motion: no clock, no moves, every switch is instant.
    - The app stays out of the page flow while the intro is on, so nothing slides up from below the stage.
    - Without WebGL the stage shows the poster (a still) and the headlines still follow the scroll.
    - Frames: at most 60 per second while something moves (also on 120 Hz screens), 30 when only the slow drift runs.
-   - Not on phones (≤760 px wide, or a phone on its side): they open on the app, and the site name goes home there.
+   - Not on phones (≤760 px wide, or a phone on its side): they open on the app, and nothing offers it there.
      Portrait tablets and windows get their own framing and the lighter render tier (see intro-scene.js).
-   - Shown once per tab, only on "/" with no #hash in the address (the head script in intro-markup.html decides).
+   - It plays once on a device, or once per tab where "Skip the intro" ([data-intro-skip]) is off, and only on "/" with no
+     #hash in the address (the head script in intro-markup.html decides).
    - Arriving from the sign-in page (html.ix-login): the stage starts on the sign-in background (the poster), dimmed;
      with the first frame it brightens and the title rises. Signed-in visitors see the title from the first paint.
    - Stills: ?t=3 freezes the clock and draws on demand (window.introDebug.snap({ p, t, ev, end, light })), ?p=0.42
@@ -32,7 +33,9 @@ const DARKQ = matchMedia("(prefers-color-scheme: dark)");
 const PHONEQ = matchMedia("(max-width: 760px), (pointer: coarse) and (max-height: 500px)"); // no intro there (head script)
 const Q = new URLSearchParams(location.search);
 const qP = Q.has("p") && isFinite(+Q.get("p")) && Q.get("p") !== "" ? +Q.get("p") : null;
-const SEEN_KEY = "intro_seen"; // sessionStorage: shown once per tab (the head script reads the same key)
+const SEEN_KEY = "intro_seen";     // sessionStorage: at most once per tab (the head script reads the same three keys)
+const PLAYED_KEY = "intro_played"; // localStorage: it has played on this device
+const SKIP_KEY = "intro_skip";     // localStorage: "0" where "Skip the intro" was switched off: once per tab then
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -166,7 +169,7 @@ window.introDebug = {
 
 /* ---------- end: the picture has melted into the page; the intro folds away and the app fades in at the top ---------- */
 function finish(toHash) {
-  try { sessionStorage.setItem(SEEN_KEY, "1"); } catch (e) { /* ignore */ }
+  try { sessionStorage.setItem(SEEN_KEY, "1"); localStorage.setItem(PLAYED_KEY, "1"); } catch (e) { /* ignore */ }
   stop();
   leaving = null; outT = 0; inT = 0;
   html.classList.remove("intro-on", "ix-login");
@@ -205,22 +208,30 @@ document.addEventListener("click", (e) => {
   const sk = e.target.closest("[data-skip]");
   if (sk && html.classList.contains("intro-on")) {
     e.preventDefault();
-    const to = sk.getAttribute("href") || "#";
+    const to = location.hash || sk.getAttribute("href") || "#"; // played again: the tab that was open
     if (RMQ.matches || !running) finish(to);
     else if (!leaving) { leaving = to; outT = 0; }
     return;
   }
   const rp = e.target.closest("[data-replay]");
-  if (rp && !html.classList.contains("intro-on")) { // the site name in the header: play the intro again from the top
+  if (rp && !html.classList.contains("intro-on") && !PHONEQ.matches) { // "Replay the intro": again from the top
     e.preventDefault();
-    if (PHONEQ.matches) { // phones have no intro: the name goes home (the top of the app)
-      window.scrollTo({ top: 0, behavior: RMQ.matches ? "auto" : "smooth" });
-      return;
-    }
+    document.querySelectorAll("dialog[open]").forEach((d) => d.close()); // the button stands in a sheet
     if (RMQ.matches || html.classList.contains("ix-leave")) { enter(false); return; }
     html.classList.add("ix-leave");                    // the app fades to the page colour first
     setTimeout(() => enter(true), LEAVE_MS);
   }
+});
+
+// "Skip the intro": a switch that is on unless it was switched off here. The head script reads it at every opening
+const skips = () => { try { return localStorage.getItem(SKIP_KEY) !== "0"; } catch (e) { return true; } };
+document.querySelectorAll("[data-intro-skip]").forEach((b) => {
+  b.setAttribute("aria-checked", String(skips()));
+  b.addEventListener("click", () => {
+    const on = b.getAttribute("aria-checked") !== "true";
+    try { localStorage.setItem(SKIP_KEY, on ? "1" : "0"); } catch (e) { /* for this page only */ }
+    b.setAttribute("aria-checked", String(on));
+  });
 });
 
 document.addEventListener("visibilitychange", () => {

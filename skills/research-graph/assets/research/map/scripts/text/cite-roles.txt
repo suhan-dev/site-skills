@@ -1,0 +1,2 @@
+# How a later paper uses an earlier one, read in the paper itself: <later note>><earlier note> | <English, after "The later paper"> | <the same in Korean, written to follow the subject "the later paper" that build_papers.py puts in front>
+# Example: 2014-quill-filling-the-gap>2011-arden-gap | takes the earlier paper's force limit as its starting point | 선행 논문의 힘 한계를 출발점으로 삼는다

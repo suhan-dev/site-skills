@@ -2,7 +2,8 @@
 
 The calendar was built in about ten rounds. Each pair below is **before → after**, with the commit (short hash) and
 pull request (#n) where the change landed in the source site, and the reason. "This skill" marks a change made here, the
-latest ones in December 2026; reasons marked *(inferred)* are our reading of them. Read this before you "improve" a rule:
+latest ones in December 2026; reasons marked *(inferred)* are our reading of them. The rounds of 24 to 26 December 2026
+came from the source site and have no pull request number here. Read this before you "improve" a rule:
 most of the obvious alternatives were tried.
 
 ## Where the data lives
@@ -27,7 +28,9 @@ most of the obvious alternatives were tried.
 | `/api/status` first, then the events | Both asked for side by side; the events alone decide what is drawn | Google's answer about the calendar's name takes as long as the events do; one after the other the page stood empty twice as long | this skill |
 | Two requests for events with every load: the range on screen, and today → +120 days for Upcoming | One request, 45 days back to 125 ahead, for both. A week further away is asked for by itself | ‹ › inside the window draws at once, and there is one answer to keep | this skill |
 | An empty grid at every opening until Google answered | The last answer is kept in the browser and drawn first, read only. `forgetKept()` clears it on sign-out and on an expired sign-in | The next opening draws at once. It has to go because it holds the team's events, and `localStorage` stays on a shared computer | this skill |
-| After a save the sheet closed and the event came with the next read | The event as Google returned it is put in at once, then the calendar is read | The change shows without waiting for the calendar to be read again | this skill |
+| After a save the sheet closed and the event came with the next read; then: it was put in when Google had returned it | A save and a delete are drawn at the press, and a short "Saved" or "Deleted" says when Google has it. Refused: the change is taken back, and the window returns with what was typed and the reason | The window had closed and the calendar stood as before for a moment, so nobody could tell whether it had worked | 551091a |
+| The kept calendar stood under "Syncing" or "Calendar error" | "As of 09:12" (or the day, when it was another one) until the new answer is there | What is on the screen has an age, and the note can say it *(inferred)* | ebbfe21 |
+| Any error with the service account emptied the calendar, also Google's "too many requests" (it comes as a 403) and a token request that failed once | A rate limit has its own code, `google-429`; only 401, 403 without a rate limit, 404 and a wrong key empty the screen | It read as a calendar without access, and the page lost its events | 551091a, 1262c59; the token request: this skill |
 
 ## Look
 
@@ -42,6 +45,7 @@ most of the obvious alternatives were tried.
 | Weekend columns shaded grey | No weekend shading | A research team works weekends; grey read as "off" | 2e33eba (#35) |
 | Upcoming: "MON" over a large 20 px day number in a 42 px column | The day number (17 px) over its month in 28 px; the weekday begins the line under the title | A list that reaches months ahead needs the month, and the title gets the width *(inferred)* | this skill |
 | Hover styles for everybody | Only in `@media (hover:hover)` | On a phone a pressed control stayed shaded after the finger was gone | this skill |
+| The third bar of a week's all-day row covered "+n more" on a computer | 20 px under the lanes when a day has more, as on a phone (22 px) | The words could not be read or pressed | this skill |
 | English only; the fixed words stood in the markup, and a second language had to be built in by hand | Every word in English and Korean, dates too, by the header's EN \| KO button | One switch for the whole page | this skill |
 
 ## Time
@@ -50,6 +54,8 @@ most of the obvious alternatives were tried.
 |---|---|---|---|
 | A day ran 00:00 → 24:00; a 23:00–01:30 session was cut into two blocks on two columns | A calendar day runs 07:00 → 07:00. The late session is one block at the bottom of the day it started. A midnight line marks 00:00 | Late lab nights are normal; cutting them in two hid them | 2e33eba (#35) |
 | The week opened scrolled to 08:00 | It opens at the top (07:00), or centred on now when now is lower down | 07:00 is now the top of the day | 2e33eba (#35) |
+| Dates in three shapes ("Dec 22", "12.22", "Thu · Nov 26 → Nov 28"), and the sync note in the language's own clock | Two shapes: the long one in titles, "11/26 Thu" or "11/26 (목)" in tight places. Every time is 24-hour, the sync note's too | "Synced 3:07 AM" stood beside "15:42" | aa19361 |
+| New event always began today | It begins with the first day of the week or month on the screen, or today when that holds today | Who looks at next week means next week *(inferred)* | 4462af1 |
 | Fixed `+09:00` offsets in the server | (in this skill) any IANA zone via `Intl`, DST-aware, tested in `America/New_York` | Make the skill usable by any team | this skill |
 
 See [time-model.md](time-model.md) for the rule and its consequences.
@@ -84,8 +90,22 @@ See [time-model.md](time-model.md) for the rule and its consequences.
 
 | Before | After | Why | Where |
 |---|---|---|---|
+| Cancel, × and Esc threw away what was typed, without asking; so did a phone that put the site away | The same window opens the next time with what was typed, and says so: "What you typed before. Clear". In this tab, for this member; saving ends it | One press, and what was typed was gone. Asking at every Cancel would be one press more *(the second sentence: inferred)* | 551091a, e7b893a |
+| An event opened to be read put the cursor into its title | No cursor for an event that is there; only a new one starts in the title | On a phone the cursor brings up the keyboard | e0a11f2 |
+| A link in the place or the notes was letters in a field | The links stand at the top of the window, to press | A text field cannot be pressed as a link | e0a11f2 |
+| Starts moved to 16:00, Ends stayed at 15:00, and Save refused | The end moves along and keeps the length, over midnight too. An end that was set by hand stays while it is later than the start | An event moved to a later hour needed two changes before it could be saved | 4462af1 |
+| A date field said only its date | The weekday stands beside it | People plan by the weekday *(inferred)* | ae03654 |
+| A second event written while the first was still on its way opened with the first one's words | It starts empty | They were saved already | ae03654 |
+| Cancelling an event that another feature had filled in led to the bare calendar | `newEvent({ onCancel })` leads back to that feature | What was chosen there was gone | 551091a |
 | A click on the dimmed page closed the sheet, whatever was in it; `calendar.js` had its own code for that | `sheetDialogs()` of the design system closes it, only when the press begins and ends outside, and not once something is typed (`data-keep`) | A drag that ended outside, or one tap beside the sheet, threw away what was written | this skill |
 | All day: the times hidden, their room left empty | Each date takes the room of its time | Two holes in the row looked like missing fields *(inferred)* | this skill |
+
+## To-dos and the next event
+
+| Before | After | Why | Where |
+|---|---|---|---|
+| An open to-do that names a day stood only in its log | It stands on that day in the week, the month and the one-day list, as a small quiet square, and leads to its log. It is no event and never goes to Google | The day is where people look for it *(inferred)* | ae03654 |
+| On a phone "Upcoming" is a screen further down | One line over the calendar names the next event within a week. It is drawn with the kept answer, so nothing moves when the new one comes | See what is next without scrolling *(inferred)* | ae03654 |
 
 ## Against the owner's design brief
 
@@ -97,7 +117,20 @@ The brief (written before the build) asked for a few things the result does diff
 | Three meaning colours for event kinds | One colour per owner (team, official, each member) | The team wanted to see whose event it is at a glance; "official" keeps red for deadlines |
 | A "today's status" band with KPIs above the calendar | Removed (f83fdf2) | See "Look" above |
 
+## Left as it is here, though the source went another way
+
+- **Official dates.** The source shows the ones that Google does not hold from the site's own list, and a visit writes nothing
+  (ff3b0fd). Here `autoSeed()` puts them into Google Calendar once per version of the list, so they are in everybody's Google
+  Calendar app too; other skills of this library build on it.
+- **"Click to hide" and the text on the Google Calendar card.** The source took them out (1377a01, fewer words). Here they
+  stay: a new team has not seen the page before *(inferred)*.
+- **All day in the event sheet.** The source leaves the room of the hidden times empty; here each date takes it (see "Event
+  sheet").
+
 ## Small rules that came from bugs
+
+- **The sync note takes its `data-i18n` off when it is written.** `wireLangButton()` writes the words of every element with that
+  attribute, and ran after the first drawing: "Loading" came back over a calendar that was there.
 
 - **The official schedule cannot double.** Fixed ids, plus "skip if a hand-made twin exists", make any number of runs
   safe.

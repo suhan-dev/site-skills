@@ -40,5 +40,6 @@ export function fromGoogle(e) {
   if (allDay) { start = e.start.date; end = addDays((e.end && e.end.date) || addDays(start, 1), -1); if (end < start) end = start; }
   else { const s = zoned(e.start.dateTime), t = zoned((e.end && e.end.dateTime) || e.start.dateTime); start = s.date; startTime = s.time; end = t.date; endTime = t.time; }
   const sh = (e.extendedProperties && e.extendedProperties.shared) || {};
-  return { id: e.id, title: e.summary || "(no title)", allDay, start, end, startTime, endTime, owner: sh.owner || "", author: sh.author || "" };
+  return { id: e.id, title: e.summary || "(no title)", allDay, start, end, startTime, endTime, location: e.location || "", colorId: e.colorId || "",
+    owner: sh.owner || "", author: sh.author || "" };
 }

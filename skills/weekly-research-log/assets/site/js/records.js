@@ -4,9 +4,13 @@
 //
 // A week runs 7 days from its first day. Once its last day has passed in the team's time zone, it is closed: a lock in
 // its tab, a "Closed" line, and no edit links (the record-lock check on GitHub refuses edits too).
-import { $, esc, todayIn, diffDays, addDays, md, dow, GCOLORS, keepPairs, sideStrip } from "./rec-util.js";
+//
+// Over the logs stand the week's to-dos, taken out of the logs' own task lists (todos.js).
+import { $, esc, todayIn, diffDays, addDays, md, dow, GCOLORS, nm, keepPairs, sideStrip } from "./rec-util.js";
 import { t, dShort, dLong, dayName } from "./rec-strings.js";
 import { renderMd, isBlank } from "./md.js";
+import { todoBlock } from "./todos.js";
+import { fileOf, notLoaded, waiting } from "./load.js"; // team-site-design-system
 
 // Templates for a new file (GitHub's new-file page opens with them). Change them to the team's own headings;
 // keep them in the team's documentation language: they do not follow the EN | KO button.
@@ -47,6 +51,13 @@ const PERSON_TPL = (w, name) => `# ${name} · Week ${w.no} (${md(w.date)})
 -
 `;
 
+// The first heading of a log repeats what stands over it: the week, the date, whose it is, and the title of the week ("# Week 3 ·
+// 1.19 (Tue) — Model vs data"). It is left out, unless it says something more.
+export const withoutHead = (md, known) => String(md || "").replace(/^\s*#[ \t]+(.*)\n?/, (all, h) => {
+  const more = known.filter(Boolean).reduce((s, x) => s.split(x).join(" "), h).replace(/week\s*\d+|\d+\s*주차|\([^)]*\)|\d+[./]\d+/gi, " ");
+  return /[\p{L}\p{N}]/u.test(more) ? all : "";
+});
+
 const LOCK = `<svg class="lk" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 7V5.5a3.5 3.5 0 0 1 7 0V7"/><rect x="3" y="7" width="10" height="7" rx="1.6"/></svg>`;
 const EXT = `<span class="ext" aria-hidden="true">↗</span>`;
 
@@ -64,27 +75,18 @@ export function createRecords(ctx) {
   const repo = team.repo, branch = team.branch || "main";
   const gh = (kind, path) => `https://github.com/${repo}/${kind}/${branch}/${path.split("/").map(encodeURIComponent).join("/")}`;
   const ghNew = (dir, name, value) => `https://github.com/${repo}/new/${branch}/${dir.split("/").map(encodeURIComponent).join("/")}?filename=${encodeURIComponent(name)}&value=${encodeURIComponent(value)}`;
-  const nm = (m) => m.name || m.en || m.id;
   let data = null;
   let cur = 0;
   let person = null;
+  let shown = ""; // what #week-body holds
   let seq = 0; // the newest drawing of a week: an older one that is still waiting for its math gives up
 
   const today = () => todayIn(data && data.timeZone);
   // closed once the week's last day has passed (team time): the same rule as tools/check_record_lock.py and weeks.py
   const isLocked = (w) => today() > w.end;
 
-  async function ensure() {
-    if (data) return data;
-    try {
-      const r = await fetch(dataUrl, { cache: "no-cache" });
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      data = await r.json();
-    } catch (e) {
-      data = { weeks: [], error: e.message };
-    }
-    return data;
-  }
+  const file = fileOf(dataUrl, (d) => Array.isArray(d.weeks));
+  const ensure = async () => (data = await file()); // null when it did not come. A page may ask before the tab is pressed
 
   // the week that holds today; before the first week, the first week with a folder; after the last, the last
   function defaultWeek() {
@@ -113,7 +115,8 @@ export function createRecords(ctx) {
     sideStrip($("#week-tabs"), $(`#week-tabs [data-week="${cur}"]`));
   }
 
-  async function docCard(title, file, dir, newLink, locked) {
+  // chat: the data-chat-page / data-chat-title attributes that let the text take comments (team-chat). known: what the first heading may repeat
+  async function docCard(title, file, dir, newLink, locked, chat = "", known = []) {
     const head = `<header><h3>${esc(title)}</h3><span class="sp"></span>
       ${file && !locked ? `<a href="${gh("edit", file.path)}" target="_blank" rel="noopener">${esc(t("rec.edit"))}${EXT}</a>` : ""}
       ${file && locked ? `<a href="${gh("blob", file.path)}" target="_blank" rel="noopener">${esc(t("rec.viewGh"))}${EXT}</a>` : ""}</header>`;
@@ -123,24 +126,25 @@ export function createRecords(ctx) {
     if (isBlank(file.md)) {
       return `<article class="doc-card">${head}<div class="empty-box"><p>${esc(locked ? t("rec.blankLocked") : t("rec.blank"))}</p>${locked ? "" : `<a class="btn ghost small" href="${gh("edit", file.path)}" target="_blank" rel="noopener">${esc(t("rec.write"))}${EXT}</a>`}</div></article>`;
     }
-    const html = await renderMd(file.md, { dir, repo, branch, imgBase });
-    return `<article class="doc-card">${head}<div class="doc">${html}</div></article>`;
+    const html = await renderMd(withoutHead(file.md, known), { dir, repo, branch, imgBase });
+    return `<article class="doc-card">${head}<div class="doc"${chat}>${html}</div></article>`;
   }
 
   async function renderWeek() {
     const my = ++seq;
     const w = data.weeks[cur];
     const body = $("#week-body");
-    if (!w) { body.innerHTML = `<div class="empty-box">${esc(data.error ? t("rec.loadFail", { m: data.error }) : t("rec.none"))}</div>`; return; }
+    if (!w) { shown = ""; body.innerHTML = `<div class="empty-box">${esc(t("rec.none"))}</div>`; return; }
     const repoLink = $("#rec-repo");
-    if (repoLink) repoLink.href = gh("tree", "logs");
+    if (repoLink) repoLink.href = gh("tree", w.exists ? w.dir : "logs"); // the one folder button: this week's
     const title = w.title ? ` <span class="wk-sub">— ${esc(w.title)}</span>` : "";
     const members = team.members;
     const mine = me();
     if (!person || !members.some((m) => m.id === person)) person = mine && members.some((m) => m.id === mine.id) ? mine.id : members[0].id;
 
     const locked = isLocked(w);
-    const teamCard = await docCard(t("rec.teamCard"), w.team, w.dir, ghNew(w.dir, "team.md", teamTpl(w)), locked);
+    const chatAt = (who, label) => ` data-chat-page="log/${w.no}/${who}" data-chat-title="${esc(`Week ${w.no} · ${label}`)}"`;
+    const teamCard = await docCard(t("rec.teamCard"), w.team, w.dir, ghNew(w.dir, "team.md", teamTpl(w)), locked, chatAt("team", "Team notes"), [w.title]);
     const m = members.find((x) => x.id === person);
     const pf = (w.people || {})[person];
     const personHtml = await (async () => {
@@ -152,7 +156,7 @@ export function createRecords(ctx) {
         if (locked) return `<div class="empty-box"><p>${esc(t("rec.blankLocked"))}</p></div>`;
         return `<div class="empty-box"><p>${esc(t("rec.blank"))}</p><a class="btn ghost small" href="${gh("edit", pf.path)}" target="_blank" rel="noopener">${esc(t("rec.write"))}${EXT}</a></div>`;
       }
-      return `<div class="doc">${await renderMd(pf.md, { dir: w.dir, repo, branch, imgBase })}</div>`;
+      return `<div class="doc"${chatAt(m.id, nm(m))}>${await renderMd(withoutHead(pf.md, [m.full, m.en, m.name]), { dir: w.dir, repo, branch, imgBase })}</div>`;
     })();
     const ptabs = members.map((x) => {
       const f = (w.people || {})[x.id];
@@ -160,12 +164,14 @@ export function createRecords(ctx) {
       return `<button type="button" role="tab" data-person="${esc(x.id)}" aria-selected="${x.id === person}" class="${empty ? "empty" : ""}" style="--c:${GCOLORS[x.colorId] || "var(--ink4)"}">${esc(nm(x))}</button>`;
     }).join("");
     const editLink = pf ? (locked ? `<a href="${gh("blob", pf.path)}" target="_blank" rel="noopener">${esc(t("rec.viewGh"))}${EXT}</a>` : `<a href="${gh("edit", pf.path)}" target="_blank" rel="noopener">${esc(t("rec.edit"))}${EXT}</a>`) : "";
-    const td = today();
+    // the list's own link: my file when it holds some of them, else the team's
+    const editTodos = (files) => { const f = mine && files.includes(mine.id) ? w.people[mine.id] : w.team || (w.people || {})[files[0]]; return f ? `<a href="${gh("edit", f.path)}" target="_blank" rel="noopener">${esc(t("rec.edit"))}${EXT}</a>` : ""; };
+    const td = today(), days = { a: esc(dLong(w.date)), b: esc(dLong(w.end)) }; // the week and when it closes, in one line
     const state = locked
-      ? `<div class="wk-state locked">${LOCK}<span>${t("rec.stLocked", { d: esc(dLong(w.end)) })}</span></div>`
+      ? `<div class="wk-state locked">${LOCK}<span>${t("rec.stLocked", days)}</span></div>`
       : td >= w.date
-        ? `<div class="wk-state open"><i></i><span>${t("rec.stOpen", { d: esc(dLong(w.end)) })}</span></div>`
-        : `<div class="wk-state soon"><i></i><span>${t("rec.stSoon", { a: esc(dLong(w.date)), b: esc(dLong(w.end)) })}</span></div>`;
+        ? `<div class="wk-state open"><i></i><span>${t("rec.stOpen", days)}</span></div>`
+        : `<div class="wk-state soon"><i></i><span>${t("rec.stSoon", days)}</span></div>`;
 
     let extra = "";
     if (w.extra && w.extra.length) {
@@ -173,20 +179,38 @@ export function createRecords(ctx) {
     }
 
     if (my !== seq) return;
-    body.innerHTML = `
-      <div class="wk-top"><div><div class="meta">${esc(dLong(w.date))} – ${esc(dLong(w.end))} · ${esc(w.dir)}/</div><h2>${esc(t("rec.week", { n: w.no }))}${title}</h2></div>
-        ${w.exists ? `<a class="btn ghost small" href="${gh("tree", w.dir)}" target="_blank" rel="noopener">${esc(t("rec.folder"))}${EXT}</a>` : ""}</div>
+    const html = `
+      <div class="wk-top"><h2>${esc(t("rec.week", { n: w.no }))}${title}</h2></div>
       ${state}
+      ${todoBlock(w, team, locked ? null : editTodos)}
       <div class="wk-grid">
         ${teamCard}
         <article class="doc-card"><nav class="person-tabs" role="tablist" aria-label="${esc(t("rec.personal"))}">${ptabs}<span class="sp"></span>${editLink}</nav>${personHtml}</article>
       </div>${extra}`;
+    if (body.firstChild && html === shown) return; // the same page again: it is not drawn a second time
+    shown = html;
+    body.innerHTML = html;
     keepPairs(body);
   }
 
-  // show(n): week n (from the address, "#records/3"); show(): the week that holds today
-  async function show(weekNo) {
+  // another week, picked while reading further down: start at its first line, right under the week tabs that stay on top
+  function toTop() {
+    const strip = $("#week-tabs").parentElement, head = document.querySelector(".bar");
+    if (!strip.classList.contains("stick")) return;
+    strip.style.position = "static";
+    const y = strip.getBoundingClientRect().top + scrollY - (head ? head.offsetHeight : 0);
+    strip.style.position = "";
+    if (scrollY > y) scrollTo(0, y);
+  }
+
+  // show(n): week n (from the address, "#records/3"); show(n, id): with that member's log ("#records/3/alex"); show(): the week that
+  // holds today
+  async function show(weekNo, who) {
+    waiting($("#week-body"));
     await ensure();
+    $("#week-table").hidden = !data;
+    if (!data) { shown = ""; $("#week-tabs").innerHTML = ""; notLoaded($("#week-body"), () => show(weekNo, who)); return; }
+    if (who && team.members.some((m) => m.id === who)) person = who;
     if (weekNo != null) {
       const i = data.weeks.findIndex((w) => w.no === +weekNo);
       cur = i >= 0 ? i : defaultWeek();
@@ -204,7 +228,7 @@ export function createRecords(ctx) {
       cur = +wb.dataset.week;
       if (hash) history.replaceState(null, "", `${hash}${data.weeks[cur].no}`);
       renderTabs();
-      renderWeek();
+      renderWeek().then(toTop);
       return;
     }
     const pb = e.target.closest("#week-body [data-person]");

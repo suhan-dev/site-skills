@@ -1,0 +1,18 @@
+{
+  "topics": [
+    { "en": "{{TOPIC_1_EN}}", "ko": "{{TOPIC_1_KO}}" },
+    { "en": "{{TOPIC_2_EN}}", "ko": "{{TOPIC_2_KO}}" },
+    { "en": "Other", "ko": "기타" }
+  ],
+  "evidence": {
+    "measurement": { "en": "Measurement", "ko": "측정" },
+    "simulation": { "en": "Simulation", "ko": "시뮬레이션" },
+    "model": { "en": "Model", "ko": "모델" },
+    "method": { "en": "Method", "ko": "방법" },
+    "review": { "en": "Review", "ko": "리뷰" }
+  },
+  "read": ["full text", "part", "abstract"],
+  "orgs": [],
+  "surveys": [],
+  "never": {}
+}

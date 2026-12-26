@@ -1,5 +1,6 @@
-// Offline tests for the words of the bell's sheet and the "Add to Home Screen" pop-up: both languages hold the same keys, the
-// markup and push.js use only keys that exist, and the Korean keeps to its tone. No browser, no network, no libraries.
+// Offline tests for the words of the bell's sheet, Lately, the notices, the "Add to Home Screen" sheet, the installed app's question
+// and the test window: both languages hold the same keys, the markup and the scripts use only keys that exist, and the Korean
+// keeps to its tone. No browser, no network, no libraries.
 //   node assets/demo/test-words.mjs        (Node 20.6+)
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -30,10 +31,11 @@ eq(keys.filter((k) => /[!！]|당신|(?<![필개주중])요(?=[\s.,?…)<]|$)/.t
 eq(keys.filter((k) => k in D.en), [], "no word says again what the design system's table has (bell, close, logout)");
 
 /* ---------- every key that is used has its words ---------- */
-const markup = read("../site/push-dialogs.html"), js = read("../site/js/push.js");
+const markup = read("../site/push-dialogs.html");
+const js = ["push.js", "lately.js", "notices.js", "push-test.js"].map((f) => read("../site/js/" + f)).join("\n");
 const inMarkup = [...markup.matchAll(/data-i18n(?:-\w+)?="([\w.]+)"/g)].map((m) => m[1]);
-const inJs = [...js.matchAll(/"((?:push|install)\.[A-Za-z0-9]+)"/g)].map((m) => m[1]);
-eq([...inMarkup, ...inJs].filter((k) => !(k in en) && !(k in D.en)), [], "the markup and push.js use no key without words");
+const inJs = [...js.matchAll(/"((?:push|install|ask|test|late|guide)\.[A-Za-z0-9]+)"/g)].map((m) => m[1]);
+eq([...inMarkup, ...inJs].filter((k) => !(k in en) && !(k in D.en)), [], "the markup and the scripts use no key without words");
 eq(keys.filter((k) => !inMarkup.includes(k) && !inJs.includes(k)), [], "and no word is left over");
 
 console.log(`${failed ? "✗" : "✓"} ${passed} passed, ${failed} failed`);

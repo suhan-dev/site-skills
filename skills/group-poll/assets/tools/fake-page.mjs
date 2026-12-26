@@ -17,6 +17,7 @@ class El {
   removeAttribute(k) { this.attrs.delete(k); }
   toggleAttribute(k, v = !this.attrs.has(k)) { if (v) this.attrs.set(k, ""); else this.attrs.delete(k); return v; }
   get id() { return this.getAttribute("id") || ""; }
+  get name() { return this.getAttribute("name") || ""; }
   get className() { return this.getAttribute("class") || ""; }
   set className(v) { this.setAttribute("class", v); }
   get classList() {
@@ -58,6 +59,7 @@ class El {
   getBoundingClientRect() { return { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 }; }
   focus() { document.activeElement = this; }
   blur() {}
+  select() {}
   setPointerCapture() {}
   showModal() { if (this.open) throw new Error("already open"); this.open = true; }
   close() { if (this.open) { this.open = false; setTimeout(() => (this.on.close || []).forEach((f) => f({ target: this })), 0); } }
@@ -65,7 +67,7 @@ class El {
   get form() { return this.closest("form"); }
 }
 for (const k of ["hidden", "disabled"]) Object.defineProperty(El.prototype, k, { get() { return this.attrs.has(k); }, set(v) { this.toggleAttribute(k, !!v); } });
-Object.defineProperty(El.prototype, "value", { get() { return this.val ?? this.getAttribute("value") ?? ""; }, set(v) { this.val = String(v); } });
+Object.defineProperty(El.prototype, "value", { get() { return this.val ?? this.getAttribute("value") ?? (this.tag === "select" ? (this.querySelector("option[selected]") || this.querySelector("option") || {}).value : "") ?? ""; }, set(v) { this.val = String(v); } });
 
 /** A selector cut at a character that is not inside brackets. */
 function cut(s, at) {

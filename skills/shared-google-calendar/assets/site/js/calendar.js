@@ -12,6 +12,8 @@
 // isActive(): is the calendar the tab on screen (arrow keys and polling only then). Default: always.
 // frame:    the element the page starts in (fit() measures from its top). Default: #app, else <html>.
 // polls():  optional, the group-poll skill's createPolls() result: its open polls stand first in "Upcoming".
+// todos():  optional, the open to-dos of the logs (weekly-research-log, todos.js openTodos()): [{ text, who, from, href }]. One
+//           that names a day in its words stands on that day; from is the first day of the week whose log it is in.
 // onEvents(state): optional, called after every render (for a status band, notifications …).
 //
 // What makes it quick
@@ -20,9 +22,11 @@
 //   - One request covers the weeks around today (BACK days before, AHEAD after). The grid and "Upcoming" both come from
 //     it, so ‹ › inside it draw at once. A week further away is asked for by itself.
 //   - The last answer is kept in this browser and drawn first at the next opening, read only, until the new one is there.
-//   - A save shows at once: Google returns the event as it was stored, and that goes into what is loaded.
-import { $, $$, esc, api, todayYMD, ymd, parse, dow, addDays, diffDays, pad2, nowMins, clock, GCOLORS, getPref, setPref, KEPT } from "./cal-util.js";
-import { t, L, errText, dows, dShort, dLong, monthTitle, daySpan, monthSpan, stamp, locale } from "./cal-strings.js";
+//   - What is saved or deleted here shows at once (ops), and is taken back when the server refuses it. What was typed into the
+//     event window and not saved is there again when the same window opens the next time (drafts).
+import { $, $$, esc, api, todayYMD, zoneDay, nowHM, ymd, parse, dow, addDays, diffDays, pad2, nowMins, clock, GCOLORS, getPref, setPref, KEPT, DRAFT } from "./cal-util.js";
+import { t, L, errText, dows, dShort, dLong, dayText, monthTitle, daySpan, monthSpan, stamp, paintWeekdays } from "./cal-strings.js";
+import { endAfter, linksIn, dueIn, nextOf } from "./evrules.js";
 import { MAX_LANES, DAY0, off, calToday, place, layoutWeek, packDay, monthLanes, onDay } from "./cal-layout.js";
 import { PREF_PREFIX } from "./cal-config.js";
 
@@ -36,7 +40,7 @@ function readKept() {
   } catch (e) { /* not ours, or cut short: do without */ }
   return null;
 }
-const NO_ACCESS = /^(google-(auth|401|403|404)|sa-)/; // the site can't read the calendar any more: nothing of it stays on the screen
+const NO_ACCESS = /^(google-40[134]|sa-)/; // the site can't read the calendar any more: nothing of it stays on the screen
 const HOUR_PX = 46; // week view: height of one hour
 const weekStart = (d) => addDays(d, -dow(d)); // weeks start on Sunday
 // Phones fit the whole week into the screen width (same width as the phone blocks in calendar.css)
@@ -47,7 +51,7 @@ const PH_LINE = 13, PH_TIME = 12, PH_PAD = 4;
 
 export function createCalendar(ctx) {
   // chat (optional): the team-chat skill's createChat() result. With it, the event sheet shows a Comment button.
-  const { owners, me = () => null, nameOf = (x) => x, isActive = () => true, chat = null, polls = () => null } = ctx;
+  const { owners, me = () => null, nameOf = (x) => x, isActive = () => true, chat = null, polls = () => null, todos: toDos = () => [] } = ctx;
   const frame = ctx.frame || document.getElementById("app") || document.documentElement;
   const ownerById = Object.fromEntries(owners.map((o) => [o.id, o]));
   const ownerByColor = Object.fromEntries(owners.map((o) => [o.colorId, o]));
@@ -57,16 +61,16 @@ export function createCalendar(ctx) {
     view: getPref(PREF_PREFIX + "view") === "month" ? "month" : "week", // week (default) | month
     ws: weekStart(calToday()), // first day (Sunday) of the week shown in week view
     events: [], upcoming: [], // out of what is loaded: the grid's, and the next UP_DAYS days'
-    pool: null, // { from, to, events }: the window around today, as loaded (or as kept from the last visit)
+    pool: null, // { from, to, at, events }: the window around today, as loaded (or as kept from the last visit). at: when it was read
     far: null,  // { from, to, events }: a grid outside that window
     kept: null, // the calendar's name and id from the last visit, until /api/status answers
     status: null, mode: "loading", // loading | live | preview | error
     hidden: new Set((getPref(PREF_PREFIX + "hidden") || "").split(",").filter(Boolean)),
-    lastSync: 0, busy: false, again: false, editing: null, wish: null,
+    lastSync: 0, busy: false, again: false, editing: null,
   };
 
   const kept = readKept();
-  if (kept) { S.pool = { from: kept.from, to: kept.to, events: kept.events }; S.kept = kept.cal || null; }
+  if (kept) { S.pool = { from: kept.from, to: kept.to, at: kept.at, events: kept.events }; S.kept = kept.cal || null; }
 
   const ownerOf = (ev) => ownerById[ev.owner] || ownerByColor[ev.colorId] || ownerById.team || owners[0];
   const colorOf = (ev) => GCOLORS[ev.colorId] || GCOLORS[ownerOf(ev).colorId] || GCOLORS[9];
@@ -97,31 +101,35 @@ export function createCalendar(ctx) {
     try { return (await api("/api/seed")).events; } catch (e) { return []; }
   }
 
-  // the grid's and Upcoming's events, out of what is loaded; false while the grid in view is not loaded
+  // What was saved or deleted here, drawn over what Google has said so far: { id, ev (null: deleted), at (0 until the server
+  // has taken it) }. Each goes with the first list that was asked for after that.
+  let ops = [], opN = 0;
+  const withOps = (list) => (ops.length ? [...list.filter((e) => !ops.some((o) => o.id === e.id)), ...ops.filter((o) => o.ev).map((o) => o.ev)] : list);
+
+  // the grid's and Upcoming's events, out of what is loaded; the grid stays as it is while the dates in view are not there yet
   function pick() {
     const today = todayYMD(), g = gridRange(), gTo = addDays(g.end, 1); // the last day runs to DAY0 the next morning
     const src = [S.pool, S.far].find((r) => r && g.start >= r.from && gTo <= r.to);
-    if (src) S.events = src.events.filter((e) => e.end >= g.start && e.start <= gTo);
-    if (S.pool) S.upcoming = S.pool.events.filter((e) => e.end >= today && e.start <= addDays(today, UP_DAYS));
-    return !!src;
+    if (src) S.events = withOps(src.events).filter((e) => e.end >= g.start && e.start <= gTo);
+    if (S.pool) S.upcoming = withOps(S.pool.events).filter((e) => e.end >= today && e.start <= addDays(today, UP_DAYS));
   }
 
   async function fetchEvents() {
-    const today = todayYMD(), g = gridRange(), gTo = addDays(g.end, 1);
+    const today = todayYMD(), g = gridRange(), gTo = addDays(g.end, 1), asked = Date.now();
     const base = { from: addDays(today, -BACK), to: addDays(today, AHEAD) };
     const near = g.start >= base.from && gTo <= base.to;
     const [b, a] = await Promise.all([
       api(`/api/events?from=${base.from}&to=${base.to}`),
       near ? null : api(`/api/events?from=${g.start}&to=${gTo}`),
     ]);
-    return { pool: { ...base, events: b.events }, far: a ? { from: g.start, to: gTo, events: a.events } : null };
+    return { asked, pool: { ...base, at: Date.now(), events: b.events }, far: a ? { from: g.start, to: gTo, events: a.events } : null };
   }
 
   function keep() {
     const st = S.status || {};
     const cal = st.calendarId ? { id: st.calendarId, name: st.calendarName || "" } : S.kept;
     try {
-      const body = JSON.stringify({ v: KEPT_V, at: Date.now(), from: S.pool.from, to: S.pool.to, events: S.pool.events, cal });
+      const body = JSON.stringify({ v: KEPT_V, at: S.pool.at, from: S.pool.from, to: S.pool.to, events: S.pool.events, cal });
       if (body.length <= KEPT_MAX) setPref(KEPT, body);
     } catch (e) { /* works without it */ }
   }
@@ -136,8 +144,8 @@ export function createCalendar(ctx) {
   }
 
   async function load({ quiet = false } = {}) {
-    // one request at a time; a load asked for meanwhile (other dates in view) runs right after
-    if (S.busy) { S.again = true; return; }
+    // one request at a time; a load asked for meanwhile (other dates in view) runs right after, and is waited for
+    if (S.busy) { S.again = true; return settle(); }
     S.busy = true;
     setSync(quiet ? null : "busy");
     const wasLive = S.mode === "live";
@@ -150,8 +158,9 @@ export function createCalendar(ctx) {
       if (got) {
         S.pool = got.pool;
         S.far = got.far;
+        ops = ops.filter((o) => !o.at || o.at > got.asked);
         S.mode = "live";
-        S.lastSync = Date.now();
+        S.lastSync = S.pool.at;
         keep();
         if (stP) stP.then(statusLanded);
       } else {
@@ -162,6 +171,7 @@ export function createCalendar(ctx) {
         if (S.pool && (st.noApi || (st.configured && !NO_ACCESS.test(st.code || "")))) throw err;
         const seed = await seedPreview();
         S.pool = S.far = null;
+        ops = [];
         setPref(KEPT, ""); // the kept copy is not the calendar any more
         S.events = seed;
         S.upcoming = seed;
@@ -174,34 +184,47 @@ export function createCalendar(ctx) {
       S.busy = false;
     }
     render();
-    // an event opened from the kept copy was read only: now that the calendar answered, it can be edited
-    if (!wasLive && S.mode === "live" && dlg.open && S.editing) openEditor(findEv(S.editing.id, S.editing.start) || S.editing);
-    if (S.wish && S.mode !== "loading") { const w = S.wish; S.wish = null; if (!dlg.open) openEditor(null, w); }
+    if (!wasLive) nowLive();
     if (S.again) { S.again = false; load({ quiet: true }); }
+  }
+  // The first answer: an event or a day that was opened from the kept copy was read only and can be changed now, and a new event
+  // that was asked for meanwhile opens.
+  let wanted = null;
+  function nowLive() {
+    const go = wanted;
+    wanted = null;
+    if (S.mode === "live" && dlg.open && S.editing && $("#ev-save").hidden) openEditor(findEv(S.editing.id, S.editing.start) || S.editing);
+    if (dayDlg.open) drawDay();
+    if (go && !document.querySelector("dialog[open]")) go();
+  }
+
+  // The open to-dos that name a day in their words, as marks on that day. They are no events, and Google never sees them. The words
+  // are looked through once per list: todos() gives the same array while nothing has changed.
+  let todoList = null, todos = [];
+  function readTodos() {
+    const list = toDos() || [];
+    if (list === todoList) return;
+    todoList = list;
+    todos = list.map((x) => ({ x, day: dueIn(x.text, x.from) })).filter((o) => o.day)
+      .map(({ x, day }) => ({ id: `todo ${x.who} ${x.text}`, title: x.text, allDay: true, start: day, end: day, startTime: "", endTime: "", location: "", owner: x.who, todo: x.href }));
   }
 
   /* ---------- drawing ---------- */
   function setSync(kind) {
-    const el = $("#sync");
-    if (!el) return;
-    if (kind === "busy") {
-      el.className = "sync busy";
-      el.lastElementChild.textContent = t("sync.busy");
-      return;
-    }
-    if (S.mode === "live") {
-      el.className = "sync ok";
-      el.lastElementChild.textContent = t("sync.ok", { t: clock(S.lastSync, locale()) });
-      el.title = t("sync.okTitle");
-    } else if (S.mode === "preview") {
-      el.className = "sync warn";
-      el.lastElementChild.textContent = t("sync.preview");
-      el.title = "";
-    } else if (S.mode === "error") {
-      el.className = "sync bad";
-      el.lastElementChild.textContent = t("sync.error");
-      el.title = "";
-    }
+    const el = $("#sync"), day = S.pool && zoneDay(S.pool.at);
+    const [look, words, tip = ""] = !el ? []
+      // what is on the screen is from before: when it was read
+      : S.pool && S.mode !== "live" ? [S.mode === "error" ? "bad" : "busy", t("sync.kept", { t: day === todayYMD() ? clock(S.pool.at) : dayText(day) })]
+      : kind === "busy" ? ["busy", t("sync.busy")]
+      : S.mode === "live" ? ["ok", t("sync.ok", { t: clock(S.lastSync) }), t("sync.okTitle")]
+      : S.mode === "preview" ? ["warn", t("sync.preview")]
+      : S.mode === "error" ? ["bad", t("sync.error")] : [];
+    if (!look) return; // "Loading", as the page has it
+    const say = el.lastElementChild;
+    say.removeAttribute("data-i18n"); // its words are written here from now on, or the page would put "Loading" back
+    el.className = `sync ${look}`;
+    say.textContent = words;
+    el.title = tip;
   }
 
   function render() {
@@ -230,6 +253,7 @@ export function createCalendar(ctx) {
   function evButton(it, weekStart) {
     const e = it.e;
     const col = colorOf(e);
+    if (e.todo) return `<a href="${esc(e.todo)}" class="ev todo" style="--c:${col};grid-column:${it.s + 1}/${it.en + 2};grid-row:${it.lane + 1}" title="${esc(`${t("cal.todo")}: ${e.title}`)}"><span class="t">${esc(e.title)}</span></a>`;
     const contL = place(e).ds < weekStart;
     const contR = place(e).de > addDays(weekStart, 6);
     const cls = ["ev", it.bar ? "allday" : "timed"];
@@ -273,6 +297,7 @@ export function createCalendar(ctx) {
 
   function renderGrid() {
     pick();
+    readTodos();
     paintView();
     if (S.view === "week") { renderWeekView(); return; }
     $("#cal-title").textContent = phone() ? shortTitle(ymd(S.y, S.m, 1), ymd(S.y, S.m, 1)) : monthTitle(S.y, S.m);
@@ -282,7 +307,7 @@ export function createCalendar(ctx) {
     let html = `<div class="dow">${dows().map((d) => `<span>${d}</span>`).join("")}</div>`;
     for (let w = 0; w < g.weeks; w++) {
       const ws = addDays(g.start, w * 7);
-      const { items, hiddenPerDay } = layoutWeek(ws, S.events, visible, lanes);
+      const { items, hiddenPerDay } = layoutWeek(ws, [...S.events, ...todos], visible, lanes);
       let days = "";
       for (let i = 0; i < 7; i++) {
         const d = addDays(ws, i);
@@ -363,7 +388,7 @@ export function createCalendar(ctx) {
     const keep = old && old.dataset.ws === ws ? { top: old.scrollTop } : null;
 
     // all-day row: all-day events and anything that runs over more than one calendar day
-    const bars = S.events.filter((e) => !place(e).grid);
+    const bars = [...S.events.filter((e) => !place(e).grid), ...todos];
     const { items, hiddenPerDay } = layoutWeek(ws, bars, visible);
     const allDay = items.filter((it) => it.lane < MAX_LANES).map((it) => evButton(it, ws)).join("");
 
@@ -477,7 +502,7 @@ export function createCalendar(ctx) {
   }
   if (window.ResizeObserver) {
     const ro = new ResizeObserver(() => fit());
-    [$(".cal-head"), $("#cal-banner"), $("#poll-bar"), $(".bar")].forEach((el) => el && ro.observe(el));
+    [$(".cal-head"), $("#cal-banner"), $("#poll-bar"), $("#next-line"), $(".bar")].forEach((el) => el && ro.observe(el));
   }
   addEventListener("resize", fit);
 
@@ -503,17 +528,17 @@ export function createCalendar(ctx) {
 
   function evMeta(e) {
     const bits = [];
-    if (!e.allDay && e.startTime) bits.push(e.start === e.end ? `${e.startTime}–${e.endTime}` : `${dShort(e.start)} ${e.startTime} → ${dShort(e.end)} ${e.endTime}`);
-    else if (e.start !== e.end) bits.push(`${dShort(e.start)} → ${dShort(e.end)}`);
+    if (!e.allDay && e.startTime) bits.push(e.start === e.end ? `${e.startTime}–${e.endTime}` : `${dayText(e.start)} ${e.startTime} → ${dayText(e.end)} ${e.endTime}`);
+    else if (e.start !== e.end) bits.push(`${dayText(e.start)} → ${dayText(e.end)}`);
     else bits.push(t("cal.allday"));
     if (e.location) bits.push(e.location);
     return bits.join(" · ");
   }
 
   function listItems(evs) {
-    return evs.map((e) => `<li><button type="button" data-ev="${esc(e.id)}" data-st="${e.start}" style="--c:${colorOf(e)}">
+    return evs.map((e) => `<li>${e.todo ? `<a class="todo" href="${esc(e.todo)}" style="--c:${colorOf(e)}">` : `<button type="button" data-ev="${esc(e.id)}" data-st="${e.start}" style="--c:${colorOf(e)}">`}
       <span class="up-d"><b>${stamp(e.start).big}</b>${esc(stamp(e.start).mon)}</span>
-      <span class="up-t"><span class="tt"><span>${esc(e.title)}</span></span><span class="mt">${esc(`${stamp(e.start).dow} · ${evMeta(e)}`)}</span></span></button></li>`).join("");
+      <span class="up-t"><span class="tt"><span>${esc(e.title)}</span></span><span class="mt">${esc(e.todo ? `${t("cal.todo")} · ${L(ownerOf(e).label)}` : `${e.start === e.end ? `${stamp(e.start).dow} · ` : ""}${evMeta(e)}`)}</span></span></${e.todo ? "a" : "button"}></li>`).join("");
   }
 
   function renderSide() {
@@ -525,6 +550,15 @@ export function createCalendar(ctx) {
     // the open polls come first (group-poll), at most three, so the list keeps its length and the column its height
     const asks = (polls() ? polls().lines() : []).slice(0, 3);
     $("#up-list").innerHTML = asks.join("") + (up.length ? listItems(up.slice(0, 7 - asks.length)) : asks.length ? "" : `<li class="up-empty">${esc(t("side.none"))}</li>`);
+
+    // phones: the next event in a line over the calendar, because the list is a screen further down. Drawn from the kept copy too
+    const line = $("#next-line"), next = line && nextOf(S.upcoming.filter(visible), today, nowHM());
+    if (line) line.hidden = !next;
+    if (next) {
+      line.dataset.ev = next.id;
+      line.dataset.st = next.start;
+      line.innerHTML = `<b>${esc(t("cal.nextUp"))}</b><span>${esc(`${next.start === today ? t("cal.today") : dayText(next.start)}${next.allDay ? "" : ` ${next.startTime}`} · ${next.title}`)}</span>`;
+    }
 
     $("#legend").innerHTML = owners.map((o) => `<button type="button" data-owner="${o.id}" class="${S.hidden.has(o.id) ? "off" : ""}" style="--c:${GCOLORS[o.colorId]}" aria-pressed="${!S.hidden.has(o.id)}">${esc(L(o.label))}</button>`).join("");
 
@@ -554,48 +588,22 @@ export function createCalendar(ctx) {
   const form = $("#ev-form");
   const f = (n) => form.elements[n];
 
-  function paintOwners() {
-    const cur = (form.querySelector("input[name=owner]:checked") || {}).value;
-    $("#owner-seg").innerHTML = owners.map((o) => `<label style="--c:${GCOLORS[o.colorId]}"><input type="radio" name="owner" value="${o.id}"${o.id === cur ? " checked" : ""}><span>${esc(L(o.label))}</span></label>`).join("");
-  }
-  paintOwners();
+  $("#owner-seg").innerHTML = owners.map((o) => `<label style="--c:${GCOLORS[o.colorId]}"><input type="radio" name="owner" value="${o.id}"><span>${esc(L(o.label))}</span></label>`).join("");
 
-  function syncAllDay() {
-    $(".dt-row", form).classList.toggle("allday", f("allDay").checked);
-  }
-
-  function openEditor(ev, defaults = {}) {
-    if (S.mode === "loading" && !ev) { S.wish = defaults; return; } // the kept answer is on the screen: opens with the new one, in a moment
-    if (!writable() && !ev) { flashBanner(); return; }
-    S.editing = ev || null;
-    form.reset();
-    $("#ev-err").textContent = "";
-    const del = $("#ev-del");
-    del.classList.remove("armed");
-    del.textContent = t("ev.delete");
-    const today = todayYMD();
-    const v = ev || {
-      title: "", allDay: defaults.allDay ?? false, start: defaults.date || today, end: defaults.endDate || defaults.date || today,
-      startTime: defaults.startTime || "14:00", endTime: defaults.endTime || "15:00", location: "", memo: "",
-      owner: me() ? me().id : "team",
-    };
-    $("#ev-dlg-h").textContent = ev ? (writable() ? t("ev.edit") : t("ev.view")) : t("ev.new");
-    f("title").value = v.title;
-    f("allDay").checked = !!v.allDay;
-    f("start").value = v.start;
-    f("end").value = v.end;
-    f("startTime").value = v.startTime || "14:00";
-    f("endTime").value = v.endTime || "15:00";
-    f("location").value = v.location || "";
-    f("memo").value = v.memo || "";
-    const own = ev ? ownerOf(ev).id : v.owner;
-    const r = form.querySelector(`input[name=owner][value="${own}"]`) || form.querySelector("input[name=owner]");
-    r.checked = true;
-    syncAllDay();
-    del.hidden = !(ev && writable());
-    const gl = $("#ev-glink");
-    gl.hidden = !(ev && ev.link);
-    if (ev && ev.link) gl.href = ev.link;
+  // The window's own words, from what it shows and how far its buttons are. Drawn again when the language changes while it is
+  // open: the fields are not touched, so nothing typed is lost.
+  let evErr = null; // says what went wrong
+  function evWords() {
+    const ev = S.editing, del = $("#ev-del");
+    $("#ev-dlg-h").textContent = t(!ev ? "ev.new" : writable() ? "ev.edit" : "ev.view");
+    del.textContent = t(del.classList.contains("armed") ? "ev.deleteSure" : "ev.delete");
+    $$("#owner-seg span").forEach((el, i) => { el.textContent = L(owners[i].label); });
+    const notes = [];
+    if (ev && ev.author) notes.push(t("ev.by", { n: nameOf(ev.author) }));
+    if (ev && ev.editor) notes.push(t("ev.editedBy", { n: nameOf(ev.editor) }));
+    if (ev && ev.recurring) notes.push(t("ev.recurring"));
+    if (!writable()) notes.push(t("ev.readonly"));
+    $("#ev-note").textContent = notes.join(" · ");
     // Comment (team-chat): only for an existing event, and only when a chat was passed in; the count after the word once it has some
     const cb = $("#ev-comment");
     if (cb) {
@@ -604,32 +612,150 @@ export function createCalendar(ctx) {
       $(".n", cb).textContent = n ? String(n) : "";
       cb.setAttribute("aria-label", n ? `${t("ev.comment")} (${n})` : t("ev.comment"));
     }
-    const notes = [];
-    if (ev && ev.author) notes.push(t("ev.by", { n: nameOf(ev.author) }));
-    if (ev && ev.editor) notes.push(t("ev.editedBy", { n: nameOf(ev.editor) }));
-    if (ev && ev.recurring) notes.push(t("ev.recurring"));
-    if (!writable()) notes.push(t("ev.readonly"));
-    $("#ev-note").textContent = notes.join(" · ");
+    $("#ev-err").textContent = evErr ? evErr() : "";
+    paintWeekdays(form);
+  }
+  const fail = (words) => { evErr = words; evWords(); };
+
+  function syncAllDay() {
+    $(".dt-row", form).classList.toggle("allday", f("allDay").checked);
+  }
+  // the dates and times as they stood after the last change, and which end was set by hand (evrules.js endAfter)
+  let span = null, byHand = {};
+  const readSpan = () => ({ allDay: f("allDay").checked, ...Object.fromEntries(["start", "end", "startTime", "endTime"].map((k) => [k, f(k).value || (span && span[k]) || ""])) });
+  function moved(name) {
+    if (name === "end" || name === "endTime") byHand[name === "end" ? "date" : "time"] = true;
+    else if (f("start").value && f("startTime").value) { // half a date (a field being typed in) moves nothing
+      const z = endAfter({ ...span, allDay: f("allDay").checked }, f("start").value, f("startTime").value, byHand);
+      f("end").value = z.end;
+      f("endTime").value = z.endTime;
+    }
+    span = readSpan();
+    paintWeekdays(form);
+  }
+
+  /* ---------- what was typed and not saved ---------- */
+  // Cancel, the cross and Esc throw nothing away: the same window (a new event, or that event) opens the next time with what was
+  // typed, and "Clear" beside a line that says so. For as long as this tab is open, for this member only; saving ends it.
+  const WHEN = ["allDay", "start", "end", "startTime", "endTime"], FIELDS = ["title", ...WHEN, "location", "memo"];
+  let held = null; // { me, of: { "new" or the event's id: { slot, …the fields that were changed } } }
+  function drafts() {
+    const who = me() ? me().id : "";
+    if (!held) try { held = JSON.parse(sessionStorage.getItem(DRAFT)); } catch (e) { /* nothing was kept */ }
+    if (!held || held.me !== who || !held.of) held = { me: who, of: {} };
+    return held.of;
+  }
+  function setDraft(key, v) {
+    if (v) drafts()[key] = v; else delete drafts()[key];
+    try { sessionStorage.setItem(DRAFT, JSON.stringify(held)); } catch (e) { /* as long as the page is open */ }
+  }
+  const slotOf = (v) => [v.start, v.allDay ? "" : v.startTime].join(" ");
+  const readForm = () => ({ ...Object.fromEntries(FIELDS.map((k) => [k, k === "allDay" ? f(k).checked : f(k).value])), owner: (form.querySelector("input[name=owner]:checked") || {}).value });
+  function fillForm(v) {
+    for (const k of FIELDS) if (k === "allDay") f(k).checked = !!v[k]; else f(k).value = v[k] || "";
+    (form.querySelector(`input[name=owner][value="${v.owner}"]`) || form.querySelector("input[name=owner]")).checked = true;
+    syncAllDay();
+    byHand = {}; span = null;
+    span = readSpan();
+  }
+  let typing = null; // the window that is open: { key, base: its fields before anything was typed, slot: opened by pressing one, had: with a draft }
+  const sending = new Set(); // windows whose event is on its way to the server: the next one of the kind starts empty
+  function stash() {
+    if (!typing) return;
+    const { key, base, slot, had } = typing, now = { ...readForm(), ...readSpan() }, changed = Object.keys(now).filter((k) => now[k] !== base[k]);
+    if (!changed.length && !had) return;
+    const when = slot || changed.some((k) => WHEN.includes(k)); // a date and its times belong together
+    setDraft(key, changed.length ? { slot: slotOf(base), ...Object.fromEntries([...new Set([...changed, ...(when ? WHEN : [])])].map((k) => [k, now[k]])) } : null);
+  }
+
+  // defaults of a new event: date, endDate, allDay, startTime, endTime, title, owner · key: a window of its own for what is typed
+  // (else "new") · any: the date is only a proposal · onSaved(body), onCancel()
+  function openEditor(ev, defaults = {}) {
+    if (ev && ev.wait) return; // saved a moment ago, and Google has not given it its number yet
+    if (!writable() && !ev) {
+      // the kept answer is on the screen: opens with the new one, in a moment
+      if (S.mode === "loading") wanted = () => openEditor(null, defaults); else flashBanner();
+      return;
+    }
+    if (typing) stash();
+    typing = null;
+    S.editing = ev || null;
+    S.defaults = defaults;
+    form.reset();
+    evErr = null;
+    const del = $("#ev-del");
+    del.classList.remove("armed");
+    const today = todayYMD();
+    const v = ev || {
+      title: defaults.title || "", allDay: defaults.allDay ?? false, start: defaults.date || today, end: defaults.endDate || defaults.date || today,
+      startTime: defaults.startTime || "14:00", endTime: defaults.endTime || "15:00", location: "", memo: "",
+      owner: defaults.owner || (me() ? me().id : "team"),
+    };
+    fillForm({ ...v, startTime: v.startTime || "14:00", endTime: v.endTime || "15:00", owner: ev ? ownerOf(ev).id : v.owner });
+    const key = ev ? ev.id : defaults.key || "new", base = readForm(), draft = writable() && !sending.has(key) && drafts()[key];
+    if (draft) {
+      const { slot, ...typed } = draft;
+      // a slot that was pressed this time is meant: its date and hour count, not those of the draft
+      if (!ev && !defaults.any && slot !== slotOf(base)) WHEN.forEach((k) => delete typed[k]);
+      fillForm({ ...base, ...typed });
+    }
+    typing = writable() ? { key, base, slot: !ev && !defaults.any, had: !!draft } : null;
+    $("#ev-draft").hidden = !draft;
+    $("#ev-draft").classList.remove("gone");
+    dlg.returnValue = "";
+    del.hidden = !(ev && writable());
+    const gl = $("#ev-glink");
+    gl.hidden = !(ev && ev.link);
+    if (ev && ev.link) gl.href = ev.link;
     $$("input,textarea", form).forEach((el) => (el.disabled = !writable()));
     $("#ev-save").hidden = !writable();
     const ask = $("#ev-poll"); // group-poll: a time is asked for from a new event
     if (ask) ask.hidden = !!ev || !polls();
-    dlg.toggleAttribute("data-keep", false);
-    if (!dlg.open) dlg.showModal();
-    if (writable()) setTimeout(() => f("title").focus(), 30);
+    evWords();
+    // the links in the place and the notes, to press; as they were when the window opened, so nothing moves while one types
+    const links = ev ? linksIn(v.location || "", v.memo || "") : [];
+    $("#ev-links").hidden = !links.length;
+    $("#ev-links").innerHTML = links.map((l) => `<a href="${esc(l.href)}" target="_blank" rel="noopener" title="${esc(l.href)}"><span>${esc(l.label)}</span><span class="ext" aria-hidden="true">↗</span></a>`).join("");
+    dlg.removeAttribute("data-keep");
+    const first = !dlg.open;
+    if (first) dlg.showModal();
+    // a new event is written at once; one that is there is mostly opened to read it, and a cursor would bring up a phone's keyboard
+    if (!ev) setTimeout(() => f("title").focus(), 30); else if (first) dlg.focus({ preventScroll: true });
   }
 
-  // something typed is not saved yet: a press outside or a pull down does not throw it away (sheet.js, data-keep)
-  form.addEventListener("input", () => dlg.toggleAttribute("data-keep", true));
+  $("#ev-clear").addEventListener("click", () => {
+    if (!typing) return;
+    fillForm(typing.base);
+    setDraft(typing.key, null);
+    $("#ev-draft").classList.add("gone"); // its room stays, so nothing under it moves
+    dlg.removeAttribute("data-keep");
+    fail(null);
+    f("title").focus();
+  });
+  // closed without saving: by Cancel, the cross, Esc or a press outside. An event that another window filled in (defaults.onCancel)
+  // leads back there. "away": a notification was pressed and shows something else. "moved": its title went on into a poll
+  dlg.addEventListener("close", () => {
+    if (dlg.open) return; // opened again meanwhile
+    const back = !S.editing && S.defaults && S.defaults.onCancel, how = dlg.returnValue;
+    if (how === "saved") return;
+    if (how === "moved") { if (typing) setDraft(typing.key, null); } else stash();
+    typing = null;
+    if (back && how !== "away" && how !== "moved" && !document.querySelector("dialog[open]")) back();
+  });
+  // the page is left with the window open (a phone may throw it away without another word)
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && dlg.open) stash(); });
+  addEventListener("pagehide", () => { if (dlg.open) stash(); });
+
+  // something typed is not saved yet: a press outside or a pull down does not close the window (sheet.js, data-keep)
+  form.addEventListener("input", () => { if (writable()) dlg.setAttribute("data-keep", ""); });
   form.addEventListener("change", (e) => {
     if (e.target.name === "allDay") syncAllDay();
-    if (e.target.name === "start" && f("end").value < f("start").value) f("end").value = f("start").value;
+    if (WHEN.includes(e.target.name)) moved(e.target.name);
   });
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const err = $("#ev-err");
-    err.textContent = "";
+    fail(null);
     const owner = (form.querySelector("input[name=owner]:checked") || {}).value || "team";
     const body = {
       title: f("title").value.trim(),
@@ -644,49 +770,90 @@ export function createCalendar(ctx) {
       colorId: (ownerById[owner] || ownerById.team || owners[0]).colorId,
       who: me() ? me().id : "", // used by the server only when nobody is signed in
     };
-    if (!body.title) { err.textContent = t("err.title"); f("title").focus(); return; }
-    if (!body.start) { err.textContent = t("err.date"); return; }
-    if (body.end < body.start) { err.textContent = t("err.endDate"); return; }
-    if (!body.allDay && body.start === body.end && body.endTime && body.startTime && body.endTime <= body.startTime) { err.textContent = t("err.endTime"); return; }
-    const save = $("#ev-save");
-    save.disabled = true;
-    save.textContent = t("ev.saving");
+    if (!body.title) { fail(() => t("err.title")); f("title").focus(); return; }
+    if (!body.start) { fail(() => t("err.date")); return; }
+    if (body.end < body.start) { fail(() => t("err.endDate")); return; }
+    if (!body.allDay && body.start === body.end && body.endTime && body.startTime && body.endTime <= body.startTime) { fail(() => t("err.endTime")); return; }
+    if (!typing) return; // read only
+    // drawn at once; what was typed is kept until the server has it
+    const was = S.editing, defaults = S.defaults, key = typing.key;
+    const op = { id: was ? was.id : `new-${++opN}`, at: 0 };
+    op.ev = { link: "", recurring: false, author: body.who, editor: "", ...was, ...body, id: op.id, wait: !was, ...(body.allDay ? { startTime: "", endTime: "" } : {}) };
+    stash();
+    const typed = drafts()[key];
+    sending.add(key);
+    shut(op);
+    if (!was) { const cd = place(op.ev).ds, p = parse(cd); S.y = p.y; S.m = p.m; S.ws = weekStart(cd); } // its calendar day (02:00 belongs to the day before)
+    render();
     try {
-      const was = S.editing;
-      const d = was ? await api(`/api/events/${encodeURIComponent(was.id)}`, { method: "PATCH", body: JSON.stringify(body) })
+      const { event } = was ? await api(`/api/events/${encodeURIComponent(was.id)}`, { method: "PATCH", body: JSON.stringify(body) })
         : await api("/api/events", { method: "POST", body: JSON.stringify(body) });
-      dlg.close();
-      const cd = place(body).ds, p = parse(cd); // its calendar day (02:00 belongs to the day before)
-      if (!was) { S.y = p.y; S.m = p.m; S.ws = weekStart(cd); }
-      patchLoaded(was, d && d.event);
+      took(op, event);
+      sending.delete(key);
+      if (drafts()[key] === typed) setDraft(key, null); // else: of a window that was opened meanwhile
+      say(t("ev.saved"));
+      if (!was && defaults.onSaved) defaults.onSaved(event);
       await load({ quiet: true });
     } catch (x) {
-      err.textContent = t("err.save", { m: errText(x.code, x.message) });
-    } finally {
-      save.disabled = false;
-      save.textContent = t("ev.save");
+      sending.delete(key);
+      setDraft(key, typed);
+      takeBack(op, () => t("err.save", { m: errText(x.code, x.message) }), () => openEditor(was && (findEv(was.id, was.start) || was), { ...defaults, any: true }));
     }
   });
+
+  // the event window goes, and the calendar shows the change
+  function shut(op) {
+    typing = null;
+    ops = [...ops.filter((o) => o.id !== op.id), op];
+    dlg.close("saved");
+  }
+  function took(op, event) {
+    op.at = Date.now();
+    if (event) { op.id = event.id; op.ev = event; }
+    render();
+  }
+  // refused: the calendar is as before, and the window comes back with what was typed and the reason. While another window is open
+  // only the message shows; what was typed is there at the next opening
+  function takeBack(op, why, again) {
+    ops = ops.filter((o) => o !== op);
+    render();
+    if (document.querySelector("dialog[open]")) { say(why(), true); return; }
+    again();
+    if (dlg.open) fail(why); else say(why(), true); // the calendar can't be written to any more
+  }
+  // a word under the page, for a moment. It is there from the start, so a screen reader hears what is put into it
+  const said = document.body.appendChild(Object.assign(document.createElement("p"), { className: "cal-said" }));
+  said.setAttribute("role", "status");
+  let saidT = 0;
+  function say(words, bad = false) {
+    said.textContent = words;
+    said.classList.add("on");
+    clearTimeout(saidT);
+    saidT = setTimeout(() => {
+      said.classList.remove("on");
+      saidT = setTimeout(() => { said.textContent = ""; }, 300); // so the same word is news the next time
+    }, bad ? 8000 : 2200);
+  }
 
   // Delete asks twice: the first click arms the button (red, "Click again to delete"), the second deletes
   $("#ev-del").addEventListener("click", async (e) => {
     const b = e.currentTarget;
     if (!b.classList.contains("armed")) {
       b.classList.add("armed");
-      b.textContent = t("ev.deleteSure");
+      evWords();
       return;
     }
-    b.disabled = true;
+    const ev = S.editing, op = { id: ev.id, ev: null, at: 0 };
+    shut(op);
+    render();
     try {
-      const was = S.editing;
-      await api(`/api/events/${encodeURIComponent(was.id)}`, { method: "DELETE" });
-      dlg.close();
-      patchLoaded(was, null);
+      await api(`/api/events/${encodeURIComponent(ev.id)}`, { method: "DELETE" });
+      took(op);
+      setDraft(ev.id, null);
+      say(t("ev.deleted"));
       await load({ quiet: true });
     } catch (x) {
-      $("#ev-err").textContent = t("err.delete", { m: errText(x.code, x.message) });
-    } finally {
-      b.disabled = false;
+      takeBack(op, () => t("err.delete", { m: errText(x.code, x.message) }), () => openEditor(ev));
     }
   });
 
@@ -708,29 +875,17 @@ export function createCalendar(ctx) {
   /* ---------- one day ---------- */
   const dayDlg = $("#day-dlg");
   let dayDate = "";
-  function openDay(date) {
-    dayDate = date;
+  function drawDay() {
+    const date = dayDate;
     $("#day-dlg-h").textContent = dLong(date);
-    // the calendar day: DAY0 to DAY0 the next morning
-    const evs = S.events.filter((e) => place(e).ds <= date && place(e).de >= date && visible(e))
-      .sort((a, b) => (place(a).grid ? place(a).top : -1) - (place(b).grid ? place(b).top : -1));
+    // the calendar day: DAY0 to DAY0 the next morning; to-dos after the events
+    const evs = [...S.events, ...todos].filter((e) => place(e).ds <= date && place(e).de >= date && visible(e))
+      .sort((a, b) => (!!a.todo - !!b.todo) || (place(a).grid ? place(a).top : -1) - (place(b).grid ? place(b).top : -1));
     $("#day-list").innerHTML = listItems(evs);
     $("#day-add").hidden = !writable();
-    dayDlg.showModal();
   }
+  function openDay(date) { dayDate = date; drawDay(); dayDlg.showModal(); }
   $("#day-add").addEventListener("click", () => { dayDlg.close(); openEditor(null, { date: dayDate }); });
-
-  // A save or a delete has been answered: what is loaded gets the change at once (the event as Google returned it, or
-  // gone), so it shows without waiting for the calendar to be read again. A recurring series is left to that read.
-  function patchLoaded(was, ev) {
-    if ((was && was.recurring) || (ev && ev.recurring)) return;
-    for (const r of [S.pool, S.far]) {
-      if (!r) continue;
-      if (was) r.events = r.events.filter((e) => e.id !== was.id);
-      if (ev && ev.end >= r.from && ev.start <= r.to) r.events.push(ev);
-    }
-    render();
-  }
 
   function findEv(id, st) {
     return [...S.events, ...S.upcoming].find((e) => e.id === id && (!st || e.start === st)) || [...S.events, ...S.upcoming].find((e) => e.id === id);
@@ -754,7 +909,7 @@ export function createCalendar(ctx) {
     const ev = findEv(id, date) || S.events.find((e) => e.start === date && e.id.startsWith(id + "_"));
     // an event before DAY0 on a Sunday sits on the Saturday before, in the week before
     if (ev && weekStart(place(ev).ds) !== S.ws) await show(place(ev).ds);
-    [dlg, dayDlg].forEach((d) => d.open && d.close());
+    [dlg, dayDlg].forEach((d) => d.open && d.close("away"));
     if (ev) openEditor(ev); else openDay(date);
   }
 
@@ -768,6 +923,7 @@ export function createCalendar(ctx) {
   /* ---------- clicks and taps ---------- */
   document.addEventListener("click", (e) => {
     const tg = e.target;
+    if (tg.closest("#day-list a")) { dayDlg.close(); return; } // a to-do: on to its log
     const evb = tg.closest("[data-ev]");
     if (evb && (evb.closest("#pane-calendar") || evb.closest("#day-dlg"))) {
       e.stopPropagation();
@@ -822,7 +978,11 @@ export function createCalendar(ctx) {
   $("#cal-prev").addEventListener("click", () => step(-1));
   $("#cal-next").addEventListener("click", () => step(1));
   $("#cal-today").addEventListener("click", () => { const td = calToday(), p = parse(td); S.y = p.y; S.m = p.m; S.ws = weekStart(td); renderGrid(); load({ quiet: true }); });
-  $("#cal-add").addEventListener("click", () => openEditor(null, {}));
+  // "New event" while another week (month) is on the screen starts with its first day, else today
+  $("#cal-add").addEventListener("click", () => {
+    const today = calToday(), first = S.view === "week" ? S.ws : ymd(S.y, S.m, 1), last = S.view === "week" ? addDays(S.ws, 6) : ymd(S.y, S.m + 1, 0);
+    openEditor(null, { date: first <= today && today <= last ? todayYMD() : first, any: true });
+  });
 
   document.addEventListener("keydown", (e) => {
     if (e.target.closest("input,textarea,dialog") || !isActive()) return;
@@ -836,10 +996,10 @@ export function createCalendar(ctx) {
   window.addEventListener("focus", () => { if (isActive() && Date.now() - S.lastSync > 15_000 && !dlg.open) load({ quiet: true }); });
 
   // another language: the words in the markup are i18n.js's (data-i18n), the rest is drawn again
-  window.addEventListener("site:lang", () => { paintOwners(); render(); });
+  window.addEventListener("site:lang", () => { evWords(); if (dayDlg.open) drawDay(); render(); });
 
   // the timed events that touch a day (midnight to midnight), in minutes, with title and colour: for a poll
-  const eventsOn = (day) => [S.pool, S.far].filter(Boolean).flatMap((r) => r.events)
+  const eventsOn = (day) => withOps([S.pool, S.far].filter(Boolean).flatMap((r) => r.events))
     .filter((e, i, all) => all.findIndex((o) => o.id === e.id && o.start === e.start) === i)
     .map((e) => { const at = onDay(e, day); return at && { ...at, title: e.title, color: colorOf(e) }; }).filter(Boolean);
 
@@ -847,14 +1007,17 @@ export function createCalendar(ctx) {
   // once, then the calendar is read again
   function onCalendar(day, id) {
     const read = [S.pool, S.far].filter((r) => r && day >= r.from && day <= r.to);
-    return !read.length || read.some((r) => r.events.some((e) => e.id === id));
+    return !read.length || read.some((r) => withOps(r.events).some((e) => e.id === id));
   }
   async function added(ev) {
-    if (ev) patchLoaded(null, ev);
+    if (ev) { ops = [...ops.filter((o) => o.id !== ev.id), { id: ev.id, ev, at: Date.now() }]; render(); }
     await settle();
     await load({ quiet: true });
   }
 
+  // a new event that another feature fills in: openEditor's defaults, with title, owner, onSaved(event) and onCancel()
+  const newEvent = (defaults) => openEditor(null, defaults);
+
   render(); // at once: the frame of the week, or what was kept
-  return { load, render, renderSide, focus, openEditor, setView, eventsOn, onCalendar, added, state: S };
+  return { load, render, renderSide, focus, openEditor, newEvent, setView, eventsOn, onCalendar, added, state: S };
 }

@@ -2,13 +2,14 @@
      Load katex.min.css in <head> if the logs use math: <link rel="stylesheet" href="/vendor/katex/katex.min.css"> -->
 <section class="tab-pane" id="pane-records" data-pane="records" hidden>
   <div class="page-head">
-    <div>
-      <p class="eyebrow" data-i18n="tab.records">Research log</p>
-      <h1 class="page-h" data-i18n="rec.h">What we did each week, and what's next</h1>
-    </div>
+    <h1 class="page-h" data-i18n="tab.records">Research log</h1>
     <a class="btn ghost" id="rec-repo" target="_blank" rel="noopener"><span data-i18n="rec.gh">GitHub folder</span><span class="ext" aria-hidden="true">↗</span></a>
   </div>
-  <nav class="week-tabs" id="week-tabs" role="tablist" data-i18n-aria="rec.weeks" aria-label="Weeks"></nav>
+  <!-- stays under the header while a long log scrolls -->
+  <div class="stick"><nav class="week-tabs" id="week-tabs" role="tablist" data-i18n-aria="rec.weeks" aria-label="Weeks"></nav></div>
   <details class="wk-table" id="week-table"></details>
   <div id="week-body"></div>
 </section>
+
+<!-- And in calendar.html (shared-google-calendar), in the right column: this week's open to-dos (todos.js createTodoCard) -->
+<div class="card todo-card" id="todo-card" hidden></div>

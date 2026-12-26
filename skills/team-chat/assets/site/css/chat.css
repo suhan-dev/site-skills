@@ -2,39 +2,51 @@
    Document style, no boxes: name and time on one line, the message under it, a quote as a hairline on the left. */
 
 /* ---------- the panel (wider than a phone) ---------- */
-.chat{position:fixed;z-index:40;right:0;top:var(--chat-top,0px);bottom:0;width:380px;display:flex;flex-direction:column;
+.chat{position:fixed;z-index:40;right:0;top:var(--chat-top,0px);bottom:var(--rb,0px);width:380px;display:flex;flex-direction:column;
   background:var(--paper);color:var(--ink);border-left:.5px solid var(--sep2);box-shadow:-18px 0 40px -32px rgba(0,0,0,.35);
   transform:translateX(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);overscroll-behavior:none}
 .chat.in{transform:none}
 .chat[hidden]{display:none}
-/* from 1100 px the text makes room and the chat stands beside it, under the header. The header keeps the whole width, so its
-   buttons, the one that was just pressed among them, stay under the pointer */
-@media (min-width:1100px){
-  .app{transition:padding-right .28s cubic-bezier(.2,.8,.2,1)}
-  .bar{transition:margin-right .28s cubic-bezier(.2,.8,.2,1)}
-  html.chat-open .app{padding-right:380px}
-  html.chat-open .bar{margin-right:-380px}
+/* From 1100 px the text makes room (--side), at once, and the chat sits beside it. The header above, and a bar fixed at the
+   bottom of the window if the site has one (it sets --rb to its height), keep the whole width of the window, so no tab and
+   no button moves when the chat opens or closes. The text does not slide: it would reflow at every frame. */
+.app{padding-right:var(--side,0px)}
+.bar{margin-right:calc(-1*var(--side,0px))}
+@media screen and (min-width:1100px){
+  html.chat-open{--side:380px}
+  html.chat-open .rd-main{margin-right:calc(var(--side) + max(0px,(100% - var(--side) - 1360px)/2))} /* the reader: in the middle of what is left */
   .chat{box-shadow:none}
 }
-@media (prefers-reduced-motion:reduce){.chat,.app,.bar{transition:none}}
+@media (prefers-reduced-motion:reduce){.chat{transition:none}}
 
 .chat-grab{display:none}
 .chat-h{display:flex;align-items:center;gap:12px;padding:12px 10px 10px 20px;border-bottom:.5px solid var(--sep)}
-.chat-ttl{margin:0;font-size:15px;font-weight:650;letter-spacing:-.01em;white-space:nowrap}
+.chat-ttl{min-width:0;margin:0;font-size:15px;font-weight:650;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chat-tabs{display:flex;gap:2px;margin-left:auto;padding:2px;border-radius:8px;background:var(--fill)}
 .chat-tabs button{height:26px;padding:0 10px;border-radius:6px;font-size:12.5px;font-weight:500;color:var(--ink2);white-space:nowrap}
 .chat-tabs button[aria-selected=true]{background:var(--seg-on);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
-.chat-tabs .n{font-weight:600;color:var(--accent)}
+.chat-tabs .n{font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
 .chat-tabs .n:empty{display:none}
-.chat-x{width:30px;height:30px}
-.chat-x svg{width:15px;height:15px;stroke-width:2}
+.chat-x,.chat-fb{width:30px;height:30px}
+.chat-x svg,.chat-fb svg{width:15px;height:15px;stroke-width:2}
+/* the search stands where the title and the tabs are, as high as they are */
+.chat-find{flex:1;min-width:0;height:30px;padding:0 12px;border:0;border-radius:15px;background:var(--fill);color:var(--ink);font:inherit;font-size:13px;outline:none;-webkit-appearance:none;appearance:none}
+.chat-find::placeholder{color:var(--ink4)}
+.chat-find:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
+.chat-fb{margin:0 -8px 0 -4px}
+.chat-fb[aria-pressed=true]{color:var(--accent)}
+.chat.finding :is(.chat-ttl,.chat-tabs){display:none}
 .chat-st{margin:0;padding:10px 20px;font-size:12.5px;color:var(--ink3);border-bottom:.5px solid var(--sep)}
 
 /* the messages */
-.chat-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:none;list-style:none;margin:0;padding:6px 20px 14px}
+.chat-list{flex:1 1 auto;min-height:0;overflow:hidden auto;overscroll-behavior:none;list-style:none;margin:0;padding:6px 20px 14px}
 /* the day over its messages; it scrolls with them (a label pinned to the top would sit over the message under it) */
 .chat-day{padding:12px 0 6px;font-size:11.5px;font-weight:600;letter-spacing:.02em;color:var(--ink4)}
 .chat-empty{padding:28px 4px;font-size:13.5px;line-height:1.55;color:var(--ink3)}
+/* over the first message that was not read yet when the chat was opened */
+.chat-new{display:flex;align-items:center;gap:12px;padding:12px 0 2px;font-size:11.5px;font-weight:600;color:var(--accent)}
+.chat-new::before,.chat-new::after{content:"";flex:1;height:.5px;background:currentColor;opacity:.5}
+.chat-new + .cm,.chat-new + .chat-day + .cm{border-top:0}
 .cm{padding:9px 0 10px}
 .cm + .cm{border-top:.5px solid var(--sep)}
 .cm-h{display:flex;align-items:center;gap:7px;min-height:20px;font-size:12.5px}
@@ -42,16 +54,32 @@
 .cm-n{font-weight:600;color:var(--ink)}
 .cm-t{color:var(--ink4);font-variant-numeric:tabular-nums}
 .cm.mine .cm-n{color:var(--accent)}
-.cm-del{margin-left:auto;font-size:12px;color:var(--ink4);padding:0 2px;opacity:0;transition:opacity .15s}
-.cm-del:focus-visible,.cm-del.armed{opacity:1}
-@media (hover:hover){.cm:hover .cm-del{opacity:1}}
-.cm-del.armed{color:var(--bad);font-weight:600}
+.cm-ed{font-size:11.5px;color:var(--ink4)}
+/* what can be done with a message: under the mouse on a computer, after a tap on the message on a phone. Their room is always there */
+.cm-acts{display:flex;gap:12px;margin-left:auto;opacity:0;transition:opacity .15s}
+@media (hover:hover){.cm:hover .cm-acts{opacity:1}}
+.cm-acts:is(.stay,:has(:focus-visible,.armed)){opacity:1}
+@media (hover:none){
+  .cm-acts:not(.stay){visibility:hidden}
+  .cm.on .cm-acts{visibility:visible;opacity:1}
+}
+.cm-a{position:relative;font-size:12px;color:var(--ink4);white-space:nowrap}
+@media (hover:hover){.cm-a:hover{color:var(--ink)}}
+.cm-a.armed{color:var(--bad);font-weight:600}
+/* on its way, and not sent */
+.cm.wait :is(.cm-x,.cm-q,.cm-h){opacity:.5}
+.cm-bad{color:var(--bad);white-space:nowrap}
+.cm .stay .cm-a{color:var(--accent)}
+.cm .stay .cm-a.armed{color:var(--bad)}
 .cm-x{margin:3px 0 0 14px;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;word-break:keep-all}
 .cm-x a{color:var(--accent)} /* a link moves to the next line whole, and breaks only if it is longer than the line */
 .cm-q{display:block;margin:5px 0 2px 14px;padding:1px 0 1px 10px;border-left:2px solid var(--sep2);color:var(--ink3);text-decoration:none}
 @media (hover:hover){.cm-q:hover{text-decoration:none;border-left-color:var(--accent)}}
 .cm-at{display:block;font-size:11.5px;font-weight:600;color:var(--ink4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cm-q q{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:1.45;quotes:none;word-break:keep-all;overflow-wrap:anywhere}
+/* the message that this one answers */
+.cm-re{width:calc(100% - 14px);text-align:left}
+.cm-re q{-webkit-line-clamp:2}
 .cm-go{display:inline-block;margin-top:2px;font-size:12px;font-weight:500;color:var(--accent)}
 .cm-go::after{content:" →"}
 .cm.flash{animation:cm-flash 1.6s ease-out}
@@ -87,13 +115,17 @@
   .chat.in{transform:none}
   .chat.kb{--gap:max(env(safe-area-inset-top,0px),10px)}
   .chat-grab{display:block;width:36px;height:5px;margin:6px auto 0;border-radius:3px;background:var(--fill2)}
-  .chat-h{padding:4px 6px 8px 16px}
+  .chat-h{gap:8px;padding:4px 6px 8px 16px}
   .chat-ttl{font-size:17px}
   .chat-tabs button{height:30px;padding:0 12px;font-size:13px}
-  .chat-x{width:44px;height:44px}
+  .chat-x,.chat-fb{width:44px;height:44px}
+  .chat-find{height:34px;border-radius:17px;font-size:16px} /* 16 px: iOS does not zoom in on focus */
   .chat-st{padding:10px 16px}
   .chat-list{padding:4px 16px 12px}
-  .cm-del{opacity:1;min-height:32px}
+  .cm-acts{gap:18px}
+  .cm-a{font-size:13px}
+  .cm-re{min-height:40px}
+  .cm-a::after{content:"";position:absolute;inset:-11px -8px} /* 40 px to tap */
   .cm-x{font-size:15px}
   .cm-q q{font-size:14px}
   /* the same 16 px on both sides; below, room for the home indicator (--sab), which the keyboard covers when it is up */
@@ -133,7 +165,12 @@ mark.cm-mark.flash{animation:mk-flash 1.8s ease-out}
 @keyframes mk-flash{0%,35%{background:color-mix(in srgb,var(--accent) 22%,transparent)}100%{background:transparent}}
 @media print{.chat,.chat-scrim,.selpop{display:none!important}mark.cm-mark{text-decoration:none}}
 
+/* how many messages are not read yet, up to 9+ (or ! for one that was not sent). It lies over the button and takes no room, so
+   the header keeps its width. The design system's dot (components.css) grows into a small count. */
+.chat-btn .chat-dot{top:calc(50% - 14px);left:calc(50% + 2px);width:auto;height:14px;min-width:14px;padding:0 3px;border-radius:7px;pointer-events:none;
+  font:600 9.5px/14px var(--sans);letter-spacing:0;text-align:center;font-variant-numeric:tabular-nums;color:var(--on-accent)}
+.chat-btn .chat-dot.bad{background:var(--bad)}
 /* the reader's chat button: round, like the other icon buttons */
 .rd-tool.chat-btn{position:relative;width:30px;padding:0;justify-content:center;border-radius:50%}
-.rd-tool.chat-btn .chat-dot{top:calc(50% - 10px);left:calc(50% + 4px)}
 @media (max-width:760px){.rd-tool.chat-btn{width:44px}}
+@media (max-width:340px){.chat-ttl{display:none}} /* the tabs and the two buttons need the room */

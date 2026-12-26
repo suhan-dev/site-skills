@@ -1,0 +1,35 @@
+{
+ "note": "Which of the cited works to read next, and why. Made up for the demo.",
+ "works": [
+  {
+   "work": "W0000002032",
+   "title": "Sleeves on long rods, a first look",
+   "doi": "",
+   "year": 2023,
+   "why": {
+    "en": "The only later paper with a sleeve on a long rod: it comes closest to our gap.",
+    "ko": "긴 막대에 슬리브를 씌운 유일한 후속 논문으로, 우리의 연구 공백에 가장 가깝다."
+   }
+  },
+  {
+   "work": "W0000001041",
+   "title": "Measuring side loss with a heat balance",
+   "doi": "10.0000/w.1999.41",
+   "year": 1999,
+   "why": {
+    "en": "Two of our papers measure the side loss this way.",
+    "ko": "우리 논문 두 편이 이 방법으로 옆면 손실을 측정한다."
+   }
+  },
+  {
+   "work": "W0000001028",
+   "title": "Waiting for the steady state",
+   "doi": "",
+   "year": 2014,
+   "why": {
+    "en": "For the question how long a run must wait.",
+    "ko": "측정 전에 얼마나 기다려야 하는지에 대한 질문에 필요하다."
+   }
+  }
+ ]
+}

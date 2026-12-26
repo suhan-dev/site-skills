@@ -129,6 +129,29 @@ The site keeps these inside the site: in the reader they open the reader (with t
 tab. A link to a chapter that does not exist yet shows as grey text and starts working once the chapter is published.
 Links to other files in the repository go to GitHub when the build knows the repository (`--repo owner/name`).
 
+## A Korean version
+
+`<chapter>.ko.md` beside `<chapter>.md`. The English chapter is the original: change it first, then the Korean one in the same
+pull request. It may hold the whole chapter or only some sections; the site shows the others in English, under the same anchors.
+
+```markdown
+# H1. 예시 장: 막대의 열 흐름
+
+(the introduction, translated)
+
+## Fourier 법칙 <!-- Fourier's law -->
+
+(this section, translated, with the same formula and the same \tag)
+```
+
+- A section is found by its number when the headings are numbered by hand (`### 3.1 …`), else by the **English heading in a
+  comment** at the end of the line. The site does not show the comment.
+- Same level, same pictures, same `\tag` and `\label`, same paragraphs, so that a change of the language keeps the place.
+- A picture with Korean words lies beside the English one as `figures/x.ko.svg`; the check counts it as the same picture.
+- Links stay as in the English chapter, its anchors too.
+- `build_theory.py --check` fails when a section has no English section or differs in one of these. How to translate a long
+  chapter without changing a formula or a number: [bilingual-texts](../../bilingual-texts/references/translating.md).
+
 ## Other Markdown
 
 GitHub-flavoured Markdown: tables (inline math only inside), lists, task lists, code blocks, blockquotes, `---`. In the
@@ -151,7 +174,9 @@ math in alt text, a `*Figure L.n.*` caption with the wrong number, and missing r
 when it reports 0 issues. The demo chapters pass:
 
 ```
+demo/theory/heat/h1-heat-flow-in-a-rod.ko.md: 197 words, 4 numbered equations, 1 figures, 0 issue(s)
 demo/theory/heat/h1-heat-flow-in-a-rod.md: 594 words, 6 numbered equations, 1 figures, 0 issue(s)
+demo/theory/heat/h2-cooling-of-a-small-body.ko.md: 137 words, 3 numbered equations, 0 figures, 0 issue(s)
 demo/theory/heat/h2-cooling-of-a-small-body.md: 178 words, 3 numbered equations, 0 figures, 0 issue(s)
 demo/theory/oscillations/o1-damped-oscillators.md: 381 words, 5 numbered equations, 1 figures, 0 issue(s)
 ```

@@ -1,0 +1,8 @@
+{
+  "_note": "Read by tools/check_member_scope.py (GitHub Actions 'member-scope') and tools/local_checks.py. owner: the GitHub accounts that may change anything. members: each other member's GitHub account → their member id in site/data/team.json. Logins are matched without regard to case.",
+  "owner": ["{{OWNER_LOGIN}}"],
+  "members": {
+    "blair-login": "blair",
+    "casey-login": "casey"
+  }
+}

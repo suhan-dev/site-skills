@@ -8,8 +8,8 @@
 /* tabs sit in the middle while the two sides have room; when they do not, a side keeps its full width and the tabs move
    over, so the tabs never run under the buttons */
 .bar-in{max-width:1280px;margin:0 auto;padding:0 28px;height:52px;display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);align-items:center;gap:20px}
-.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:15px;letter-spacing:-.015em;white-space:nowrap;justify-self:start;border-radius:8px;padding:4px 6px 4px 2px}
-@media (hover:hover){.brand:hover{opacity:.72}}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:15px;letter-spacing:-.015em;white-space:nowrap;justify-self:start;border-radius:8px;padding:4px 6px 4px 2px;color:inherit;text-decoration:none}
+@media (hover:hover){.brand:hover{opacity:.72;text-decoration:none}}
 .tabs{display:flex;align-items:center;gap:4px}
 /* the tab in use is the dark one, with a hairline stroke instead of a heavier weight, so its width never changes */
 .tabs a{display:flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;color:var(--ink3);font-weight:500;font-size:13px;letter-spacing:-.006em;text-decoration:none;white-space:nowrap}
@@ -80,6 +80,17 @@
 .banner b{color:var(--ink);font-weight:600}
 .banner.bad{border-left-color:var(--bad)}
 
+
+/* what couldn't be loaded, in the place of what should be there (load.js), and "Loading", only after half a second */
+.no-load{padding:4px 0 40px;color:var(--ink3);font-size:14px}
+.no-load p{margin:0 0 12px}
+.loading{margin:0;padding:4px 0 40px;color:var(--ink3);font-size:14px;animation:loading .01s .5s both}
+@keyframes loading{from{opacity:0}to{opacity:1}}
+/* "Copy link" (link.js): "Copied" lies in the same place, so the line keeps its width */
+.copy-link{display:inline-grid;color:var(--accent);font-size:inherit;font-weight:inherit;text-align:left}
+.copy-link>span{grid-area:1/1}
+.copy-link>span+span,.copy-link.done>span{visibility:hidden}
+.copy-link.done>span+span{visibility:visible;color:var(--ink3)}
 
 /* ---------- pill nav (‹ Today ›) and segmented control (Week | Month) ---------- */
 .pill-nav{display:inline-flex;align-items:center;padding:2px;border-radius:999px;background:var(--fill)}
@@ -158,7 +169,7 @@
 @media (min-width:761px) and (max-width:1023px){
   .bar-in{padding:0 20px;gap:12px}
   .tabs a{padding:0 9px}
-  .main{padding-left:20px;padding-right:20px}
+  .main{padding-left:20px;padding-right:20px;--edge:20px} /* --edge: for a tab that fills the window (research-graph) */
   .foot{width:calc(100% - 40px)}
 }
 @media (min-width:761px) and (max-width:900px){

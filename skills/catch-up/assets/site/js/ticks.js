@@ -3,9 +3,12 @@
 //                in a queue there, also when the page is closed, and is sent with the next opening
 //   in batches   2 s after the last tick everything waiting goes out in one request; when the page is hidden or closed, at once. No answer:
 //                again after 5 s, 30 s and 5 min, then with the next tick, opening, connection or return
-//   the later    of two changes stays, by the time of the change (lib/catchup.js). The server's clock counts
+//   the later    of two changes stays, by the time of the change (lib/catchup.js). The server's clock counts. Of two answers the one
+//                that was asked for later: an earlier one that arrives after it changes nothing
+//   lost there   when an answer holds everything and mine are not in it, the database was put back: this browser sends its own again.
+//                My own number in an answer is lower than it was: the same, and the next question is for everything
 //   others       while Catch up is in view the page asks every 30 s "anything new since N?", and at once on a return. The answer is empty
-//                unless somebody ticked something
+//                unless somebody ticked something. No answer: again after 5 s, 30 s, then every 5 min, and at once when the connection is back
 // A row is [ms, version]; version 0 = not read after all (kept, so that an older tick of another device does not win).
 // Nothing is drawn here. tools/test-catchup.mjs runs several of these at once, each with a made-up browser, clock and connection.
 const PREFIX = "site_ticks_"; // one key in localStorage for each member; two sites on one address need two words
@@ -22,9 +25,11 @@ export function ticksWait(account) {
 export function createTicks({ account, inView = () => true, onChange = () => {}, onState = () => {} }) {
   const KEY = keyFor(account);
   // read: everybody's, as the server last said; q: mine that wait; since: the server's number of that answer; places: { member: [item, heading, ms] };
-  // at, moved: my own place, and that the server does not have it yet
-  let s = { read: {}, q: {}, since: 0, asked: 0, skew: 0, places: {}, at: null, moved: false }, kept = true;
-  let view = {}, seen = "", failed = false, tries = 0, timer = 0, busy = false, asking = null, tried = 0, said = "", ready = false, other = false, gone = ["", 0];
+  // issued: when the newest answer that was taken had been asked for; own: my number in it; at, moved: my own place, and that the server
+  // does not have it yet
+  let s = { read: {}, q: {}, since: 0, asked: 0, issued: 0, own: 0, skew: 0, places: {}, at: null, moved: false }, kept = true;
+  let view = {}, seen = "", failed = false, tries = 0, timer = 0, busy = false, asking = null, said = "", ready = false, other = false, gone = ["", 0];
+  let missed = 0, quiet = 0; // questions without an answer, and until when the page does not ask by itself
 
   /* ---------- this browser ---------- */
   function load() { // other windows write there too. Without localStorage the ticks live as long as the page
@@ -58,21 +63,26 @@ export function createTicks({ account, inView = () => true, onChange = () => {},
   }
 
   /* ---------- the server ---------- */
-  /** An answer. from: the number its question carried. sent: the ticks that went with it. */
-  function take(r, from, sent = []) {
+  /** An answer. from: the number its question carried; issued: when that was sent. sent: the ticks that went with it. */
+  function take(r, from, issued, sent = []) {
     load();
+    // Two answers can overtake each other, above all with two windows: one from before the last one has nothing new, and what it says of a
+    // member would be old. all: it holds everything there is, because nothing was known yet, or because the database knows less than the
+    // question did: it was put back to an earlier state. Then what it has lost of mine goes to it once more (mine)
+    const late = issued < s.issued && s.issued - issued < 6e4 && r.since < s.since, all = !from || r.since < from;
     const d = r.now - Date.now();
     s.skew = Math.abs(d) > 2000 ? d : 0;
     for (const [id, at] of sent) if (s.q[id] && s.q[id][0] === at) delete s.q[id]; // not if it was changed meanwhile
-    // Two answers can overtake each other, above all with two windows. One from before the last one has nothing new, and what it says of a
-    // member would be old. Only a database that knows less than the question did was put back to an earlier state: then all it says counts,
-    // and what it has lost of mine goes to it once more.
-    const back = r.since < from;
-    if (back) s.read = { [account]: s.read[account] || {} };
-    if (back || r.since >= s.since) {
-      for (const [m, rows] of Object.entries(back ? { [account]: {}, ...r.read } : r.read)) if (m === account) mine(rows, true); else s.read = { ...s.read, [m]: rows };
+    if (!late) {
+      if (all) s.read = Object.fromEntries(Object.entries(s.read).filter(([m]) => m === account || r.read[m]));
+      for (const [m, rows] of Object.entries(r.read)) if (m !== account) s.read = { ...s.read, [m]: rows };
+      if (r.read[account] || all) mine(r.read[account] || {}, true);
       s.places = r.places || s.places;
-      s.since = r.since;
+      // put back, and somebody else has ticked since: the number has passed the one of the question again, only mine is lower
+      const own = (r.at || {})[account] || 0;
+      s.since = !all && !r.read[account] && own < s.own ? 0 : r.since;
+      s.own = own;
+      s.issued = issued;
     }
     if (r.got) mine(r.got, false);
     for (const id of r.refused || []) if (s.read[account]) delete s.read[account][id]; // an item that is not on the site any more
@@ -86,7 +96,7 @@ export function createTicks({ account, inView = () => true, onChange = () => {},
     clearTimeout(timer);
     timer = 0;
     load();
-    const ids = Object.keys(s.q).slice(0, MOST), sent = ids.map((id) => [id, ...s.q[id]]), at = s.moved ? s.at : null, from = s.since;
+    const ids = Object.keys(s.q).slice(0, MOST), sent = ids.map((id) => [id, ...s.q[id]]), at = s.moved ? s.at : null, from = s.since, issued = Date.now();
     if (other || (!ids.length && !at) || (busy && leaving !== true)) return;
     const body = JSON.stringify({ member: account, since: from, ticks: sent, ...(at ? { place: at } : {}) });
     if (leaving === true) { if (gone[0] === body && Date.now() - gone[1] < 2000) return; gone = [body, Date.now()]; } // hidden, then closed: once
@@ -98,8 +108,8 @@ export function createTicks({ account, inView = () => true, onChange = () => {},
     if (r.read) {
       load();
       if (at && s.at && s.at[2] === at[2]) s.moved = false;
-      failed = false; tries = 0;
-      take(r, from, sent);
+      failed = false; tries = missed = quiet = 0;
+      take(r, from, issued, sent);
       if (waiting()) later(WAIT);
       return;
     }
@@ -111,15 +121,14 @@ export function createTicks({ account, inView = () => true, onChange = () => {},
   /** Asks what is new, unless a window of this browser did so less than `age` ms ago. */
   function ask(age = 0) {
     if (asking) return asking;
-    const near = (ms) => Math.abs(Date.now() - ms) < age;
-    if (other || near(load().asked) || near(tried)) return Promise.resolve(); // tried: a server that does not answer is not asked more often either
-    tried = Date.now();
-    const from = s.since;
+    if (other || Math.abs(Date.now() - load().asked) < age || (age && Date.now() < quiet)) return Promise.resolve();
+    const from = s.since, issued = Date.now();
     asking = ask1(API + (from ? "?since=" + from : ""), { cache: "no-store", ...over() }).then((r) => {
       asking = null;
-      if (!r.read) return;
-      if (r.me !== account) { other = true; state(); return; }
-      take(r, from);
+      if (!r.read) { quiet = Date.now() + AGAIN[Math.min(missed++, AGAIN.length - 1)]; return; }
+      missed = quiet = 0;
+      if (r.me !== account) { other = true; look(); return; }
+      take(r, from, issued);
       if (waiting() && !timer && !busy) later(WAIT);
     });
     return asking;
@@ -135,7 +144,7 @@ export function createTicks({ account, inView = () => true, onChange = () => {},
   document.addEventListener("visibilitychange", () => (document.hidden ? away() : back()));
   addEventListener("pageshow", back); // an app on the Home Screen does not always tell of its return in the same way
   addEventListener("focus", back);
-  addEventListener("online", back);
+  addEventListener("online", () => { missed = quiet = 0; back(); });
   addEventListener("offline", state);
   addEventListener("storage", (e) => { if (e.key === KEY && e.newValue) { load(); look(); } });
   setInterval(() => { if (!document.hidden && inView()) ask(EVERY - 2_500); }, 5_000);

@@ -1,5 +1,6 @@
 // Offline tests for the shared calendar: the Pages Functions against tools/mock-google.mjs (real JWT signing, real
-// request shapes), and the pure layout code (the 07:00 day, lanes, overlap columns).
+// request shapes), and the pure code: the layout (the 07:00 day, lanes, overlap columns), the rules of evrules.js, the words.
+// What only a browser can show is in demo/test-page.mjs.
 //   node tools/test-calendar.mjs          (Node 22.13 or later; no network, nothing to install)
 // The placeholders are filled into a temporary copy, as a project would fill them, and the whole run is repeated in
 // two zones: Asia/Seoul (no DST) and America/New_York (DST), so nothing assumes a fixed offset.
@@ -209,6 +210,8 @@ async function serverTests(tz, port) {
     r = await out(await events.onRequestGet({ request: req("/api/events?from=2026-12-01&to=2026-12-02"), env: { ...env, GOOGLE_CALENDAR_ID: "forbidden-calendar" } }));
     eq([r.status, r.body.error], [502, "google-403"], T("events 403 → 502 google-403"));
     ok(/Make changes to events/.test(r.body.message), T("403 hint"), r.body.message);
+    r = await out(await events.onRequestGet({ request: req("/api/events?from=2026-12-01&to=2026-12-02"), env: { ...env, GOOGLE_CALENDAR_ID: "busy-calendar" } }));
+    eq([r.status, r.body.error], [502, "google-429"], T("too many requests, also a 403 at Google: it passes by itself, and is no calendar without access"));
     r = await out(await status.onRequestGet({ env: { ...env, GOOGLE_SA_JSON: "{not json" } }));
     eq([r.body.ok, r.body.code], [false, "sa-json"], T("broken key JSON"));
   } finally {
@@ -256,8 +259,55 @@ async function layoutTests() {
   eq(L.onDay(ev({ start: "2026-12-22", end: "2026-12-23", startTime: "23:30", endTime: "01:30" }), "2026-12-22"), { t0: 1410, t1: 1440 }, "a late night until midnight");
   eq(L.onDay(ev({ start: "2026-12-22", end: "2026-12-23", startTime: "23:30", endTime: "01:30" }), "2026-12-23"), { t0: 0, t1: 90 }, "and after it");
   eq([L.onDay(ev({ allDay: true, start: "2026-12-22" }), "2026-12-22"), L.onDay(ev({ start: "2026-12-22", startTime: "10:00", endTime: "11:00" }), "2026-12-23")], [null, null], "all day, or another day: nothing");
+  // to-dos (calendar.js readTodos) come after the events, also on a day with fewer lines than it needs
+  const withTodo = L.layoutWeek("2026-12-20", [{ ...bars[0], title: "A to-do", todo: "#records/3" }, bars[1], ev({ start: "2026-12-22", end: "2026-12-22", startTime: "10:00", endTime: "11:00" })]);
+  eq(withTodo.items.map((i) => !!i.e.todo), [false, false, true], "a to-do stands after the events of its day");
   // hidden owners
   eq(L.layoutWeek("2026-12-20", bars, () => false).items.length, 0, "hidden owners drop out");
+}
+
+// the rules that need no page (evrules.js)
+async function ruleTests() {
+  const { endAfter, linksIn, dueIn, nextOf } = await import(pathToFileURL(path.join(filledCopy("Asia/Seoul"), "site/js/evrules.js")).href);
+  // the end follows the start
+  const ev = (start, startTime, end, endTime, allDay = false) => ({ allDay, start, startTime, end, endTime });
+  const to = (was, start, time, hand) => { const z = endAfter(was, start, time, hand); return `${z.end} ${z.endTime}`; };
+  const hour = ev("2026-12-24", "14:00", "2026-12-24", "15:00");
+  eq(to(hour, "2026-12-24", "16:00"), "2026-12-24 17:00", "14:00 to 15:00, the start goes to 16:00: the end to 17:00");
+  eq(to(hour, "2026-12-24", "09:30"), "2026-12-24 10:30", "earlier too");
+  eq(to(hour, "2026-12-24", "23:30"), "2026-12-25 00:30", "over midnight the date of the end goes along");
+  eq(to(ev("2026-12-24", "23:30", "2026-12-25", "00:30"), "2026-12-24", "20:00"), "2026-12-24 21:00", "and comes back");
+  eq(to(ev("2026-12-31", "22:00", "2027-01-01", "01:00"), "2027-01-03", "22:00"), "2027-01-04 01:00", "another day, over the end of the year");
+  eq(to(ev("2026-12-24", "14:00", "2026-12-24", "18:00"), "2026-12-24", "16:00", { time: true }), "2026-12-24 18:00", "an end that was set by hand stays while it is later than the start");
+  eq(to(ev("2026-12-24", "14:00", "2026-12-24", "15:30"), "2026-12-24", "16:00", { time: true }), "2026-12-24 17:30", "one that would come before the start moves along with its length");
+  eq(to(ev("2026-12-24", "14:00", "2026-12-24", "18:00"), "2026-12-23", "14:00", { time: true }), "2026-12-23 18:00", "another day takes the end along, also when its time was set by hand");
+  eq(to(ev("2026-12-24", "14:00", "2026-12-26", "18:00"), "2026-12-25", "14:00", { date: true }), "2026-12-26 18:00", "a day of the end that was set by hand stays");
+  eq(to(ev("2026-12-24", "14:00", "2026-12-24", "13:00"), "2026-12-24", "16:00"), "2026-12-24 17:00", "from an end before the start: an hour");
+  eq(to(ev("2026-12-24", "", "2026-12-26", "", true), "2026-12-28", ""), "2026-12-30 ", "all day: the same number of days");
+  eq(to(ev("2026-12-24", "", "2026-12-26", "", true), "2026-12-25", "", { date: true }), "2026-12-26 ", "all day, the last day set by hand: it stays");
+  // the links of the place and the notes
+  const hrefs = (...t) => linksIn(...t).map((l) => l.href), at = "@";
+  eq(linksIn("Zoom https://meet.example.org/j/123456789?pwd=aBc.1"), [{ href: "https://meet.example.org/j/123456789?pwd=aBc.1", label: "meet.example.org/j/123456789" }], "a meeting's link: the site and the path to read, the whole address behind it");
+  eq(hrefs("https://meet.example.org/j/1에서 만나요. 문서는 https://docs.example.org/d/abc/edit입니다"), ["https://meet.example.org/j/1", "https://docs.example.org/d/abc/edit"], "cut before Korean letters");
+  eq(hrefs("(see https://example.org/a.), https://example.org/b, “https://example.org/c”。https://example.org/wiki/Rod_(heat)"), ["https://example.org/a", "https://example.org/b", "https://example.org/c", "https://example.org/wiki/Rod_(heat)"], "without the punctuation after it, with a bracket of its own");
+  eq(hrefs(`http://example.org javascript:alert(1) https://bank.example${at}other.example/ https://localhost/x https://`), [], "https only, and nothing that hides where it leads");
+  eq(hrefs("https://a.example/x https://a.example/x", "https://a.example/x"), ["https://a.example/x"], "the same link once");
+  eq(linksIn("https://www.example.org/").map((l) => l.label), ["example.org"], "short names");
+  eq(linksIn("", "Bring slides").length, 0, "no link, no line");
+  // the day a to-do names
+  const on = (...t) => t.map((x) => dueIn(x, "2026-12-22"));
+  eq(on("Agree who takes which task, by Sat 12-26", "Read the week 1 material together, Sun 12-27"), ["2026-12-26", "2026-12-27"], "as the log writes it");
+  eq(on("정리 12/26 (토)까지", "12월 26일까지 정리", "12-26까지", "by Dec 26", "Sat, Dec 26", "until 2026-12-26.", "Tue 1/5"), ["2026-12-26", "2026-12-26", "2026-12-26", "2026-12-26", "2026-12-26", "2026-12-26", "2027-01-05"], "and in the other ways one writes a day");
+  eq(on("Session on 01-05", "Report by 02-23"), ["2027-01-05", "2027-02-23"], "in January it is the next year");
+  eq(on("Read 10-12 papers", "Read 12-24 papers", "Steps 1-2", "Range 12/26 V", "See 2026-12-23_start-here", "D3-12-26", "12-32", "by 02-30", "Room 010-12-26", "no day"), Array(10).fill(""), "other numbers are no day");
+  eq(on("Draft 12-20, final 12-29"), ["2026-12-29"], "one before the week of the log does not count");
+  // the next event
+  const e = (title, start, startTime = "") => ({ title, start, startTime, allDay: !startTime });
+  const next = (list, now = "12:00") => (nextOf(list, "2026-12-24", now) || {}).title;
+  eq(next([e("Later", "2026-12-26", "10:00"), e("Soon", "2026-12-24", "19:00"), e("Begun", "2026-12-24", "11:00")]), "Soon", "the first one that has not begun");
+  eq(next([e("Today", "2026-12-24"), e("Evening", "2026-12-24", "19:00")]), "Evening", "an hour of today before what lasts all day");
+  eq(next([e("Today", "2026-12-24"), e("Morning", "2026-12-24", "09:00")]), "Today", "then that");
+  eq([next([e("Week", "2026-12-31", "09:00")]), next([e("Far", "2027-01-01", "09:00")]) || "", next([]) || ""], ["Week", "", ""], "seven days ahead, no further");
 }
 
 // the words: every key in both languages, and the dates (i18n.js comes from the design system: beside the calendar's files in a
@@ -272,18 +322,28 @@ async function wordTests() {
   const html = fs.readFileSync(path.join(ASSETS, "site/calendar.html"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
   eq([...html.matchAll(/data-i18n[a-z-]*="([^"]+)"/g)].map((m) => m[1]).filter((k) => !(k in I.D.en)), [], "every key of the markup is there");
   const js = fs.readFileSync(path.join(ASSETS, "site/js/calendar.js"), "utf8");
-  eq([...js.matchAll(/\bt\("([a-z]+\.[A-Za-z]+)"/g)].map((m) => m[1]).filter((k) => !(k in I.D.en)), [], "every key of calendar.js is there");
+  const asked = new Set([...js.matchAll(/"((?:cal|sync|banner|side|gcal|ev|err|day)\.[A-Za-z]+)"/g)].map((m) => m[1]));
+  ok(asked.size > 40, "calendar.js asks for its words by their keys", asked.size);
+  eq([...asked].filter((k) => !(k in I.D.en)), [], "every key of calendar.js is there");
+  const own = fs.readFileSync(path.join(ASSETS, "site/js/cal-strings.js"), "utf8"), err = /const ERR = \{\s*en: \{([\s\S]*?)\n  \},\s*ko: \{([\s\S]*?)\n  \},/.exec(own);
+  const codes = (x) => [...x.matchAll(/^\s*"?([\w-]+)"?: "/gm)].map((m) => m[1]).sort();
+  eq(codes(err[1]), codes(err[2]), "every error in both languages");
   eq([W.daySpan("2026-12-06", "2026-12-12"), W.daySpan("2026-11-29", "2026-12-05"), W.daySpan("2026-12-27", "2027-01-02")], ["Dec 6 – 12, 2026", "Nov 29 – Dec 5, 2026", "Dec 27, 2026 – Jan 2, 2027"], "a week in one line");
+  eq([W.dLong("2026-12-24"), W.dayText("2026-12-24"), W.dShort("2026-12-24")], ["Thu, Dec 24", "12/24 Thu", "Dec 24"], "one shape for a day, and a short one for tight places");
   globalThis.document = { documentElement: {}, querySelectorAll: () => [] };
   globalThis.window = globalThis.window || { dispatchEvent() {} };
   globalThis.CustomEvent = globalThis.CustomEvent || class {};
   I.setLang("ko");
+  eq([W.dLong("2026-12-24"), W.dayText("2026-12-24"), W.dShort("2026-12-24")], ["12월 24일 (목)", "12/24 (목)", "12월 24일"], "the same in Korean");
+  const U = await imp("cal-util.js");
+  eq([U.clock(Date.UTC(2026, 11, 24, 6, 5)), U.zoneDay(Date.UTC(2026, 11, 24, 16, 0))], ["15:05", "2026-12-25"], "24-hour times and the date, in the team's zone");
   eq([W.daySpan("2026-12-06", "2026-12-12"), W.dLong("2026-12-22"), W.monthTitle(2026, 11), W.monthSpan("2026-11-29", "2026-12-05"), W.t("cal.today"), W.L({ en: "Team", ko: "팀" })], ["2026년 12월 6 – 12일", "12월 22일 (화)", "2026년 12월", "11월 – 12월", "오늘", "팀"], "Korean, from the same switch as the page");
   I.setLang("en");
   delete globalThis.document;
 }
 
 await layoutTests();
+await ruleTests();
 await wordTests();
 await serverTests("Asia/Seoul", 18790);
 await serverTests("America/New_York", 18791);

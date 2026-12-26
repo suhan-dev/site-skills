@@ -1,0 +1,5 @@
+id,date,kind,tool,asked,result,check,how,status,checked_by,refs,conversation
+alex-heat-model-01,2027-01-20,ai,Claude Code,What is the time constant of the middle sensor in the bench run of Jan 18?,412 s,script,"Recomputed with code/fit/cooling.py from the raw file: 412 s. By hand, the excess at 412 s is 14.7 K against 14.5 K expected",verified,alex,code/fit/cooling.py,alex/fit-cooling-curve
+alex-heat-model-02,2027-01-20,ai,Claude Code,Does fitting the room temperature as well change the time constant?,It drifts to 380 s,derivation,"The room sensor reads 22.0 °C steadily; the fit moved it to 23.1 °C, outside the sensor's 0.2 K, so that fit was wrong and was not used",rejected,alex,commit:3f9a2c1,alex/fit-cooling-curve
+alex-heat-model-03,2027-01-14,literature,"Oster, 2009, Rods that sag",How much heat leaves through the ends of a thin rod?,Under 5 % for a rod 40 times longer than it is wide,paper,Read section 3 of the original; its table 2 gives 3.8 % for our proportions,verified,alex,doi:10.5555/rods-2009,
+alex-heat-model-04,2027-01-21,ai,Claude Code,What is the time constant of the second bench run?,409 s,none,,pending,,,alex/fit-cooling-curve

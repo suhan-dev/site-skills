@@ -176,7 +176,7 @@ The right side is in [assets/header-right.html](../assets/header-right.html), th
 - Tab: a capsule 28 px tall (30 px on phones, with a 44 px area to tap), padding `0 12px`, no fill, `--ink3`; hover `--ink`.
   The tab in use is `--ink` with a .3 px stroke in its own colour: no underline, no heavier weight, so its width never changes.
   On phones the row starts 10 px further left, so the first word stands on the page's 16 px margin.
-- Brand: a button (replays the intro on desktop, goes to the calendar on phones); hover opacity .72.
+- Brand: a link home on every device (the first tab, from its top); hover opacity .72.
 - **Order, left to right: bell · EN | KO · light and dark · chat · Catch up.** What a site has not got is left out.
 - Bell: opens "App & notifications" (`ios-webapp-push`). At the foot of that sheet, one 44 px line: the member's name at the
   left, **Site guide** and **Sign out** at the right. No name stands in the header.
@@ -186,7 +186,7 @@ The right side is in [assets/header-right.html](../assets/header-right.html), th
   ([language.md](language.md)).
 - Theme button: a moon when light, a sun when dark (`aria-pressed=true` = dark).
 - Chat `.chat-btn` (`team-chat`): an icon button with an 18 px speech bubble.
-- Catch up `#catchup-btn` (`catch-up`): a link with a folded map, at the far right.
+- Catch up `#catchup-btn` (`catch-up`): a link with an open book, at the far right.
 - The button of what is open (`aria-expanded=true` or `aria-current`) is in `--accent`.
 - Something waits: `.chat-dot` for unread messages, `.btn-dot` for new items of Catch up. An 8 px `--accent` dot with a 2 px
   `--paper` ring, at `top: calc(50% - 11px); left: calc(50% + 5px)` (the icon's top-right shoulder).
@@ -306,7 +306,9 @@ desktop (≥ 761 px)                         phone (≤ 760 px)
 | Open (header button) | `--accent` |
 | Disabled | opacity .4 (buttons), .42 (switch rows), .5 (the chat's send button while sending) |
 | Empty | one line in `--ink3`, 13.5 px, with the action as a button or link beside it |
-| Loading | a grey dot + "Loading"; never a spinner over content |
+| Loading | "Loading" in `--ink3`, 14 px, in the place of what comes and only after half a second (`.loading`, a fade of .01 s with a delay of .5 s); beside a sync dot in the calendar. Never a spinner over content |
+| Not loaded | "Couldn't load this." 14 px `--ink3` and, 12 px below, **Try again** as a small ghost button (`.no-load`). Never the empty state |
+| Copied | **Copy link** in `--accent` turns into "Copied" in `--ink3` for 1.8 s. Both words lie in one grid cell, so the line keeps its width (`.copy-link`) |
 | Error | red text line or a `.banner.bad`, with what to do |
 | Not configured | `.banner` (warn) that names the missing setting, e.g. "Google Calendar isn't connected yet" |
 | Today | accent text and `--today` % accent mixed into the column |

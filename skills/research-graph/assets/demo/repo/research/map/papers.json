@@ -1,0 +1,219 @@
+[
+ {
+  "id": "2005-hollis-blocks",
+  "title": "Blocks that hold the heat",
+  "year": 2005,
+  "group": "Contact at the ends",
+  "topics": [
+   "Contact at the ends"
+  ],
+  "org": "College of Invented Measurements, Lowmere",
+  "evidence": "measurement",
+  "read": "full text",
+  "doi": "10.0000/prs.2005.12",
+  "one": {
+   "en": "A copper block held at a fixed temperature keeps the end of a rod within 0.2 K of the block, if the contact is pressed.",
+   "ko": "고정 온도로 유지한 구리 블록은 접촉을 누르면 막대 끝을 블록 온도의 0.2 K 이내로 유지한다."
+  },
+  "cited_in_library": 2,
+  "used_by": 0
+ },
+ {
+  "id": "2009-oster-rods-that-sag",
+  "title": "Rods that sag",
+  "year": 2009,
+  "group": "Heat lost at the side",
+  "topics": [
+   "Heat lost at the side"
+  ],
+  "org": "Sandmoor Institute of Rods",
+  "evidence": "measurement",
+  "read": "full text",
+  "doi": "10.0000/lmm.2009.4",
+  "one": {
+   "en": "In a bare rod heated at one end, the middle stands up to 8 K below the straight line between the ends, because the side loses heat to the room.",
+   "ko": "한쪽 끝을 가열한 맨 막대에서 가운데 온도는 양 끝을 잇는 직선보다 최대 8 K 낮다. 옆면이 실내로 열을 잃기 때문이다."
+  },
+  "cited_in_library": 3,
+  "used_by": 1
+ },
+ {
+  "id": "2011-arden-gap",
+  "title": "The gap that is not there",
+  "year": 2011,
+  "group": "Contact at the ends",
+  "topics": [
+   "Contact at the ends"
+  ],
+  "org": "Sandmoor Institute of Rods",
+  "evidence": "measurement",
+  "read": "full text",
+  "doi": "10.0000/aih.2011.3",
+  "one": {
+   "en": "Pressing a rod against its block with 1 to 10 N lowers the temperature step at the contact from 9 K to 3 K; above 8 N the step does not change.",
+   "ko": "막대를 블록에 1~10 N으로 누르면 접촉부의 온도 단차가 9 K에서 3 K로 줄고, 8 N을 넘으면 더 줄지 않는다."
+  },
+  "cited_in_library": 2,
+  "used_by": 1
+ },
+ {
+  "id": "2012-venn-what-the-room-takes",
+  "title": "What the room takes from a rod",
+  "year": 2012,
+  "group": "Heat lost at the side",
+  "topics": [
+   "Heat lost at the side"
+  ],
+  "org": "Sandmoor Institute of Rods",
+  "evidence": "model",
+  "read": "part",
+  "doi": "10.0000/aih.2012.4",
+  "one": {
+   "en": "A model of the side loss with one heat transfer coefficient predicts the sag of a bare rod within 1 K for rods up to 60 mm.",
+   "ko": "열전달 계수 하나로 옆면 손실을 나타낸 모델은 60 mm 이하 막대의 처짐을 1 K 이내로 예측한다."
+  },
+  "cited_in_library": 2,
+  "used_by": 2
+ },
+ {
+  "id": "2014-quill-filling-the-gap",
+  "title": "Filling the gap",
+  "year": 2014,
+  "group": "Contact at the ends",
+  "topics": [
+   "Contact at the ends"
+  ],
+  "org": "College of Invented Measurements, Lowmere",
+  "evidence": "measurement",
+  "read": "full text",
+  "doi": "10.0000/prs.2014.21",
+  "one": {
+   "en": "Between rod and block, aluminium foil halves the temperature step at the contact and heat grease brings it to a quarter, in rods of 60 mm.",
+   "ko": "60 mm 막대에서 막대와 블록 사이의 알루미늄 포일은 접촉부 온도 단차를 절반으로, 열전도 그리스는 4분의 1로 줄인다."
+  },
+  "cited_in_library": 2,
+  "used_by": 2
+ },
+ {
+  "id": "2015-pell-wandering-sensors",
+  "title": "Sensors that wander",
+  "year": 2015,
+  "group": "Measuring the profile",
+  "topics": [
+   "Measuring the profile"
+  ],
+  "org": "College of Invented Measurements, Lowmere",
+  "evidence": "method",
+  "read": "abstract",
+  "doi": "10.0000/lmm.2015.10",
+  "one": {
+   "en": "Eight thermocouples on one rod disagree by up to 0.4 K until they are compared with each other in a bath at two temperatures. (Only the abstract was read.)",
+   "ko": "한 막대에 붙인 열전대 8개는 두 온도의 수조에서 서로 비교하기 전까지 최대 0.4 K 차이가 난다. (초록만 읽었다.)"
+  },
+  "cited_in_library": 2,
+  "used_by": 1
+ },
+ {
+  "id": "2016-lindqvar-sleeve",
+  "title": "A sleeve for the side",
+  "year": 2016,
+  "group": "Heat lost at the side",
+  "topics": [
+   "Heat lost at the side"
+  ],
+  "org": "Sandmoor Institute of Rods",
+  "evidence": "measurement",
+  "read": "full text",
+  "doi": "10.0000/aih.2016.8",
+  "one": {
+   "en": "A foam sleeve of 10 mm around a 60 mm rod cuts the side loss to a fifth and the sag in the middle from 8 K to 2 K.",
+   "ko": "60 mm 막대에 두께 10 mm의 폼 슬리브를 씌우면 옆면 손실이 5분의 1로, 가운데 처짐이 8 K에서 2 K로 줄어든다."
+  },
+  "same_as": [
+   "2016-lindqvar-sleeve-tables"
+  ],
+  "cited_in_library": 1,
+  "used_by": 1
+ },
+ {
+  "id": "2016-lindqvar-sleeve-tables",
+  "title": "A sleeve for the side: the tables",
+  "year": 2016,
+  "group": "Heat lost at the side",
+  "topics": [
+   "Heat lost at the side"
+  ],
+  "org": "Sandmoor Institute of Rods",
+  "evidence": "measurement",
+  "read": "part",
+  "doi": "10.0000/aih.2016.8",
+  "one": {
+   "en": "The tables of the sleeve paper give the temperature of every sensor with and without the sleeve, at three heater settings.",
+   "ko": "슬리브 논문의 표는 세 가지 히터 설정에서 슬리브가 있을 때와 없을 때 각 센서의 온도를 제시한다."
+  },
+  "same_as": [
+   "2016-lindqvar-sleeve"
+  ],
+  "main": false,
+  "cited_in_library": 1,
+  "used_by": 0
+ },
+ {
+  "id": "2018-marrow-how-long",
+  "title": "How long until a rod is steady",
+  "year": 2018,
+  "group": "Measuring the profile",
+  "topics": [
+   "Measuring the profile"
+  ],
+  "org": "College of Invented Measurements, Lowmere",
+  "evidence": "model",
+  "read": "full text",
+  "doi": "10.0000/aih.2018.10",
+  "one": {
+   "en": "A rod reaches its steady profile after about four times L squared over the thermal diffusivity; for a 300 mm copper rod that is about 50 minutes.",
+   "ko": "막대가 정상 온도 분포에 이르는 시간은 길이의 제곱을 열확산율로 나눈 값의 약 4배이며, 300 mm 구리 막대에서는 약 50분이다."
+  },
+  "cited_in_library": 1,
+  "used_by": 0
+ },
+ {
+  "id": "2020-quill-grease-that-lasts",
+  "title": "Grease that lasts",
+  "year": 2020,
+  "group": "Contact at the ends",
+  "topics": [
+   "Contact at the ends"
+  ],
+  "org": "College of Invented Measurements, Lowmere",
+  "evidence": "measurement",
+  "read": "part",
+  "doi": "10.0000/prs.2020.27",
+  "one": {
+   "en": "Heat grease keeps the temperature step at the contact below 2 K over twenty heatings; foil creases and loses half of its effect.",
+   "ko": "열전도 그리스는 가열 20회 동안 접촉부 온도 단차를 2 K 미만으로 유지하지만, 포일은 구겨져 효과의 절반을 잃는다."
+  },
+  "cited_in_library": 0,
+  "used_by": 1
+ },
+ {
+  "id": "2022-tamsin-review",
+  "title": "Rods, ends and sides: a review",
+  "year": 2022,
+  "group": "Heat lost at the side",
+  "topics": [
+   "Heat lost at the side",
+   "Contact at the ends"
+  ],
+  "org": "Sandmoor Institute of Rods",
+  "evidence": "review",
+  "read": "abstract",
+  "doi": "10.0000/rih.2022.2",
+  "one": {
+   "en": "The review collects 40 measurements of rod profiles and finds the side loss larger than the contact loss in every rod longer than 100 mm. (Only the abstract was read.)",
+   "ko": "이 리뷰는 막대 온도 분포 측정 40건을 모아, 100 mm보다 긴 모든 막대에서 옆면 손실이 접촉 손실보다 크다고 정리한다. (초록만 읽었다.)"
+  },
+  "cited_in_library": 0,
+  "used_by": 0
+ }
+]

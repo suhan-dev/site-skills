@@ -1,0 +1,142 @@
+{
+ "format": "run-record/1",
+ "id": "2027-01-19_blair_air-loss-spread",
+ "title": "Cooling time of 400 rods with an uncertain loss to the air",
+ "task": "T2",
+ "status": "result",
+ "conditions": {
+  "purpose": "How long to wait before a rod may be touched, when the loss to the air is only roughly known",
+  "target": "400 straight aluminium rods, 0.5 m, 10 mm thick, warm everywhere at the start",
+  "model_on": [
+   "conduction along the rod",
+   "ends held at 20 C",
+   "loss to the air",
+   "spread between rods"
+  ],
+  "model_off": [
+   "contact at the ends"
+  ],
+  "parameters": [
+   {
+    "symbol": "L",
+    "meaning": "length of the rod",
+    "value": 0.5,
+    "unit": "m",
+    "source": "the test rod"
+   },
+   {
+    "symbol": "alpha",
+    "meaning": "thermal diffusivity",
+    "value": 9.8e-05,
+    "unit": "m2/s",
+    "source": "aluminium, table value"
+   },
+   {
+    "symbol": "T0",
+    "meaning": "temperature at the start",
+    "value": 60,
+    "unit": "C",
+    "source": "assumed; the oven gives 55 to 65"
+   },
+   {
+    "symbol": "Tend",
+    "meaning": "temperature of both ends",
+    "value": 20,
+    "unit": "C",
+    "source": "assumed; the room"
+   },
+   {
+    "symbol": "h",
+    "meaning": "loss to the air, mean",
+    "value": 10,
+    "unit": "W/(m2 K)",
+    "source": "assumed; still air gives 5 to 25"
+   },
+   {
+    "symbol": "s_h",
+    "meaning": "loss to the air, spread",
+    "value": 2,
+    "unit": "W/(m2 K)",
+    "source": "assumed"
+   }
+  ],
+  "operation": "cooling until the middle is within 1 K of the ends",
+  "environment": "still air at 20 C",
+  "numerics": "Crank-Nicolson; 21 points; step 6 s; one normal draw of h for each rod",
+  "random": {
+   "seed": 7,
+   "generator": "Python random (Mersenne Twister)",
+   "split": "one sequence for all rods, in order"
+  },
+  "run": {
+   "script": "code/rod.py",
+   "command": "python3 code/rod.py records",
+   "commit": "3f1c2a7",
+   "versions": "Python 3.13.18",
+   "hardware": "4 CPUs, x86_64, Linux",
+   "seconds": 0.474
+  },
+  "repeat": "computed twice, the same numbers",
+  "limits": "Not compared with a measurement. A poor contact at the ends would make every time longer."
+ },
+ "metrics": [
+  {
+   "name": "time_to_1K",
+   "case": "model, mean of the rods",
+   "value": 715.3,
+   "unit": "s",
+   "error": 2.3
+  },
+  {
+   "name": "time_to_1K",
+   "case": "model, 95 of 100 rods",
+   "value": 803.4,
+   "unit": "s",
+   "limit": 900
+  },
+  {
+   "name": "time_spread",
+   "case": "one standard deviation",
+   "value": 45.1,
+   "unit": "s"
+  }
+ ],
+ "tables": [
+  {
+   "title": "Rods that are cool enough",
+   "columns": [
+    "After (s)",
+    "Rods",
+    "Share"
+   ],
+   "rows": [
+    [
+     650,
+     15,
+     0.037
+    ],
+    [
+     700,
+     168,
+     0.42
+    ],
+    [
+     750,
+     315,
+     0.787
+    ],
+    [
+     800,
+     378,
+     0.945
+    ],
+    [
+     850,
+     399,
+     0.998
+    ]
+   ]
+  }
+ ],
+ "note": "research/notes/air-loss.md"
+}

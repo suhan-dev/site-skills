@@ -10,7 +10,7 @@ one; [design.md](design.md) describes what holds. Reasons marked *(inferred)* ar
 | A first version with a password form and default styling | Apple-style system colours, light and dark, EN/KO, week calendar, a new sign-in page and link preview | The owner judged the first deployed look "graphically poor" and asked for a restrained, high-end look with good fonts. |
 | Boxed cards with borders around every block | Hairline rows (`.card` = a rule on top), document layout | "No boxes": boxes made the site look like a template; hairlines read as a calm document. |
 | Number pairs ("Week 3", "12/22 – 12/28") breaking across lines | `white-space: nowrap` on every label–number pair, `keep-all` for Korean | A pair split over two lines is misread. |
-| A home "band": project line, four KPI tiles, a 10-week bar, a cell picture, "Replay intro" link | The calendar directly under the header; the site name replays the intro | The band pushed the calendar below the fold and repeated what the calendar shows. |
+| A home "band": project line, four KPI tiles, a 10-week bar, a cell picture, "Replay intro" link | The calendar directly under the header (the site name replayed the intro then; since December it leads home: scroll-3d-intro) | The band pushed the calendar below the fold and repeated what the calendar shows. |
 | Dark mode near black with bright lines | Apple greys (`#1c1c1e` / `#2c2c2e`) with fainter hairlines (`.07` / `.11` white) | Pure black with bright lines was harsh; Apple's dark greys are softer. |
 | Tabs that ran under the header buttons at some widths | Three-column grid with `minmax(max-content,1fr)` sides; tabs move over instead of overlapping; small phones close up | Nothing in the header may ever overlap or be cut off. |
 | Phone tap targets of 26–32 px | 44 px everywhere (real or invisible `::after`), tabs inside the page margins, fading edges on sideways strips | Apple's HIG minimum; teammates use phones. |
@@ -37,6 +37,7 @@ one; [design.md](design.md) describes what holds. Reasons marked *(inferred)* ar
 | The site followed the device until somebody pressed the button | What was seen last stays; the device is asked once, at the first opening | A site that turns dark at sunset by itself is not how it was left, and the button seemed not to hold. |
 | Several sets of colours to pick from | One, in light and dark | The people who had the choice asked for it to go, and one look is one thing to check on every screen. |
 | The scrollbar came and went with the length of the tab | Its room is kept at all times | On a Mac with a mouse and on Windows the whole site twitched sideways at every press on a tab. |
+| The kept room of the scrollbar stayed white beside an open window | `html.locked:not(.still)` has the colour of the dimmed page | No dim layer reaches that room: it belongs to the window, not to the page. |
 | One scroll position for all tabs | `places.js`: each tab opens where it was left, set before the first paint | A tab opened in its middle, or jumped to its top a moment later. |
 | The chat beside the page narrowed the header too | Only the text makes room | The buttons of the header slid away under the pointer that had just pressed one of them. |
 | An empty count in a tab kept its margin | `.n:empty{display:none}`; one gap for the whole row | The gaps between the sub-tabs were uneven. |
@@ -48,6 +49,7 @@ one; [design.md](design.md) describes what holds. Reasons marked *(inferred)* ar
 | Before | After | Why |
 |---|---|---|
 | Name pill (its menu held the tour), sign-out icon, bell, language, theme and chat in the header | Bell, EN \| KO, light/dark, chat, Catch up (`header-right.html`). Name, Site guide and Sign out are at the foot of the bell's sheet | The header keeps only what is used every day; the account is needed rarely. See `ios-webapp-push`. |
+| Catch up had the picture of a folded map | An open book | It leads to reading. The picture of a map stood for something else once the site had a graph of its research *(inferred)*; the commit only names the map as what was wrong. |
 | Tab in use: weight 600 and a 2 px line under it, 52 px tall | A 28 px capsule without fill or line; the tab in use has the darker ink and a `.3px` stroke | The heavier weight made the word wider, so the row moved with every press. |
 | Selected segment and choice pill in weight 600 | The same weight, selected or not | The same: nothing may move when one chooses. |
 | Buttons 32 px, on phones 44 px tall | 28 px, on phones 34 px, with an invisible 44 px area to tap (dialog actions 40 px) | Small controls leave the page to its content. The area, not the look, decides how easily a finger hits. *(inferred)* |
@@ -62,8 +64,16 @@ one; [design.md](design.md) describes what holds. Reasons marked *(inferred)* ar
 
 | Before | After | Why |
 |---|---|---|
-| Header, calendar, log, references and Theory in English in both modes (`data-lang-fixed`) | EN \| KO changes every word of the interface at once, without a reload. English stays in terms, names, the intro and the sign-in page | One switch for the whole site. |
+| Header, calendar, log, references and Theory in English in both modes (`data-lang-fixed`) | EN \| KO changes every word of the interface at once, without a reload. English stays in terms, names and the intro; the sign-in page followed later, with words of its own | One switch for the whole site. |
 | English words in the features, some with a function to hand in another table | Both languages side by side in a file of each feature (`cal-strings.js` and so on), added to the tables of `i18n.js` | A feature can be added or left out with its words, and a missing translation is seen in review and by a test. |
+
+### What did not come, and links
+
+| Before | After | Why |
+|---|---|---|
+| A tab whose file did not come showed its empty state ("No matching papers", "No reports yet") until a reload | `load.js`: "Couldn't load this." with **Try again**; a failed ask is forgotten, so opening the tab again, the button or the connection coming back asks again (source commit `c7ce987`) | One lost connection made the site say something untrue about the team's work, and it stayed like that. |
+| An error page or a sign-in page in place of the data was taken for the data | `is(d)` says what the data must hold; anything else counts as not loaded. After "sign in first" (401) the button reloads, which leads to the sign-in page (`c7ce987`) | An answer with status 200 is not yet the file. |
+| No way to pass on the page one is reading from the installed app | **Copy link** in the small line of a paper note, a report, a chapter and in the reader (`2f3c229`) | A web app on the Home Screen has no address bar. |
 
 ## Rejected
 

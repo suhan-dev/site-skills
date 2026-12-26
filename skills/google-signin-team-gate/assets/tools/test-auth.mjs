@@ -3,6 +3,8 @@
 // Runs offline: Google's key list is a fake one made here (fetch is stubbed), D1 is SQLite in memory (node:sqlite),
 // and the addresses are made up. Every token is a real RS256 JWT signed with the fake key.
 import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
 import assert from "node:assert/strict";
 
 const auth = await import("../lib/auth.js");
@@ -169,10 +171,33 @@ ok(/Path=\/__auth\/google/.test(nc) && /HttpOnly/.test(nc) && /SameSite=None; Se
   "the nonce cookie is HttpOnly, 10 minutes, only for /__auth/google, and survives Google's cross-site post");
 ok(["X-Robots-Tag", "Referrer-Policy", "X-Content-Type-Options", "X-Frame-Options"].every((h) => g.res.headers.get(h)) && g.res.headers.get("Cache-Control") === "no-store",
   "the sign-in page carries the security headers and is never cached");
+// what stays in the browser when the sign-in page shows: its own script, on a made-up storage
+const left = (page, cookie, keep = {}) => {
+  const store = new Map([["cal_kept", "x"], ["cal_unsent_polls", "marks"], ["cal_unsent_x", "x"], ["site_unsent", "words"], ["site_theme", "dark"], ["site_lang", "ko"], ...Object.entries(keep)]);
+  const el = { hidden: false, textContent: "", addEventListener() {}, getAttribute: () => "/", classList: { contains: () => false, add() {}, remove() {} } };
+  const doc = { cookie, getElementById: () => el };
+  const localStorage = { get length() { return store.size; }, key: (i) => [...store.keys()][i] ?? null, getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v2) => store.set(k, String(v2)), removeItem: (k) => store.delete(k) };
+  vm.runInNewContext([...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1], { document: doc, navigator: { userAgent: "x", platform: "x", maxTouchPoints: 0 }, addEventListener() {}, localStorage, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} }, location: { pathname: "/", hash: "" } });
+  return [[...store.keys()].sort().join(" "), doc.cookie];
+};
+eq(left(g.text, "a=1")[0], "cal_unsent_polls site_lang site_theme site_unsent", "what the site kept for a member (FORGET: the calendar's cal_kept…) goes; a session that only ended keeps what is not sent yet (HOLD: team-chat and group-poll give it back to the same member alone)");
+eq(left(g.text, "a=1; site_out=1"), ["site_lang site_theme", "site_out=; Path=/; Max-Age=0"], "after \"Sign out\" it goes too, and the mark of it with it");
+eq(left(g.text, "", { cal_keptx: "y", other: "z" })[0], "cal_unsent_polls other site_lang site_theme site_unsent", "a name ending in * is a prefix; nothing else is touched");
 g = await call("/api/events?from=2026-12-21&to=2026-12-27");
 eq([g.reached, g.status, g.res.headers.get("Content-Type").includes("json")], [false, 401, true], "the API answers 401 JSON when signed out");
 g = await call("/js/app.js");
 eq([g.reached, g.status], [false, 401], "site files need the sign-in too");
+{
+  const down = () => { throw new Error("D1_ERROR"); }, warn = console.warn;
+  console.warn = () => {};
+  jar.set("site_sid", "cd".repeat(32));
+  g = await call("/api/events", {}, { ...env, DB: { prepare: down, batch: down, exec: down } });
+  eq([g.reached, g.status, (await g.res.json()).error], [false, 503, "server"], "the database gave no answer: the API says 503, which signs nobody out and loses nothing being written");
+  g = await call("/", {}, { ...env, DB: { prepare: down, batch: down, exec: down } });
+  ok(g.status === 200 && /id="ended" role="status" hidden/.test(g.text), "and the page does not say that the session ended");
+  jar.delete("site_sid");
+  console.warn = warn;
+}
 const before = jar.get("site_nonce");
 await call("/favicon.ico", { headers: { "Sec-Fetch-Dest": "image" } });
 await call("/apple-touch-icon-precomposed.png");
@@ -227,20 +252,23 @@ section("Who is here (/api/me) and shown once per member");
 {
   const user = (member) => ({ data: { user: { email: member + "@example.edu", member } } });
   const j = await (await me.onRequestGet({ env, ...user("blair") })).json();
-  eq(j, { auth: "google", member: "blair", seen: { install: false, guide: false } }, "/api/me names the member and never the address");
+  eq(j, { auth: "google", member: "blair", seen: { install: false, guide: false, app_ios: false, app_android: false } }, "/api/me names the member and never the address");
   ok(!JSON.stringify(j).includes("@"), "and no address anywhere in it");
   eq(await (await me.onRequestGet({ env, data: {} })).json(), { auth: "none", member: "", seen: null }, "/api/me without a member says so");
   const postMe = (member, body) => me.onRequestPost({ env, ...user(member), request: new Request(ORIGIN + "/api/me", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body) }) });
   const seenOf = async (member, e = env) => (await (await me.onRequestGet({ env: e, ...user(member) })).json()).seen;
   let res = await postMe("alex", { seen: "guide" });
-  eq([res.status, (await res.json()).seen], [200, { install: false, guide: true }], "POST { seen: \"guide\" } records it");
-  eq(await seenOf("alex"), { install: false, guide: true }, "so the next page load (any device, cleared storage) knows");
-  eq([await seenOf("blair"), await seenOf("casey")], [{ install: false, guide: false }, { install: false, guide: false }], "each member on their own");
+  eq([res.status, (await res.json()).seen], [200, { install: false, guide: true, app_ios: false, app_android: false }], "POST { seen: \"guide\" } records it");
+  eq(await seenOf("alex"), { install: false, guide: true, app_ios: false, app_android: false }, "so the next page load (any device, cleared storage) knows");
+  eq([await seenOf("blair"), await seenOf("casey")], [{ install: false, guide: false, app_ios: false, app_android: false }, { install: false, guide: false, app_ios: false, app_android: false }], "each member on their own");
+  res = await postMe("blair", { seen: "app_ios" });
+  eq((await res.json()).seen, { install: false, guide: false, app_ios: true, app_android: false }, "the installed app opened on an iPhone is kept as app_ios (app_android for Android)");
+  await env.DB.prepare("DELETE FROM member_seen WHERE member = 'blair'").run();
   res = await postMe("alex", { seen: "guide" });
   eq([res.status, db.rows("SELECT count(*) n FROM member_seen WHERE member = 'alex'")[0].n], [200, 1], "recording it again changes nothing");
   eq((await postMe("casey", { seen: "anything" })).status, 400, "a name not in ONCE is refused");
   eq((await postMe("casey", "nope")).status, 400, "and so is a body that isn't JSON");
-  eq(await seenOf("casey"), { install: false, guide: false }, "and records nothing");
+  eq(await seenOf("casey"), { install: false, guide: false, app_ios: false, app_android: false }, "and records nothing");
   eq((await me.onRequestPost({ env, data: {}, request: new Request(ORIGIN + "/api/me", { method: "POST", body: "{}" }) })).status, 401, "nobody signed in → 401");
   eq((await me.onRequestPost({ env: { ...env, DB: undefined }, ...user("casey"), request: new Request(ORIGIN + "/api/me", { method: "POST", body: "{\"seen\":\"guide\"}" }) })).status, 503, "no database → 503");
   eq(await seenOf("casey", { ...env, DB: undefined }), null, "without D1 the page is told it can't know (and shows nothing)");
@@ -290,6 +318,7 @@ ok(!g.reached, "after 180 days the session has ended");
 NOW -= 181 * 86400e3;
 g = await call("/__logout");
 eq([g.status, g.res.headers.get("Location")], [303, "/"], "sign out goes back to the start");
+ok(g.res.headers.getSetCookie().some((c) => /^site_out=1; Path=\/; Max-Age=60/.test(c) && !/HttpOnly/.test(c)), "it leaves a mark for the sign-in page, for a minute, that its script can read");
 ok(!jar.has("site_sid") && g.res.headers.getSetCookie().some((c) => c.startsWith("site_sid=;") && /Max-Age=0/.test(c)), "and deletes the cookie");
 eq(db.rows("SELECT count(*) n FROM auth_sessions")[0].n, 0, "and the session in D1");
 jar.set("site_sid", sid);
@@ -316,6 +345,58 @@ await call("/__debug");
 g = await signIn(await idToken({ nonce: nonceNow(), sub: "g-200" }));
 eq(g.res.headers.get("Location"), "/", "and so does one of the gate's own addresses");
 jar.clear();
+
+section("The session has ended: the page says so, in the member's language, and leads back to where one was");
+{
+  const store = (o = {}) => ({ o, get length() { return Object.keys(o).length; }, key: (i) => Object.keys(o)[i] ?? null, getItem: (k) => (Object.hasOwn(o, k) ? o[k] : null), setItem: (k, v) => { o[k] = String(v); }, removeItem: (k) => { delete o[k]; } });
+  // the sign-in page as a browser runs it: its two scripts, with this browser's storage; click: "Sign in with Google" is pressed
+  const run = (page, { local = {}, session = {}, url = "/", ua = "Mozilla/5.0 (Macintosh) Safari/605" } = {}) => {
+    const els = {}, on = {}, root = { lang: "en", className: "" }, at = new URL(url, ORIGIN);
+    const el = (id) => (els[id] = els[id] || (() => {
+      const tag = (page.match(new RegExp(`<[^>]*id="${id}"[^>]*>`)) || [""])[0], text = id === "msg" ? (page.match(/id="msg" role="alert">([\s\S]*?)<\/p>/) || [])[1].replace(/<[^>]*>/g, "") : "";
+      return { hidden: / hidden[ >]/.test(tag), textContent: text, innerHTML: "", classList: { contains: () => false, add() {}, remove() {} }, getAttribute: (k) => (tag.match(new RegExp(k + '="([^"]*)"')) || [])[1], addEventListener: (k, f) => { on[k] = f; } };
+    })());
+    const w = { localStorage: store(local), sessionStorage: store(session), navigator: { userAgent: ua, platform: "", maxTouchPoints: 0 }, location: { pathname: at.pathname, hash: at.hash, href: at.href }, document: { documentElement: root, getElementById: el, cookie: "" }, addEventListener() {}, encodeURIComponent };
+    for (const [, js] of page.matchAll(/<script>([\s\S]*?)<\/script>/g)) vm.runInNewContext(js, w);
+    return { root, el, session, click: () => on.click({ preventDefault() {} }) };
+  };
+  jar.clear();
+  const fresh = await call("/");
+  let p = run(fresh.text);
+  eq([p.root.className, p.el("ended").hidden], ["", true], "a browser that never had the site open: no language is known (both show), and nothing says that one was signed out");
+  ok(/class="hint also" lang="ko">Google로 로그인</.test(fresh.text) && /<span class="ko" lang="ko">로그인이 만료되었습니다\. 다시 로그인하십시오\.</.test(fresh.text) && fresh.text.includes('<span class="en">You were signed out. Please sign in again.</span>'), "the page holds its words in both languages");
+  ok(/html\.en \.ko,html\.ko \.en\{display:none\}/.test(fresh.text), "and shows one of them once a language is known");
+  ok(/html:not\(\.en,\.ko\) \.pill \.ko,html:is\(\.en,\.ko\) \.also,#gbtn\[hidden\]~\.also\{display:none\}/.test(fresh.text), "without one the button is in English with the same in Korean under it");
+  p = run(fresh.text, { local: { site_lang: "ko" }, session: { site_out: "1" }, url: "/#refs" });
+  eq([p.root.lang, p.root.className, p.el("ended").hidden], ["ko", "ko", false], "sent there by the site after a 401 (site_out), in Korean: \"로그인이 만료되었습니다\"");
+  eq(run(fresh.text, { local: { site_theme: "dark" } }).root.className, "en", "a browser that had the site open and never switched: English, as the site was");
+  p.click();
+  eq([p.session.site_hash, p.session.site_out], ["#refs", undefined], "the button keeps what stands after the #, and the reason is said once");
+  p = run(fresh.text, { session: { site_hash: "#old" }, url: "/" }); p.click();
+  eq(p.session.site_hash, undefined, "an address without a # forgets an older one");
+  p = run((await post({ error: "server_error" })).text, { session: { site_hash: "#records/w03", site_out: "1" }, url: "/__auth/google" }); p.click();
+  eq([p.session.site_hash, p.el("ended").hidden], ["#records/w03", true], "a try that failed at Google keeps it for the next one, and only its own message shows");
+  p = run(fresh.text, { local: { site_lang: "ko" }, ua: "KAKAOTALK iPhone", url: "/#calendar" });
+  ok(p.el("gbtn").hidden && p.el("open").innerHTML.includes("Safari로 열기") && p.el("open").href.endsWith(encodeURIComponent(ORIGIN + "/#calendar")), "inside KakaoTalk the way to Safari is in Korean too, with the whole address");
+  // the site's pages: back to it, once, before anything else looks at the address (assets/site/hash-back.html)
+  const js = /<script>([\s\S]*?)<\/script>/.exec(readFileSync(new URL("../site/hash-back.html", import.meta.url), "utf8"))[1];
+  const open = (kept, hash = "") => { const s = store(kept === null ? {} : { site_hash: kept, site_out: "1" }), went = []; vm.runInNewContext(js, { sessionStorage: s, location: { hash }, history: { replaceState: (a, b, u) => went.push(u) } }); return [went, s.o]; };
+  eq([open("#refs"), open(null), open("#a", "#calendar")], [[["#refs"], {}], [[], {}], [[], {}]], "hash-back.html: the part after the # comes back once; the address's own comes first");
+  eq(["https://evil.example.com/", "//evil.example.com", "javascript:alert(1)", "#a b", "#<script>"].map((x) => open(x)[0].length), [0, 0, 0, 0, 0], "hash-back.html: nothing but a # of this page is taken");
+  // a cookie of a session that is over says the same without the page's help
+  jar.set("site_sid", "ab".repeat(32));
+  p = run((await call("/refs")).text);
+  eq(p.el("ended").hidden, false, "an old session's cookie: the page says that one was signed out");
+  jar.clear();
+  // team-chat's page side, when it is here: a 401 marks the tab before the page is loaded again
+  const util = await (async () => { try { return readFileSync(new URL("../site/js/chat-util.js", import.meta.url), "utf8"); } catch (e) { return ""; } })();
+  if (util) {
+    const body = util.slice(util.indexOf("let leaving = false;"), util.indexOf("// fetch JSON")).replaceAll("export ", "");
+    const log = [];
+    vm.runInNewContext(body + ";signedOut();signedOut();", { location: { reload: () => log.push("reload") }, window: { sessionStorage: { setItem: (k, v) => log.push(k + "=" + v) } } });
+    eq(log, ["site_out=1", "reload"], "team-chat's signedOut(): the mark, then the page again, once");
+  }
+}
 
 section("Without Google sign-in nobody gets in");
 const off = { ...env, GOOGLE_CLIENT_ID: "" };

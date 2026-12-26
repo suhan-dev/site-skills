@@ -5,4 +5,5 @@
 - Ran 15 W (40 min). 20 W is booked for Thursday.
 
 ## Next week
-- [ ] 20 W run
+- [x] Paste for the last sensor
+- [ ] Write up the contact problem

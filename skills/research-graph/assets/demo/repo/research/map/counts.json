@@ -1,0 +1,39 @@
+{
+ "ours": 10,
+ "kinds": {
+  "result": 6,
+  "question": 2,
+  "gap": 2
+ },
+ "result_status": {
+  "confirmed": 3,
+  "withdrawn": 1,
+  "mixed": 1,
+  "open": 1
+ },
+ "result_basis": {
+  "measured": 3,
+  "paper": 1,
+  "calculation": 1
+ },
+ "gaps": {
+  "literature": 1,
+  "ours": 1
+ },
+ "notes": 11,
+ "papers": 10,
+ "lines": 37,
+ "line_types": {
+  "cites": 15,
+  "uses": 6,
+  "leads": 6,
+  "near": 3,
+  "answers": 2,
+  "prior": 1,
+  "replaces": 1,
+  "agrees": 1,
+  "disagrees": 1,
+  "related": 1
+ },
+ "papers_linked_to_ours": 8
+}

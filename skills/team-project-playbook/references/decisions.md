@@ -216,8 +216,8 @@ at the time; it is the most likely reason, written down so the rule is not dropp
 
 ### D25. Sign-in first, then the intro, desktop only
 - **Decision.** The sign-in screen comes first; its background is the intro's first frame, so after sign-in the intro
-  continues from the same picture. Phones skip the intro and open on the calendar. The intro is shown once per tab;
-  clicking the site name replays it.
+  continues from the same picture. Phones skip the intro and open on the calendar. The intro plays once on a
+  device; "Replay the intro" stands in the bell's sheet.
 - **Why.** The owner decided phones get no intro: a heavy 3D scene costs a phone time and battery for little gain
   *(inferred)*. Sign-in and intro were made one continuous scene so the entry feels like one piece instead of a form
   followed by a different picture.

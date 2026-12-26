@@ -9,12 +9,19 @@ thing. It should look like the start of the site, not like a login form. All sty
 | Element | Shown when | Text |
 |---|---|---|
 | Poster (full screen) | always | none (`aria-hidden`) |
-| Pill: Google mark + "Sign in with Google" | a normal browser, Google sign-in set up | "Sign in with Google" |
-| Pill: "Open in Safari" / "Open in browser" | KakaoTalk on iPhone / on Android | |
-| Hint (grey) | any in-app browser | "Google sign-in works in Safari, not inside this app." (Android: "…in your browser…") |
-| Message (red, `role="alert"`) | after a refused or failed sign-in; or alone when sign-in is not set up | "This site is for the {{SITE_NAME}} team only." / "Couldn't sign in. Try again." / the setup line |
+| Pill: Google mark + "Sign in with Google" | a normal browser, Google sign-in set up | "Sign in with Google" · "Google로 로그인" |
+| Grey line "Google로 로그인" (`.also`) | no language known in this browser (the site was never open here) | the button's words in Korean, under the English pill |
+| Pill: "Open in Safari" / "Open in browser" | KakaoTalk on iPhone / on Android | "Safari로 열기" / "브라우저에서 열기" |
+| Hint (grey) | any in-app browser | "Google sign-in works in Safari, not inside this app." (Android: "…in your browser…") · "이 앱 안에서는 Google 로그인이 되지 않습니다. Safari에서 여십시오." |
+| Ended (grey, `role="status"`) | a session cookie came but no session stands behind it (it lasted its 180 days, or the member signed out in another tab), or the site sent this tab here after a 401 (`sessionStorage.site_out`); never together with a message, and not when the database did not answer | "You were signed out. Please sign in again." · "로그인이 만료되었습니다. 다시 로그인하십시오." |
+| Message (red, `role="alert"`) | after a refused or failed sign-in; or alone when sign-in is not set up | "This site is for the {{SITE_NAME}} team only." · "{{SITE_NAME}} 팀만 쓰는 사이트입니다." / "Couldn't sign in. Try again." · "로그인하지 못했습니다. 다시 시도하십시오." / the setup line (English only) |
 
-The page is English, also for somebody who has set the site to Korean: it has no other words.
+**Language.** The page holds every word in English and Korean (`<span class="en">`, `<span class="ko" lang="ko">`). A
+script in its `<head>` reads the language this browser last used on the site (`site_lang` of team-site-design-system)
+and puts `html.en` or `html.ko`; then only that one shows. A browser that had the site open and never switched
+(`site_theme` is there) is English, as the site was. Where no language is known, the pill is English with the Korean
+words as a grey line under it, and every other line shows both, one under the other. Before December 2026 the page was
+English only; a member who had set the site to Korean met an English page after their session ended.
 
 No title, no logo, no form, no "forgot password", no footer. The site's name is in the tab title and in the link
 preview. The poster is the site's own intro picture, so the page already says what the site is.
@@ -96,7 +103,7 @@ States:
 
 | | Size / line height | Colour | Margin above | Notes |
 |---|---|---|---|---|
-| Hint | 13 / 1.45 | `#a1a1a6` (`--ink2`) | 12 px | centred |
+| Hint, the Korean line, Ended | 13 / 1.45 | `#a1a1a6` (`--ink2`) | 12 px | centred; each language's words on a line of their own |
 | Message | 13 / 1.45 | `#ff6961` (`--bad`) | 14 px | centred; `role="alert"`; `display: none` while empty |
 
 The message is one short line. It never says why in detail ("not on the list", "wrong domain", "not verified" all read
@@ -119,6 +126,9 @@ Google refuses to sign in inside embedded browsers (`disallowed_useragent`). The
   `kakaotalk://web/openExternal?url=<this address>`, which KakaoTalk hands to the system browser;
 - shows the one-line hint under it.
 
+The link carries the whole address, the part after `#` included, and the words follow the page's language like the
+rest.
+
 Other in-app browsers have no such link, so only the hint shows; their own menu has "Open in browser".
 
 ## 8. From sign-in to the intro (one scene)
@@ -126,8 +136,10 @@ Other in-app browsers have no such link, so only the hint shows; their own menu 
 With scroll-3d-intro on the site, signing in reads as one continuous scene:
 
 1. The sign-in page shows the poster (the intro's settled first frame) under the shade and the `.6` dim.
-2. A click on the pill (only when the return address is `/`) sets `sessionStorage.intro_arrive = "1"` and removes
-   `intro_seen`, so the intro plays once more.
+2. A click on the pill (only when the return address is `/`, or `/?app=1`, the installed app's start of
+   ios-webapp-push) sets `sessionStorage.intro_arrive = "1"` and removes `intro_seen`, so the intro plays once more.
+   The same click keeps what stood after the `#` of the address in `sessionStorage.site_hash` (the server never sees
+   it); `assets/site/hash-back.html` in the page's `<head>` puts it back once, before anything reads the address.
 3. Google posts back, the gate answers 303 to `/`.
 4. The intro's head script sees `intro_arrive` and adds `html.ix-login`: the stage starts on the same poster with the
    same `.6` dim, which fades to 0 over `.7s cubic-bezier(.3,0,.2,1)` while the headline rises (`.8s`, delay `.3s`).

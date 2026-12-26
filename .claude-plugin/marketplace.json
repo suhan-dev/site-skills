@@ -4,8 +4,8 @@
     "name": "suhan-dev"
   },
   "metadata": {
-    "description": "Reusable Claude skills for building a private team site: design system, shared Google Calendar, polls that find a time, catching up with a team's research, lecture-notes reader, Google sign-in, iOS web push, team chat, onboarding tour, link previews, weekly records, a 3D scroll intro, and keeping all of it within Cloudflare's free plan.",
-    "version": "1.1.0"
+    "description": "Reusable Claude skills for building a private team site: design system, shared Google Calendar, polls that find a time, papers with notes, a WebGL research graph, catching up with a team's research, lecture-notes and report readers in two languages, records of simulation runs and of AI conversations, Google sign-in, web push for iPhone and Android, team chat, onboarding tour, link previews, weekly records, pull request checks, a 3D scroll intro, and keeping all of it within Cloudflare's free plan.",
+    "version": "1.2.0"
   },
   "plugins": [
     {
@@ -16,6 +16,7 @@
       "skills": [
         "./skills/team-project-playbook",
         "./skills/team-site-setup",
+        "./skills/pr-checks",
         "./skills/cloudflare-free-plan",
         "./skills/team-site-design-system",
         "./skills/google-signin-team-gate",
@@ -24,9 +25,14 @@
         "./skills/weekly-research-log",
         "./skills/references-library",
         "./skills/lecture-notes-reader",
+        "./skills/bilingual-texts",
+        "./skills/team-reports",
         "./skills/catch-up",
+        "./skills/research-graph",
         "./skills/ios-webapp-push",
         "./skills/team-chat",
+        "./skills/ai-log",
+        "./skills/run-records",
         "./skills/first-visit-spotlight-guide",
         "./skills/kakao-link-preview",
         "./skills/scroll-3d-intro"

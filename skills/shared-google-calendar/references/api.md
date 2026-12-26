@@ -84,10 +84,13 @@ Every error answer is `{ error: <code>, message: <sentence> }`. The page maps kn
 | `google-401` | 502 | Google refused the token | Check the service account key. |
 | `google-403` | 502 | the calendar is not shared with the service account, or the API is off | Share the calendar with the service account email ("Make changes to events"). |
 | `google-404` | 404 | wrong calendar id, or the event is gone | Check GOOGLE_CALENDAR_ID and the sharing. |
+| `google-429` | 502 | Google had too many requests. It says so with a 403 whose reason names a rate limit or a quota, or with a 429 | Google has had too many requests. It passes by itself. |
+| `offline` | none, set in the page | the server did not answer at all (`api()`) | The server could not be reached. |
 | `google-409` | 409 | an id that exists (only the seed uses fixed ids; handled there) | – |
 | `range`, `json`, `id`, `title`, `date`, `time` | 400 | bad input | the server's sentence |
 
-401 and 403 from Google become 502 on purpose: it is our server, not the visitor, that is not allowed. The page reloads
+401 and 403 from Google become 502 on purpose: it is our server, not the visitor, that is not allowed. The 403 of a rate limit has
+its own code, because it says nothing about the sharing: as `google-403` it made the page drop every event it had. The page reloads
 only on its **own** 401 `{ error: "auth" }` (the sign-in expired).
 
 ## The official schedule
@@ -117,6 +120,9 @@ a new event, and the old one is deleted by hand.
 `restored`). No page has a button for it. For a deliberate restore, in the console of a signed-in page:
 `fetch("/api/seed", { method: "POST" })`.
 
+The source site does this another way since ff3b0fd: its page shows the official dates that Google does not hold from the
+site's own list, marked as not in Google, and a visit writes nothing. That is not included here.
+
 ## Loading, keeping, polling
 
 - **Side by side.** On a full load `/api/status` and `/api/events` are asked for together. The events decide what is
@@ -125,17 +131,24 @@ a new event, and the old one is deleted by hand.
   ahead) both come from that answer, so ‹ › inside it draws at once. A grid outside it is a second request beside the
   first, for its own days + 1.
 - **Kept.** The last good answer stands in `localStorage` (`<PREF_PREFIX>kept`: `{ v, at, from, to, events, cal }`). At
-  the next opening it is drawn first, read only, when it is at most 14 days old and holds today. An answer over 400,000
-  characters is not kept. `forgetKept()` removes every key that begins with that name: call it on sign-out. The page
+  the next opening it is drawn first, read only, when it is at most 14 days old and holds today. The sync note says
+  "As of 09:12" (or the day, when it was another one) from `at` until the new answer is there. An answer over 400,000
+  characters is not kept. `forgetKept()` clears it: call it on sign-out. The page
   does so itself on a 401 `auth`, and it drops the copy when the calendar turns out not to be connected or not readable.
-- **A save shows at once.** The event as Google returned it goes into what is loaded, then the calendar is read again.
-  An event of a recurring series waits for that read.
+- **A save and a delete show at once**, before the server has answered. `ops` in `calendar.js` holds what was changed here,
+  `{ id, ev, at }`, and is drawn over what Google has said (`withOps()`). `at` is 0 until the server has taken it; the first
+  list that was asked for after that replaces the entry. When the server refuses, the entry goes and the event window comes
+  back with what was typed and the reason (`takeBack()`). While another window is open, the reason stands at the lower edge
+  of the page instead.
+- **What was typed is kept.** An event window that closes without saving puts its fields into `sessionStorage`
+  (`<PREF_PREFIX>draft`), one draft for a new event and one for each event, together with the member's id. It fills the same
+  window at the next opening, until the event is saved, Clear is pressed or the tab is closed.
 - **Polling.** The page reloads quietly every 60 s while the tab is visible and the event sheet is closed, and when the
   window regains focus after more than 15 s. A quiet load asks for the events only. One load runs at a time; one asked
   for meanwhile runs right after (`busy` / `again`).
-- **When a read fails**, offline or because Google has a bad minute, what is loaded stays, read only, under the red banner,
+- **When a read fails**, offline, because Google has a bad minute or because its token request failed (`google-auth`), what is loaded stays, read only, under the red banner,
   however often it fails, and the page is live again with the next answer. Only when Google says that the site may not
-  read the calendar any more (401, 403, 404, a wrong key) does it leave the screen, and the kept copy with it.
+  read the calendar any more (`google-401`, `-403`, `-404`, `sa-json`, `sa-key`) does it leave the screen, and the kept copy with it.
 - **New event before the first answer** of a visit, while the kept copy shows: the window opens as soon as the answer is there.
 
 The service account's token is cached per isolate until 2 minutes before it expires. What all this costs on the free plan:
@@ -155,11 +168,22 @@ In the page, from `createCalendar()`:
 | Name | What it does |
 |---|---|
 | option `polls: () => polls` | group-poll's `createPolls()` result, or null. Its open polls (`polls().lines()`) stand first in Upcoming, three at most |
+| option `todos: () => list` | the open to-dos of the logs, `[{ text, who, from, href }]` (weekly-research-log, `openTodos()`). One that names a date in its words ("by 11/27", "Nov 27", "11월 27일") stands on that day and leads to `href`. `from` is the first day of the week whose log it is in; `dueIn()` in `evrules.js` finds the day. Give the same array while nothing has changed, and call `render()` when it has (`createTodoCard({ onChange })` does). It never goes to Google |
 | option `onEvents(state)` | called after every render, for a status line elsewhere on the page |
 | `load({ quiet })`, `render()`, `renderSide()` | read again; draw again; draw the right column again |
 | `focus(date, id)` | shows that day's week with the event open (a tapped notification); without the event, the day's list |
 | `openEditor(event, defaults)`, `setView("week" \| "month", day)` | open the sheet; change the view |
+| `newEvent(defaults)` | opens a new event that another feature has filled in: `{ title, date, endDate, allDay, startTime, endTime, owner, key, onSaved(event), onCancel() }`. `key` keeps its draft apart from that of the New event button. `onSaved` runs when Google has the event. `onCancel` runs when the window closes and nothing is saved, so the feature can show its own window again |
 | `eventsOn(day)` | the timed events that touch a day, midnight to midnight: `[{ t0, t1, title, color }]`, in minutes |
 | `onCalendar(day, id)` | is that event on the calendar? Also `true` for a day that is not loaded |
 | `added(event)` | shows an event that another feature has just made, then reads the calendar again |
+| `#ev-dlg` closed with `close("moved")` | what was typed went on into another feature (group-poll takes the title into a poll): no draft is kept and `onCancel` does not run |
 | `state` | what is loaded; read it, do not write to it |
+
+From `cal-util.js`, for what a feature keeps in the browser:
+
+| Name | What it does |
+|---|---|
+| `KEPT` | the beginning of every `localStorage` key that holds a copy of the team's data. Cleared on sign-out and when the sign-in has expired |
+| `UNSENT`, `DRAFT` | the beginning of the keys for what a member has written and the server does not have yet (`localStorage`: group-poll's answers; `sessionStorage`: the event window). Cleared on sign-out only. Keep the member's id beside it |
+| `forgetKept()` | sign-out: clears all of it. `forgetKept(true)`: the session has ended; what was written stays for the next sign-in. `api()` does this itself on a 401 `auth` |

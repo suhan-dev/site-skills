@@ -1,4 +1,5 @@
-/* App & notifications: the bell in the header, its sheet and the "Add to Home Screen" pop-up (js/push.js).
+/* App & notifications: the bell in the header, its sheet, the "Add to Home Screen" sheet, the installed app's question and the
+   test window (js/push.js, lately.js, notices.js, push-test.js).
    Hairlines, no boxes, the design system's tokens (tokens.css) and components (.dlg, .btn, .icon-btn, .sw).
    The switch is Apple's: green when on (.sw and --sw-on come from components.css). */
 
@@ -11,8 +12,23 @@
 .push-status::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--ink4);transform:translateY(-1px)}
 .push-status[data-state=on]::before{background:var(--sw-on)}
 .push-status[data-state=checking]::before,.push-status[data-state=note]::before{background:var(--ink4)}
-.push-status[data-state=denied]::before,.push-status[data-state=server]::before,.push-status[data-state=oldios]::before,.push-status[data-state=nosupport]::before{background:var(--warn)}
+.push-status[data-state=denied]::before,.push-status[data-state=server]::before,.push-status[data-state=oldios]::before,.push-status[data-state=nosupport]::before,
+.push-status[data-state=lost]::before,.push-status[data-state=fail]::before{background:var(--warn)}
 .push-status[data-state=install]::before,.push-status[data-state=kakao]::before{background:var(--accent)}
+
+/* where turning on stopped: the step and the name of the error, in small print under what to do about it */
+.push-code{margin:-8px 0 14px 15px;font-size:12px;line-height:1.4;color:var(--ink3)}
+.push-code[hidden]{display:none}
+/* Android, no permission prompt: what to do, and "Open in Chrome" */
+.push-hint{display:grid;gap:10px;justify-items:start;margin:-2px 0 16px 15px;font-size:14px;line-height:1.5;color:var(--ink2)}
+.push-hint[hidden]{display:none}
+.push-hint :is(h3,p){margin:0;font-size:14px}
+.push-hint h3{font-weight:600;color:var(--ink)}
+.push-hint .push-steps{margin:0}
+.push-hint .btn{text-decoration:none}
+.push-hint .btn.primary{justify-self:stretch;height:40px;font-size:15px}
+#ask-hint{margin:14px 0 0}
+#ask-err:not(:empty){margin-top:8px;line-height:1.45}
 
 .push-rows{border-top:.5px solid var(--sep2)}
 .push-row{display:flex;align-items:center;gap:16px;width:100%;min-height:60px;padding:10px 0;border-bottom:.5px solid var(--sep2);text-align:left}
@@ -21,6 +37,11 @@
 .push-txt{flex:1;display:grid;gap:1px;min-width:0}
 .push-txt b{font-size:15px;font-weight:600;letter-spacing:-.012em;color:var(--ink)}
 .push-txt small{font-size:12.5px;color:var(--ink3)}
+/* before notifications are on, the switches only say what will be chosen: dimmed */
+.push-rows:not([data-on]) .sw{opacity:.55}
+/* under the switches: which members have notifications on (notices.js) */
+.push-reach{margin:10px 0 0;font-size:12.5px;line-height:1.45;color:var(--ink3)}
+.push-reach[hidden]{display:none}
 
 .push-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .push-act:not(:has(.btn:not([hidden]))){display:none}
@@ -41,6 +62,46 @@
 .push-steps li[hidden]{display:none}
 .push-steps .btn{display:flex;width:max-content;margin:10px 0 6px}
 .push-steps small{display:block;font-size:12.5px;color:var(--ink3)}
+
+/* at the end of the sheet: "Install app" (Android browsers), "Test notification" (the admin member) */
+.push-more{display:flex;align-items:center;width:100%;min-height:44px;margin-top:12px;border-top:.5px solid var(--sep2);font-size:15px;font-weight:600;letter-spacing:-.012em;color:var(--ink);text-align:left}
+.push-more[hidden]{display:none}
+.push-more:not([hidden]) + .push-more{margin-top:0}
+.push-more::after{content:"";width:7px;height:7px;margin:0 3px 0 auto;border-right:1.6px solid var(--ink3);border-bottom:1.6px solid var(--ink3);transform:rotate(-45deg)}
+
+/* at the top of the sheet: team notices (notices.js), polls waiting for an answer (setPending), Lately (lately.js); one list style */
+.push-wait{margin:0 0 16px}
+.push-wait[hidden]{display:none}
+.push-wait h3{margin:0 0 4px;font-size:12px;font-weight:600;color:var(--ink3);letter-spacing:.01em}
+.push-wait ol{list-style:none;margin:0;padding:0;border-top:.5px solid var(--sep2)}
+.push-wait button{width:100%;display:grid;gap:1px;padding:9px 0;border-bottom:.5px solid var(--sep2);text-align:left}
+.push-wait button b{font-size:15px;font-weight:600;letter-spacing:-.012em;color:var(--ink)}
+.push-wait button small{font-size:12.5px;color:var(--ink3)}
+.push-notes a{display:grid;gap:1px;padding:9px 0 9px 14px;border-bottom:.5px solid var(--sep2);text-decoration:none;color:inherit;position:relative}
+.push-notes a::before{content:"";position:absolute;left:2px;top:16px;width:6px;height:6px;border-radius:50%;background:transparent}
+.push-notes a.fresh::before{background:var(--accent)}
+.push-notes a b{font-size:15px;font-weight:600;letter-spacing:-.012em;color:var(--ink)}
+.push-notes a small{font-size:12.5px;line-height:1.4;color:var(--ink3)}
+/* Lately: every line is --h high and the list keeps room for --n of them, so the answer that comes after the sheet has opened
+   moves nothing under it */
+.push-late{--h:50px}
+.push-late ol{min-height:calc(var(--n,2)*var(--h))}
+.push-late li{height:var(--h);border-bottom:.5px solid var(--sep2)}
+.push-late a{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;gap:1px 12px;height:100%;color:inherit;text-decoration:none}
+.push-late :is(b,small){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.push-late b{font-size:14px;font-weight:600;letter-spacing:-.012em;color:var(--ink)}
+.push-late :is(small,time){font-size:12.5px;color:var(--ink3)}
+.push-late time{align-self:center;font-variant-numeric:tabular-nums}
+.push-late small{grid-column:1/-1}
+.late-note{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13.5px;color:var(--ink3)}
+.push-late :is(.late-note button,.late-more){display:inline-flex;align-items:center;width:auto;min-height:44px;padding:0;border:0;font-size:13.5px;font-weight:500;color:var(--accent)}
+.push-late .late-more{height:var(--h)}
+.push-late .late-more[hidden]{display:none}
+
+/* the dot on the bell: a poll waits for an answer, or a notice is unread */
+.bell-btn{position:relative}
+.bell-dot{position:absolute;top:calc(50% - 11px);left:calc(50% + 5px);width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--paper)}
+.bell-dot[hidden]{display:none}
 
 /* the foot, one line of 44 px: the member's name at the left, two quiet links at the right. A long name is cut, never the
    links. The switches end in a hairline of their own; after the iPhone steps and the pop-up's buttons the foot brings one. */
@@ -67,7 +128,7 @@
 .g-app::before{content:"";display:inline-block;width:1.3em;height:1.3em;margin-right:.35em;vertical-align:-.32em;border-radius:.3em;
   background:var(--app-icon,url(/icons/apple-touch-icon.png)) center/cover;box-shadow:0 0 0 .5px var(--sep2)}
 
-/* "Add to Home Screen": once per member in an iPhone or iPad browser. A bottom sheet on phones (components.css),
+/* "Add to Home Screen": in a phone's browser, until the member has opened the app. A bottom sheet on phones (components.css),
    a small dialog on iPad. No close cross: "Not now" and "Got it" both close it. */
 .install-dlg{width:min(440px,calc(100vw - 32px))}
 .install-dlg:focus-visible{outline:none} /* the sheet itself takes the focus when it opens, so no button shows a ring */
@@ -83,6 +144,29 @@
 .install-act .btn{height:36px;padding:0 18px;font-size:14px}
 .install-later{color:var(--ink2)}
 @media (hover:hover){.install-later:hover{background:var(--fill)}}
+/* Android: the other browser under a hairline, words and its button (last in the sheet when this browser has the big button) */
+.install-alt{display:grid;gap:10px;justify-items:start;margin-top:8px;padding-top:12px;border-top:.5px solid var(--sep2);font-size:14px;line-height:1.5;color:var(--ink2)}
+.install-alt[hidden]{display:none}
+.install-alt p{margin:0}
+.install-alt b{font-weight:600;color:var(--ink)}
+@media (min-width:761px){.install-act + .install-alt{margin-top:18px}}
+.install-act .btn{text-decoration:none}
+
+/* the test window (push-test.js): each device, its push service's answer, and how far the test got */
+.test-dlg{width:min(460px,calc(100vw - 32px))}
+.test-line{margin:0 0 10px;font-size:14px;line-height:1.45;color:var(--ink2)}
+.test-list{list-style:none;margin:0;padding:0;border-top:.5px solid var(--sep2)}
+.test-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 12px;align-items:baseline;padding:10px 0;border-bottom:.5px solid var(--sep2)}
+.test-list b{font-size:15px;font-weight:600;letter-spacing:-.012em}
+.test-list span{font-size:12.5px;color:var(--ink3)}
+.test-list small{grid-column:1/-1;font-size:13px;line-height:1.4;color:var(--ink2)}
+.test-list small.ok{color:var(--ink);font-weight:500}
+.test-list small.bad{color:var(--bad)}
+.test-act{display:flex;justify-content:flex-end;gap:6px;margin-top:16px}
+.test-act .btn{height:36px;padding:0 18px;font-size:14px}
+.test-list + .dlg-err{margin-top:12px}
+@media (max-width:760px){.test-act .btn{flex:1;height:44px;font-size:15px}}
+
 /* phones: "Got it" across the sheet, "Not now" under it, both easy to reach with a thumb */
 @media (max-width:760px){
   .install-act{flex-direction:column-reverse;align-items:stretch;gap:2px;margin-top:18px}

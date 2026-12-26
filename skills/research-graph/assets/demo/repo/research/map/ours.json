@@ -1,0 +1,273 @@
+[
+ {
+  "id": "q-sag",
+  "kind": "question",
+  "group": "Heat lost at the side",
+  "status": "mixed",
+  "short": {
+   "en": "Where the sag comes from",
+   "ko": "처짐의 원인"
+  },
+  "title": {
+   "en": "Where the sag in the middle of the rod comes from",
+   "ko": "막대 가운데 온도 처짐의 원인"
+  },
+  "plain": {
+   "en": "The middle of the rod stands 6 K below a straight line between the ends. Either the ends lose heat at the contact, or the side loses it to the room.",
+   "ko": "막대 가운데 온도가 양 끝을 잇는 직선보다 6 K 낮다. 끝의 접촉에서 열을 잃거나, 옆면이 실내로 열을 잃는다."
+  },
+  "why_status": {
+   "en": "Grease ruled out the ends; the sleeve took most of the sag away, but 13 % of the heat still leaves at the side.",
+   "ko": "그리스로 끝의 영향은 배제했다. 슬리브가 처짐 대부분을 없앴지만 열의 13 %는 여전히 옆면으로 나간다."
+  }
+ },
+ {
+  "id": "q-settle",
+  "kind": "question",
+  "group": "Measuring the profile",
+  "status": "open",
+  "short": {
+   "en": "Waiting for steady",
+   "ko": "정상 상태까지의 시간"
+  },
+  "title": {
+   "en": "How long a run must wait before the rod is steady",
+   "ko": "막대가 정상 상태가 될 때까지 기다려야 하는 시간"
+  },
+  "plain": {
+   "en": "A profile is only worth reading once the sensors stand still. How long that takes for our rod is not known.",
+   "ko": "센서 값이 멈춘 뒤에야 온도 분포를 읽을 수 있다. 우리 막대에서 그 시간이 얼마인지는 아직 모른다."
+  },
+  "why_status": {
+   "en": "Nobody has timed it yet.",
+   "ko": "아직 아무도 시간을 재지 않았다."
+  }
+ },
+ {
+  "id": "r-first-profile",
+  "kind": "result",
+  "group": "Measuring the profile",
+  "status": "confirmed",
+  "basis": "measured",
+  "assumed": false,
+  "short": {
+   "en": "First profile: 6 K sag",
+   "ko": "첫 분포: 6 K 처짐"
+  },
+  "title": {
+   "en": "The first profile sags by 6 K in the middle",
+   "ko": "첫 온도 분포는 가운데가 6 K 처진다"
+  },
+  "plain": {
+   "en": "With the hot end at 60 °C, the middle of the 300 mm rod stood 6 K below the straight line between the ends.",
+   "ko": "뜨거운 끝을 60 °C로 했을 때 300 mm 막대의 가운데는 양 끝을 잇는 직선보다 6 K 낮았다."
+  },
+  "why_status": {
+   "en": "Read twice, ten minutes apart, by two members.",
+   "ko": "두 사람이 10분 간격으로 두 번 읽었다."
+  },
+  "links": {
+   "report": "2027-01-08-first-profile",
+   "verification": [
+    "alex-bench-01"
+   ]
+  }
+ },
+ {
+  "id": "r-press-limit",
+  "kind": "result",
+  "group": "Contact at the ends",
+  "status": "withdrawn",
+  "assumed": false,
+  "short": {
+   "en": "Pressing harder",
+   "ko": "더 세게 누르기"
+  },
+  "title": {
+   "en": "Pressing harder lowers the step at the hot end",
+   "ko": "더 세게 누르면 뜨거운 끝의 단차가 줄어든다"
+  },
+  "plain": {
+   "en": "We expected a larger force to close the gap between rod and block.",
+   "ko": "힘을 키우면 막대와 블록 사이의 틈이 닫힐 것으로 예상했다."
+  },
+  "why_status": {
+   "en": "Above 8 N the step stayed at 7.3 K: force was the wrong way.",
+   "ko": "8 N을 넘어도 단차는 7.3 K 그대로였다. 힘으로는 해결되지 않는다."
+  },
+  "links": {
+   "report": "2027-01-13-grease-or-foil"
+  }
+ },
+ {
+  "id": "r-grease",
+  "kind": "result",
+  "group": "Contact at the ends",
+  "status": "confirmed",
+  "basis": "measured",
+  "assumed": false,
+  "short": {
+   "en": "Grease: 7.3 → 1.6 K",
+   "ko": "그리스: 7.3 → 1.6 K"
+  },
+  "title": {
+   "en": "Grease lowers the step at the hot end from 7.3 K to 1.6 K",
+   "ko": "그리스는 뜨거운 끝의 단차를 7.3 K에서 1.6 K로 줄인다"
+  },
+  "plain": {
+   "en": "Heat grease between rod and block fills the gap that pressing could not close.",
+   "ko": "막대와 블록 사이의 열전도 그리스가 누르기로는 닫히지 않던 틈을 메운다."
+  },
+  "why_status": {
+   "en": "Two runs on two days gave 1.6 K and 1.7 K.",
+   "ko": "이틀에 걸친 두 번의 측정에서 1.6 K와 1.7 K가 나왔다."
+  },
+  "links": {
+   "report": "2027-01-13-grease-or-foil",
+   "verification": [
+    "blair-bench-01"
+   ]
+  }
+ },
+ {
+  "id": "r-foil",
+  "kind": "result",
+  "group": "Contact at the ends",
+  "status": "mixed",
+  "basis": "paper",
+  "assumed": true,
+  "short": {
+   "en": "Foil halves the step",
+   "ko": "포일은 단차를 절반으로"
+  },
+  "title": {
+   "en": "Foil halves the step at the hot end",
+   "ko": "포일은 뜨거운 끝의 단차를 절반으로 줄인다"
+  },
+  "plain": {
+   "en": "Aluminium foil brought the step from 7.3 K to 4.1 K.",
+   "ko": "알루미늄 포일로 단차가 7.3 K에서 4.1 K로 줄었다."
+  },
+  "why_status": {
+   "en": "Measured once; that it lasts rests on a paper with rods of 60 mm.",
+   "ko": "한 번 측정했다. 효과가 지속된다는 것은 60 mm 막대를 다룬 논문에 근거한다."
+  },
+  "links": {
+   "report": "2027-01-13-grease-or-foil"
+  }
+ },
+ {
+  "id": "r-sleeve",
+  "kind": "result",
+  "group": "Heat lost at the side",
+  "status": "confirmed",
+  "basis": "measured",
+  "assumed": false,
+  "short": {
+   "en": "Sleeve: 50 → 13 %",
+   "ko": "슬리브: 50 → 13 %"
+  },
+  "title": {
+   "en": "A foam sleeve cuts the side loss from 50 % to 13 %",
+   "ko": "폼 슬리브는 옆면 손실을 50 %에서 13 %로 줄인다"
+  },
+  "plain": {
+   "en": "A sleeve of 10 mm foam around the whole rod keeps most of the heat inside.",
+   "ko": "막대 전체를 두께 10 mm 폼으로 감싸면 열 대부분이 안에 머문다."
+  },
+  "why_status": {
+   "en": "Heat put in and heat leaving at the cold block were compared.",
+   "ko": "넣은 열과 차가운 블록에서 나가는 열을 비교했다."
+  },
+  "links": {
+   "report": "2027-01-19-foam-sleeve",
+   "verification": [
+    "casey-bench-01"
+   ]
+  }
+ },
+ {
+  "id": "r-side-model",
+  "kind": "result",
+  "group": "Heat lost at the side",
+  "status": "open",
+  "basis": "calculation",
+  "assumed": true,
+  "short": {
+   "en": "A model of what is left",
+   "ko": "남은 손실의 모델"
+  },
+  "title": {
+   "en": "A side-loss model with two coefficients explains the sag that is left",
+   "ko": "계수 두 개의 옆면 손실 모델이 남은 처짐을 설명한다"
+  },
+  "plain": {
+   "en": "One coefficient for the bare ends and one under the sleeve reproduce the profile within 0.5 K.",
+   "ko": "맨 끝부분과 슬리브 아래에 계수를 하나씩 두면 온도 분포를 0.5 K 이내로 재현한다."
+  },
+  "why_status": {
+   "en": "Not compared with a second run yet.",
+   "ko": "아직 두 번째 측정과 비교하지 않았다."
+  },
+  "links": {
+   "code": "code/side_model.py",
+   "verification": [
+    "casey-bench-02"
+   ]
+  }
+ },
+ {
+  "id": "g-long-rods",
+  "kind": "gap",
+  "gap_kind": "literature",
+  "group": "Heat lost at the side",
+  "status": "open",
+  "short": {
+   "en": "Long rods with a sleeve",
+   "ko": "슬리브를 씌운 긴 막대"
+  },
+  "title": {
+   "en": "No paper measures a sleeve on a rod longer than 60 mm",
+   "ko": "60 mm보다 긴 막대에 슬리브를 씌운 측정은 논문에 없다"
+  },
+  "plain": {
+   "en": "The sleeve papers used short rods; ours is five times as long.",
+   "ko": "슬리브 논문들은 짧은 막대를 썼다. 우리 막대는 다섯 배 길다."
+  },
+  "why_status": {
+   "en": "Not in the papers we read.",
+   "ko": "우리가 읽은 논문에는 없다."
+  },
+  "next": {
+   "en": "Measure our 300 mm rod with and without the sleeve, at three heater settings.",
+   "ko": "우리 300 mm 막대를 슬리브 유무에 따라 세 가지 히터 설정에서 측정한다."
+  }
+ },
+ {
+  "id": "g-settle-time",
+  "kind": "gap",
+  "gap_kind": "ours",
+  "group": "Measuring the profile",
+  "status": "open",
+  "short": {
+   "en": "Time to steady",
+   "ko": "정상 상태까지의 시간"
+  },
+  "title": {
+   "en": "The time until our rod is steady is not measured",
+   "ko": "우리 막대가 정상 상태가 되는 시간은 측정되지 않았다"
+  },
+  "plain": {
+   "en": "We waited 40 minutes by feel.",
+   "ko": "감으로 40분을 기다렸다."
+  },
+  "why_status": {
+   "en": "Not done yet.",
+   "ko": "아직 하지 않았다."
+  },
+  "next": {
+   "en": "Log the middle sensor every minute from the start of each run.",
+   "ko": "매 측정의 시작부터 가운데 센서를 1분마다 기록한다."
+  }
+ }
+]

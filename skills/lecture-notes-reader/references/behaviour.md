@@ -23,6 +23,10 @@ Code: [`assets/site/js/`](../assets/site/js/).
 - `root` is the chapters folder's path in the repository. Relative links are resolved against `root/<part>`.
 - `base` is where the figures are served. The build copies every image under the folder to `<out><base><root>/…`.
 - `repo` / `branch` (optional) turn links to other repository files into GitHub links. Without them those links are `#`.
+- A chapter with a `.ko.md` beside it also has `"ko": true`. Its Korean text is in a second file, `data/theory-ko.json`:
+  `{"<part>/<chapter>": {"title", "md", "ko", "list"}}`. `md` is the English chapter with the translated sections put in their
+  place, `ko` the numbers of these sections (0 the introduction, 1 the first heading, …) and `list` the same for the reader:
+  `[section number or Korean heading, heading number]`, where a `##` whose `###` are all translated stands for all of them.
 - The whole chapter text ships in the JSON. For a few dozen chapters this is
   one request with simple caching (`cache: "no-cache"`, so a deploy shows at once). Split it per part if it grows past a few MB.
 
@@ -58,6 +62,10 @@ Code: [`assets/site/js/`](../assets/site/js/).
 7. **sectionize**: the text is cut into `<section class="cs">` at every h2 and h3. Each section carries
    `--t` (text length without KaTeX's hidden MathML), `--e` (display formulas), `--f` (figures) and `--r` (table rows)
    for the CSS height estimate.
+
+With `ko` (an entry of `theory-ko.json`) the merged text is rendered, and two things come from the English chapter: the ids of
+the headings (it renders the English headings once, on their own, and hands the ids over in order) and `lang` on every section.
+A chapter label is optional: `renderReport(r)` calls the same steps without one, and the numbers read 1, 1.1, (1), Figure 1.
 
 `mode: "reader"` makes chapter links `/theory/<part>/<chapter>#anchor`; `mode: "tab"` makes them `#theory/<part>/<chapter>`
 (the tab drops the anchor: a chapter opens at its top there).
@@ -97,7 +105,8 @@ measured long chapters opening about 3× faster on phones. Two rules keep it cor
 ## 6. The reader page (reader.js)
 
 1. Reads `/theory/<part>/<chapter>` from the address (decoded, NFC) and finds the chapter (exact id, then
-   case-insensitive). Unknown → "Chapter not found."; no JSON → "Couldn't load the chapters.", both with a way back.
+   case-insensitive). Unknown → "Chapter not found." with a way back. No JSON → "Couldn't load this." with "Try again"
+   (`load.js` of the design system), which asks by itself too once the connection is back.
 2. Renders it, builds the contents twice (side list and phone sheet, same markup), the title block, the section bar
    and previous / next across all parts (`allChapters`).
 3. Title: `H1 · Chapter title · Site name`. Crumbs get the part. The back link and the part line point to the tab
@@ -132,6 +141,14 @@ The line where the reader's eye is assumed to be:
 - **Going back**: `goTo(section, f)` scrolls so that fraction `f` of the section sits at the reading line, then does it
   again two animation frames later, after the lazy sections around it have been laid out.
 
+- **The same passage in the other language.** `placeNow(root, line)` counts: the number of the section, of the block in it
+  (paragraph, formula, table), how far into that block, and as a fallback how far into the section. `goPlace()` puts that back
+  in the text that was drawn anew, twice: at once, and again two frames later when the sections around it have their real
+  height. That is why both languages must have the same sections and blocks, and why `pairs.py` refuses a pair that has not. At
+  the top of the page (`scrollY <= 80`) nothing is counted, and the page stays at its top.
+- **Other texts of the site** (reports, paper notes) use `textPlaces({ text, key, line })`: the same record under a key of
+  its own (`report/<id>`), 30 of them, in `site_text_at`. A text read to its end, or scrolled back to its top, starts at its top.
+
 ## 8. "Open in reader" (theory-tab.js)
 
 - Two links: next to the title, and under the chapter list on wide screens.
@@ -147,6 +164,7 @@ The line where the reader's eye is assumed to be:
 See [design.md §4](design.md#4-phones-the-section-bar-and-the-contents-sheet) for the look. Behaviour: one button
 toggles the sheet (`aria-expanded`), the scrim and a link close it, Esc closes it and returns focus to the button,
 and a resize past 760 px closes it. The sheet is a `<nav aria-label="Contents">`, the same markup as the side list.
+It is never taller than the room under the bar (`--room`); with less than 320 px of room the page first moves the bar to the top.
 While it is open the page behind it is held (`lockPage()` of the design system's `sheet.js`).
 
 ## 10. Language, light, dark, print
@@ -155,8 +173,15 @@ While it is open the page behind it is held (`lockPage()` of the design system's
   keys too (`word("rd.toc")` → `<span data-i18n="rd.toc">Contents</span>`), so the EN | KO button changes them **in place**.
   The chapter is not rendered again: no formula is set twice, no section is measured again, and the reader stays at the
   line. Two words hold a number ("Chapter H1", "Part II"); the scripts write those again on the `site:lang` event.
-- What stays as it is written, in both languages: the chapters, their titles, the names of the parts, and "Figure H1.1." in
-  front of a caption (the chapter's own sentences say "Figure" too).
+- What stays as it is written, in both languages: the names of the parts, "Figure H1.1." in front of a caption (the chapter's
+  own sentences say "Figure" too), and every chapter without a Korean version.
+- A chapter **with** a Korean version is drawn again, in the other language, at the same passage (§7). The page asks for
+  `theory-ko.json` only then, once. Sections that are not translated stay English; each section says its language (`lang`), and the
+  tab names the Korean ones in a line under the title ("In Korean 1.2 1.3"), unless all of it is in Korean.
+- One text in one language, whatever the site's: `#theory/<part>/<chapter>/ko` (or `/en`) in the tab, `?lang=ko` in the
+  reader. Links of comments use it, so a comment opens the text it was made on. Pressing EN | KO ends it.
+- For `team-chat`: the text carries `data-chat-page="theory/<part>/<chapter>"`, `data-chat-also="…/ko"` and, while it holds
+  both languages, `data-chat-mixed`. Comments on a Korean section are kept under the key ending in `/ko`.
 - The reader has its own EN | KO button in the top line. The choice is the site's (`localStorage` `site_lang`), and a
   change in another tab of the site arrives here at once (`storage` event).
 - Theme: the inline head script applies the saved choice before paint; the button toggles and saves; a `storage`

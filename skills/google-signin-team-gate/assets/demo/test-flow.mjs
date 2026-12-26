@@ -37,7 +37,9 @@ async function newPage(opts = {}) {
   return page;
 }
 const visible = (p, sel) => p.$eval(sel, (e) => !e.hidden && getComputedStyle(e).display !== "none").catch(() => false);
-const text = (p, sel) => p.$eval(sel, (e) => e.textContent.trim()).catch(() => "");
+// what is on screen: the page holds its words in both languages and shows one of them (or the button in English, with
+// the Korean under it, while no language is known)
+const text = (p, sel) => p.$eval(sel, (e) => e.innerText.trim()).catch(() => "");
 
 try {
   section("Signed out");
@@ -45,6 +47,7 @@ try {
   let res = await p.goto(BASE + "/");
   eq(res.status(), 200, "\"/\" answers 200 with the sign-in page (link previews need a 200, not a redirect)");
   ok(await visible(p, "#gbtn") && (await text(p, "#gbtn")) === "Sign in with Google", "one pill: Sign in with Google");
+  ok(await visible(p, ".also") && (await text(p, ".also")) === "Google로 로그인", "a browser that never had the site open: the same in Korean under it");
   ok(!(await p.$("input[type=password]")) && !(await p.$("script[src*='gsi/client']")), "no password field, no Google script");
   const box = await p.$eval("#gbtn", (e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height }; });
   ok(Math.abs(box.x - 720) < 2 && Math.abs(box.y - 450) < 30 && box.h === 44 && box.w >= 232, "centred, 44 px high, at least 232 px wide");
@@ -73,11 +76,16 @@ try {
   ok(!cookies.some((c) => c.name === "site_nonce"), "the nonce cookie is gone");
   ok(!(await p.evaluate(() => document.cookie.includes("site_sid"))), "and scripts can't read the session");
 
+
   section("Sign out");
+  await p.evaluate(() => { localStorage.setItem("site_unsent", "words"); localStorage.setItem("cal_kept", "x"); });
   await p.click("#out");
   await p.waitForSelector("#gbtn");
   ok(await visible(p, "#gbtn"), "Sign out goes back to the sign-in page");
   ok(!(await p.context().cookies()).some((c) => c.name === "site_sid"), "and the session cookie is deleted");
+  ok(!(await visible(p, "#ended")) && !(await visible(p, ".also")), "it says nothing about a session that ended, in the site's language only");
+  eq(await p.evaluate(() => [localStorage.getItem("site_unsent"), localStorage.getItem("cal_kept"), document.cookie.includes("site_out")]), [null, null, false],
+    "nothing kept for the member stays, not even what was not sent yet, and the mark of the sign-out is gone");
 
   section("Refused and cancelled");
   await p.click("#gbtn");
@@ -103,6 +111,28 @@ try {
   ok(true, "a deep link opened signed out comes back to the same address after signing in");
   await p.context().close();
 
+  section("A session that ended");
+  p = await newPage();
+  await p.goto(BASE + "/");
+  await p.click("#gbtn");
+  await p.waitForURL(/__mock\/google/);
+  await p.click("button[value='0']"); // Alex
+  await p.waitForURL(BASE + "/");
+  await p.evaluate(() => { localStorage.setItem("site_unsent", "words"); localStorage.setItem("site_lang", "ko"); });
+  await p.context().addCookies([{ name: "site_sid", value: "ab".repeat(32), url: BASE }]); // a cookie with no session behind it
+  await p.goto("about:blank"); // (only a new hash would not load the page again)
+  await p.goto(BASE + "/#calendar");
+  ok(await visible(p, "#ended") && (await text(p, "#ended")) === "로그인이 만료되었습니다. 다시 로그인하십시오.", "the page says so, in the language last used here");
+  eq(await text(p, "#gbtn"), "Google로 로그인", "and the button too");
+  eq(await p.evaluate(() => localStorage.getItem("site_unsent")), "words", "what was not sent yet stays for the same member");
+  await p.click("#gbtn");
+  await p.waitForURL(/__mock\/google/);
+  await p.click("button[value='0']");
+  await p.waitForURL(BASE + "/#calendar");
+  ok(true, "signed in again, the address comes back with what stood after the # (hash-back.html)");
+  eq(await p.evaluate(() => [sessionStorage.getItem("site_hash"), sessionStorage.getItem("site_out")]), [null, null], "taken once");
+  await p.context().close();
+
   section("Phones and in-app browsers");
   const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
   p = await newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: iphone });
@@ -114,7 +144,7 @@ try {
   await p.goto(BASE + "/");
   ok(!(await visible(p, "#gbtn")) && await visible(p, "#open") && (await text(p, "#open")) === "Open in Safari", "KakaoTalk on iPhone: Open in Safari instead");
   ok((await p.$eval("#open", (e) => e.getAttribute("href"))).startsWith("kakaotalk://web/openExternal?url=" + encodeURIComponent(BASE + "/")), "which hands this address to Safari");
-  eq(await text(p, "#hint"), "Google sign-in works in Safari, not inside this app.", "with one line why");
+  eq(await text(p, "#hint .en"), "Google sign-in works in Safari, not inside this app.", "with one line why (and the same in Korean, while no language is known)");
   await p.context().close();
   p = await newPage({ viewport: { width: 390, height: 844 }, isMobile: true, userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36 KAKAOTALK 10.8.5" });
   await p.goto(BASE + "/");

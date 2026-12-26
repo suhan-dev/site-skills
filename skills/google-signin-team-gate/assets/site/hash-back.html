@@ -1,0 +1,5 @@
+<!-- Paste into the <head> of every page a sign-in can lead to (index.html, the reader's page), before any script that reads
+     the address. Signed in just now: on to what stood after the # of the address that was asked for (the sign-in page kept
+     it for this tab, functions/_middleware.js), once. Only a hash is taken, so it can lead nowhere else. It also takes
+     away the sign-in page's "You were signed out" mark (site_out). -->
+<script>(function(){try{var s=sessionStorage,h=s.getItem("site_hash");s.removeItem("site_hash");s.removeItem("site_out");if(/^#[^\s#<>"']{1,400}$/.test(h)&&!location.hash)history.replaceState(null,"",h)}catch(e){}})()</script>

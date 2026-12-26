@@ -1,11 +1,24 @@
-<!-- References markup. Paste the pane into <main class="main">. The ids are the contract with refs.js.
+<!-- References markup. Paste the pane into <main class="main">. The ids are the contract with refs.js and papers.js.
      In <head>, after the design system's tokens.css, components.css and doc.css:
+       <link rel="stylesheet" href="/css/theory.css">   (skill lecture-notes-reader: the sub-tabs and how a text looks)
        <link rel="stylesheet" href="/css/refs.css">
-       <link rel="stylesheet" href="/vendor/katex/katex.min.css">   (only if references/README.md uses math)
-     The page title is the overview's h2 (from problem.json), so the pane has no page head of its own. -->
+       <link rel="stylesheet" href="/css/papers.css">
+       <link rel="stylesheet" href="/vendor/katex/katex.min.css">   (only if a text uses math)
+     The page title is the overview's h2 (from problem.json) and a note's own h1, so the pane has no page head of its own. -->
 <section class="tab-pane" id="pane-refs" data-pane="refs" hidden>
-  <div class="refs-layout">
+  <div class="stick"><nav class="th-tabs" id="rf-tabs" role="tablist" data-i18n-aria="tab.refs" aria-label="References">
+    <a role="tab" href="#refs" aria-selected="true" data-i18n="refs.over">Overview</a><a role="tab" href="#refs/papers" aria-selected="false" data-i18n="refs.papers">Papers</a><a role="tab" href="#refs/surveys" aria-selected="false" data-i18n="refs.surveys" hidden>Surveys</a>
+  </nav></div>
+  <div class="refs-layout" id="rf-over">
     <nav class="refs-toc" id="refs-toc" data-i18n-aria="refs.toc" aria-label="Contents"></nav>
-    <div class="refs-body" id="refs-body"></div>
+    <div class="refs-body" id="refs-body" data-chat-page="refs" data-chat-title="References"></div>
+  </div>
+  <div class="pp-layout" id="rf-papers" hidden>
+    <nav class="pp-side" id="pp-side"></nav>
+    <div class="pp-body" id="pp-body"></div>
+  </div>
+  <div class="th-layout" id="rf-surveys" hidden>
+    <nav class="th-toc" id="sv-toc" data-i18n-aria="refs.toc" aria-label="Contents"></nav>
+    <article class="th-body" id="sv-body"></article>
   </div>
 </section>

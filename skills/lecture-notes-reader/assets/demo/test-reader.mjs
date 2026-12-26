@@ -134,6 +134,73 @@ try {
   await p.waitForTimeout(900);
   eq(await p.evaluate(() => JSON.parse(localStorage.getItem("rd_at") || "{}")["heat/h1-heat-flow-in-a-rod"]?.id), "steady-state", "reading in the tab keeps the place too (same key)");
 
+  console.log("\nTwo languages");
+  {
+    const c = await browser.newContext({ viewport: { width: 1440, height: 900 } }), asked = [];
+    c.on("request", (r) => { if (/theory-ko\.json/.test(r.url())) asked.push(1); });
+    p = await open(H1, { ctx: c });
+    eq(asked.length, 0, "a page in English never asks for the Korean texts");
+    eq(await p.$$eval(".rd-text .cs", (e) => e.filter((x) => x.lang).length), 0, "and its sections name no language");
+    // read into the third section, then change the language: the same block stays at the reading line
+    const under = () => p.evaluate(() => { const l = 140; const s = [...document.querySelectorAll(".rd-text .cs")]; const i = s.findLastIndex((x) => x.getBoundingClientRect().top < l); const k = [...s[i].children].findLastIndex((x) => x.getClientRects().length && x.getBoundingClientRect().top <= l); return [i, k]; });
+    await p.evaluate(() => window.scrollTo(0, [...document.querySelectorAll("#the-heat-equation ~ p")][2].getBoundingClientRect().top + scrollY - 130));
+    await p.waitForTimeout(500);
+    const before = await under();
+    await p.evaluate(() => document.getElementById("lang-btn").click()); // as from another window of the site: the button itself is at the top of the page
+    await p.waitForSelector('.rd-text .cs[lang="ko"]');
+    await p.waitForTimeout(400);
+    eq(await under(), before, `EN | KO: the text changes, and the same block stays under the eye (section ${before[0]}, block ${before[1]})`);
+    eq([asked.length, (await texts(p, ".rd-head h1"))[0]], [1, "H1예시 장: 막대의 열 흐름"], "the Korean texts are asked for once, and the title is Korean too");
+    eq(await p.$$eval(".rd-text .cs", (e) => e.map((x) => x.lang)), ["ko", "en", "ko", "ko", "en", "ko", "en", "en", "en"], "every section says its language; a section that is not translated stays English");
+    ok(await p.$("#fouriers-law") && (await texts(p, "#fouriers-law"))[0].includes("Fourier 법칙"), "a translated section keeps the English address (#fouriers-law)");
+    eq(await p.$$eval(".rd-text .katex-display[id]", (e) => e.map((x) => x.id)), ["eq-H1.1", "eq-H1.2", "eq-H1.3", "eq-H1.4", "eq-H1.5", "eq-H1.6"], "and every formula its number");
+    ok((await texts(p, ".rd-toc .rd-chs a")).some((x) => x.includes("작은 물체의 냉각")), "the contents name a translated chapter in Korean");
+    ok(!(await p.content()).includes("<!-- Steady state"), "the English name of a heading is not shown");
+    await p.close();
+    p = await open("/#theory/heat/h1-heat-flow-in-a-rod", { ctx: c });
+    eq(await texts(p, ".th-ko"), ["한국어로 옮긴 절Fourier 법칙열 방정식정상 상태"], "the Theory tab names the sections that are in Korean");
+    eq(await attr(p, "#th-body .th-doc", "data-chat-also"), "theory/heat/h1-heat-flow-in-a-rod/ko", "comments on the Korean text have a key of their own");
+    await p.close();
+    p = await open("/#theory/heat/h1-heat-flow-in-a-rod", { ctx: c });
+    const row = () => p.evaluate(() => { const l = document.querySelector(".bar").getBoundingClientRect().bottom, line = l + (innerHeight - l) / 4, s = [...document.querySelectorAll("#th-body .cs")], i = s.findLastIndex((x) => x.getBoundingClientRect().top < line); return [i, [...s[i].children].findLastIndex((x) => x.getClientRects().length && x.getBoundingClientRect().top <= line)]; });
+    await p.evaluate(() => window.scrollTo(0, document.getElementById("eq-H1.3").getBoundingClientRect().top + scrollY - 200));
+    await p.waitForTimeout(300);
+    const here = await row();
+    await p.click("#lang-btn");
+    await p.waitForFunction(() => !document.querySelector("#th-body .cs[lang=ko]"));
+    await p.waitForTimeout(300);
+    eq(await row(), here, `the button in the header, pressed while one reads: the same block (section ${here[0]}, block ${here[1]})`);
+    await p.click("#lang-btn");
+    await p.waitForSelector("#th-body .cs[lang=ko]");
+    await p.waitForTimeout(300);
+    eq(await row(), here, "and back again");
+    await p.close();
+    p = await open("/#theory/heat/h2-cooling-of-a-small-body/en", { ctx: c });
+    eq([(await texts(p, "#th-body .page-h"))[0], await p.$$eval("#th-body .cs[lang=ko]", (e) => e.length)], ["Sample chapter: Cooling of a small body", 0], "/en at the end of an address: this one text in English, on a Korean page");
+    await p.close();
+    p = await open("/#theory/heat/h2-cooling-of-a-small-body", { ctx: c });
+    eq([(await texts(p, "#th-body .page-h"))[0], (await p.$(".th-ko")) === null], ["예시 장: 작은 물체의 냉각", true], "a chapter that is all in Korean has no list of its Korean sections");
+    await c.close();
+  }
+
+  console.log("\nWhat didn't come");
+  {
+    const c = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    let up = false;
+    await c.route("**/data/theory.json", (r) => (up ? r.continue() : r.abort()));
+    p = await open("/#theory/heat/h1-heat-flow-in-a-rod", { ctx: c });
+    eq(await texts(p, "#th-body .no-load"), ["Couldn't load this.Try again"], "no connection: it says so, instead of an empty tab");
+    up = true;
+    await p.click("#th-body .no-load button");
+    await p.waitForSelector("#th-body .th-doc", { timeout: 3000 });
+    ok(true, "Try again loads it");
+    await p.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
+    await p.click("#th-body .copy-link");
+    await p.waitForTimeout(200);
+    eq([await p.evaluate(() => navigator.clipboard.readText()), await p.$eval("#th-body .copy-link", (e) => e.classList.contains("done"))], [BASE + "/#theory/heat/h1-heat-flow-in-a-rod", true], "Copy link puts the address of the chapter on the clipboard, and says Copied");
+    await c.close();
+  }
+
   console.log("\nPrint");
   p = await open(H1);
   await p.emulateMedia({ media: "print" });

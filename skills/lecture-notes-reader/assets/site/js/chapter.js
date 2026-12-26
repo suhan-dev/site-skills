@@ -1,4 +1,5 @@
 // One chapter → numbered HTML. Shared by the Theory tab (theory-tab.js) and the lecture-notes reader (reader.js).
+// renderReport is the same without a chapter label (1, 1.1, Figure 1, equation (1)), for texts that stand alone (skill team-reports).
 // On top of md.js (Markdown + KaTeX), for a chapter with label L ("H1", from the file name h1-….md):
 //   sections    ## and ### get numbers L.1 and L.1.1, and GitHub-style ids (#fouriers-law).
 //               If the headings already carry their own numbers ("## 3.1 …"), nothing is added.
@@ -13,6 +14,7 @@
 //   links       relative links to other chapters (../oscillations/o1-damped-oscillators.md#anchor) stay inside the site.
 //               A link to a chapter that is not published yet shows as plain gray text (.soon) until it is.
 import { t } from "./theory-strings.js";
+export { sectionAt, scrollToEl, placeNow, putPlace, goPlace, readPlace, keepPlace, placeEl, textPlaces } from "./text-place.js"; // one import for the pages that show a text
 import { renderMd, resolve, encPath } from "./md.js";
 
 const enc = encodeURIComponent;
@@ -26,6 +28,8 @@ export const readerUrl = (sec, ch, hash = "") => `${READER_PATH}${enc(sec)}/${en
 export const tabUrl = (sec, ch) => "#" + ["theory", sec, ch].filter(Boolean).map(enc).join("/");
 
 export const labelOf = (c) => c.label || String(c.no ?? "");
+// numbers inside a document: "H1.2" in a chapter labelled H1, "2" in a report (no label)
+const numIn = (label, n) => (label ? `${label}.${n}` : String(n));
 
 // every chapter in reading order, with its sub-tab: [{ s, c }]
 export const allChapters = (data) => data.sections.flatMap((s) => s.chapters.map((c) => ({ s, c })));
@@ -58,7 +62,7 @@ function prep(src, label) {
   for (let i = 0; i < pieces.length; i += 2) {
     for (const m of pieces[i].matchAll(DISPLAY)) for (const t of m[1].matchAll(TAG)) used.add(t[1].trim());
   }
-  const own = new RegExp(`^${escRe(label)}\\.(\\d+)$`, "i");
+  const own = new RegExp(`^${label ? escRe(label) + "\\." : ""}(\\d+)$`, "i");
   let last = 0; // the highest L.n so far, so automatic numbers follow the explicit ones in order
   const ref = (_, kind, key) => `<a class="xref" data-kind="${kind}" data-ref="${escHtml(key.trim())}">${escHtml(key.trim())}</a>`;
   for (let i = 0; i < pieces.length; i += 2) {
@@ -72,8 +76,8 @@ function prep(src, label) {
           body = body.replace(LABEL, ""); // KaTeX has no \label
           if (!tags.length && keys.length) {
             let n = last + 1;
-            while (used.has(`${label}.${n}`)) n++;
-            tags.push(`${label}.${n}`);
+            while (used.has(numIn(label, n))) n++;
+            tags.push(numIn(label, n));
             used.add(tags[0]);
             body = body.replace(/\s*$/, ` \\tag{${tags[0]}}`);
           }
@@ -98,22 +102,23 @@ const textOf = (el) => {
   return x.textContent.replace(/\s+/g, " ").trim();
 };
 
-function numberHeadings(root, label) {
+// `given`: ids for the headings in order (a chapter with sections in the other language keeps the ids of the English chapter)
+function numberHeadings(root, label, given) {
   const hs = [...root.querySelectorAll("h2, h3")];
   const handNumbered = hs.some((h) => /^\s*[A-Za-z]?\d+\.(?:\d+\.?)*\s/.test(textOf(h))); // "3.1 …", "H1.1 …", "1. …"
   const ids = new Set();
   const outline = [];
   let a = 0, b = 0;
   for (const h of hs) {
-    const base = ghSlug(textOf(h)) || "section";
+    const base = (given && given[outline.length]) || ghSlug(textOf(h)) || "section";
     let id = base;
     for (let n = 1; ids.has(id); n++) id = `${base}-${n}`;
     ids.add(id);
     h.id = id;
     let num = "";
     if (!handNumbered) {
-      if (h.tagName === "H2") { a++; b = 0; num = `${label}.${a}`; }
-      else if (a) { b++; num = `${label}.${a}.${b}`; }
+      if (h.tagName === "H2") { a++; b = 0; num = numIn(label, a); }
+      else if (a) { b++; num = numIn(label, `${a}.${b}`); }
     } else {
       // a number written in the heading ("1.2 Plane waves") gets the same quiet style as an added one
       const tn = h.firstChild;
@@ -158,7 +163,7 @@ function longCaption(p) {
   let first = p.firstChild;
   while (first && first.nodeType === 3 && !first.textContent.trim()) first = first.nextSibling;
   if (!first || !/^(EM|I)$/.test(first.nodeName)) return null;
-  const m = first.textContent.trim().match(/^Figure\s+([A-Za-z]*\d+\.\d+)\.?$/);
+  const m = first.textContent.trim().match(/^Figure\s+([A-Za-z]*\d+(?:\.\d+)?)\.?$/);
   if (!m) return null;
   const after = first.nextSibling;
   first.remove();
@@ -197,7 +202,7 @@ function numberFigures(root, label, dir, base) {
   const figs = new Map(); // ref key → { num, id }
   let n = 0;
   for (const f of root.querySelectorAll("figure")) {
-    const num = `${label}.${++n}`;
+    const num = numIn(label, ++n);
     if (f.dataset.given && f.dataset.given !== num) console.warn(`Figure ${num}: its caption says Figure ${f.dataset.given}`);
     const given = f.id;
     f.id = `fig-${num}`;
@@ -208,7 +213,7 @@ function numberFigures(root, label, dir, base) {
     if (given) figs.set(given, entry);
     const img = f.querySelector("img[src]");
     if (img) {
-      let stem = img.getAttribute("src").split(/[?#]/)[0].split("/").pop().replace(/\.[^.]+$/, "");
+      let stem = img.getAttribute("src").split(/[?#]/)[0].split("/").pop().replace(/(?:\.ko)?\.[^.]+$/, ""); // figures/x.ko.svg, with Korean words, is figures/x.svg
       try { stem = decodeURIComponent(stem); } catch (e) { /* keep as is */ }
       figs.set("fig:" + stem, entry);
     }
@@ -223,7 +228,9 @@ function resolveRefs(root, { eqs, figs, data, s, label, mode }) {
     let num = null, href = null;
     if (eqs.has(key)) { num = eqs.get(key); href = "#eq-" + num; }
     else if (figs.has(key)) { ({ num } = figs.get(key)); href = "#" + figs.get(key).id; }
-    else {
+    else if (!label) { // a report: its own equation numbers only
+      if (root.querySelector(`[id="${CSS.escape("eq-" + key)}"]`)) { num = key; href = "#eq-" + key; }
+    } else {
       const m = key.match(/^([A-Za-z]?\d+)\.\d+[a-z]?$/); // an equation number: H1.4 here, H2.3 in chapter H2
       if (m && m[1].toUpperCase() === label.toUpperCase()) { num = key; href = "#eq-" + key; }
       else if (m) {
@@ -274,27 +281,44 @@ function sectionize(root) {
   }
 }
 
-/* ---------- the whole chapter ---------- */
+/* ---------- the whole text ---------- */
 const NOT_YET = "#not-published-yet";
 // mode "tab": chapter links become #theory/<sub-tab>/<chapter>; mode "reader": /theory/<sub-tab>/<chapter>#anchor.
 // data.root is the chapters' folder in the repository ("theory"), data.base where the build copied the figures ("/repo/"),
 // data.repo / data.branch the GitHub repository for links to other files (optional).
+// place(path): the address on this site of a file that is not a chapter ("#reports/…" for a report), or null (optional).
+// ko: the chapter with sections in the second language in it (/data/theory-ko.json, build_theory.py): its text is shown under the
+// anchors of the English chapter, and every section says its language.
 // Returns { html, outline: [{ level 2|3, id, num, html }] }.
-export async function renderChapter(data, s, c, { mode = "tab" } = {}) {
+export async function renderChapter(data, s, c, { mode = "tab", ko = null, place = () => null } = {}) {
   const label = labelOf(c);
-  const root0 = data.root || "theory";
-  const base = data.base || "/repo/";
-  const dir = root0 + "/" + s.id;
-  const { md, eqs } = prep(c.md, label);
-  const inRoot = new RegExp(`^${escRe(root0)}\\/([^/]+)\\/([^/]+)\\.md$`, "i");
+  const root = data.root || "theory";
+  const inRoot = new RegExp(`^${escRe(root)}\\/([^/]+)\\/([^/]+)\\.md$`, "i");
   const link = (path, hash) => {
     const m = path.match(inRoot);
     const o = m && findChapter(data, m[1], m[2]);
-    if (!o) return m ? NOT_YET : null; // a chapter that is planned but not published yet: plain text below, no dead link
+    if (!m) { const u = place(path); return u && mode === "reader" && u[0] === "#" ? "/" + u : u; }
+    if (!o) return NOT_YET; // a chapter that is planned but not published yet: plain text below, no dead link
     return mode === "reader" ? readerUrl(o.s.id, o.c.id, hash) : tabUrl(o.s.id, o.c.id);
   };
+  const how = { label, dir: root + "/" + s.id, base: data.base || "/repo/", repo: data.repo || "", branch: data.branch || "main", link, data, s, mode };
+  if (!ko) return renderDoc(c.md, how);
+  // the ids of the English headings, in order; the sections are the same ones, so the same address opens the same section
+  const heads = String(c.md).split(CODE).filter((x, i) => i % 2 === 0).join("\n").match(/^#{2,3}[ \t]+.+$/gm) || [];
+  const given = (await renderDoc(heads.join("\n\n"), how)).outline.map((h) => h.id);
+  return renderDoc(ko.md, { ...how, given, langs: (n) => (ko.ko.includes(n) ? "ko" : "en") });
+}
+
+// A text that stands alone: r = { md, dir (its folder in the repository) }. No label in its numbers. place(path) as above.
+export function renderReport(r, { repo = "", branch = "main", base = "/repo/", place = () => null } = {}) {
+  return renderDoc(r.md, { label: "", dir: r.dir, base, repo, branch, link: (path, hash) => place(path, hash), mode: "tab" });
+}
+
+// langs(n): the language of section n, 0 the text before the first heading, 1 the first heading's, …
+async function renderDoc(src, { label, dir, base, repo, branch, link, data, s, mode, given, langs }) {
+  const { md, eqs } = prep(src, label);
   const tpl = document.createElement("template"); // inert: nothing loads before the HTML is placed in the page
-  tpl.innerHTML = await renderMd(md, { dir, repo: data.repo || "", branch: data.branch || "main", link, base });
+  tpl.innerHTML = await renderMd(md, { dir, repo, branch, link, base });
   const root = tpl.content;
   for (const a of root.querySelectorAll(`a[href="${NOT_YET}"]`)) {
     const sp = document.createElement("span");
@@ -304,11 +328,15 @@ export async function renderChapter(data, s, c, { mode = "tab" } = {}) {
     sp.append(...a.childNodes);
     a.replaceWith(sp);
   }
-  const outline = numberHeadings(root, label);
+  const outline = numberHeadings(root, label, given);
   numberEquations(root);
   const figs = numberFigures(root, label, dir, base);
   resolveRefs(root, { eqs, figs, data, s, label, mode });
   sectionize(root);
+  if (langs) {
+    let n = 0;
+    for (const sec of root.children) sec.lang = langs(sec.firstElementChild && /^H[23]$/.test(sec.firstElementChild.tagName) ? ++n : 0);
+  }
   return { html: tpl.innerHTML, outline };
 }
 
@@ -345,42 +373,4 @@ export function fitWide(root) {
   const onScroll = (e) => { const el = e.target; if (el.classList && el.classList.contains("sx")) edge(el); };
   root.addEventListener("scroll", onScroll, { capture: true, passive: true });
   return () => { ro.disconnect(); root.removeEventListener("scroll", onScroll, { capture: true }); };
-}
-
-// the section being read: the last section of the text whose top is above `line` (px from the top of the window).
-// Returns { el, id } (id of its heading, "" for the text before the first heading) or null above the first one.
-export function sectionAt(root, line) {
-  const secs = root.querySelectorAll(".cs");
-  let hit = null;
-  for (const sec of secs) {
-    if (sec.getBoundingClientRect().top >= line) break;
-    hit = sec;
-  }
-  if (!hit) return null;
-  const h = hit.firstElementChild;
-  return { el: hit, id: h && /^H[23]$/.test(h.tagName) ? h.id : "" };
-}
-
-// where a chapter was last read, kept per chapter ("<sub-tab>/<chapter>") in localStorage, shared by the Theory tab and
-// the reader: { id: heading id of the section ("" before the first heading), f: how far into that section, 0–1, t: time }.
-// The 60 most recent chapters are kept.
-export const AT_KEY = "rd_at";
-const allPlaces = () => { try { return JSON.parse(localStorage.getItem(AT_KEY) || "{}") || {}; } catch (e) { return {}; } };
-export const readPlace = (key) => allPlaces()[key] || null;
-export function keepPlace(key, at, line) {
-  try {
-    const all = allPlaces();
-    if (at) {
-      const r = at.el.getBoundingClientRect();
-      all[key] = { id: at.id, f: +Math.min(1, Math.max(0, (line - r.top) / Math.max(1, r.height))).toFixed(3), t: Date.now() };
-    } else delete all[key];
-    const keep = Object.entries(all).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).slice(0, 60);
-    localStorage.setItem(AT_KEY, JSON.stringify(Object.fromEntries(keep)));
-  } catch (e) { /* works without saving */ }
-}
-// the section of a kept place in `root`, or null
-export function placeEl(root, at) {
-  if (!at) return null;
-  const h = at.id ? root.querySelector(`[id="${CSS.escape(at.id)}"]`) : null;
-  return h ? h.closest(".cs") : at.id === "" ? root.querySelector(".cs") : null;
 }

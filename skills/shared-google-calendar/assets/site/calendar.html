@@ -33,6 +33,8 @@ document.addEventListener("gesturestart",function(e){if(q.matches)e.preventDefau
         </div>
       </div>
       <div class="banner" id="cal-banner" hidden></div>
+      <!-- phones: the next event within a week -->
+      <button class="next-line" type="button" id="next-line" hidden></button>
       <div class="cal-grid" id="cal-grid" aria-live="polite"></div>
     </div>
     <aside class="cal-side">
@@ -40,6 +42,7 @@ document.addEventListener("gesturestart",function(e){if(q.matches)e.preventDefau
         <h3 class="card-h" data-i18n="side.upcoming">Upcoming</h3>
         <ol class="up-list" id="up-list"></ol>
       </div>
+      <!-- with the to-dos of weekly-research-log: <div class="card todo-card" id="todo-card" hidden></div> -->
       <div class="card">
         <h3 class="card-h"><span data-i18n="side.owners">Calendars</span> <small data-i18n="side.ownersHint">Click to hide</small></h3>
         <div class="legend" id="legend"></div>
@@ -50,20 +53,22 @@ document.addEventListener("gesturestart",function(e){if(q.matches)e.preventDefau
 </section>
 
 <!-- 3. The two dialogs, at the end of <body> (bottom sheets on phones) -->
-<dialog class="dlg" id="ev-dlg" aria-labelledby="ev-dlg-h">
+<dialog class="dlg" id="ev-dlg" aria-labelledby="ev-dlg-h" tabindex="-1">
   <form class="dlg-in" id="ev-form" method="dialog" novalidate>
     <div class="dlg-top">
       <h2 id="ev-dlg-h" data-i18n="ev.new">New event</h2>
       <button class="icon-btn" type="button" data-close data-i18n-title="cal.close" data-i18n-aria="cal.close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
     </div>
+    <p class="dlg-note ev-draft" id="ev-draft" hidden><span data-i18n="ev.draft">What you typed before.</span> <button type="button" id="ev-clear" data-i18n="ev.clear">Clear</button></p>
+    <div class="ev-links" id="ev-links" hidden></div>
     <label class="fld"><span data-i18n="ev.title">Title</span><input name="title" required maxlength="300" data-i18n-ph="ev.titlePh" placeholder="e.g. Design review" autocomplete="off"></label>
     <div class="fld"><span data-i18n="ev.owner">Calendar</span><div class="seg" id="owner-seg"></div></div>
     <label class="chk"><input type="checkbox" name="allDay"> <span data-i18n="cal.allday">All day</span></label>
     <div class="dt-row">
-      <label class="fld"><span data-i18n="ev.start">Starts</span><input type="date" name="start" required></label>
+      <label class="fld"><span><span data-i18n="ev.start">Starts</span> <i class="wd" data-wd="start"></i></span><input type="date" name="start" required></label>
       <label class="fld t"><span>&nbsp;</span><input type="time" name="startTime" step="300" data-i18n-aria="ev.startTime" aria-label="Start time"></label>
       <span class="dt-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      <label class="fld"><span data-i18n="ev.end">Ends</span><input type="date" name="end" required></label>
+      <label class="fld"><span><span data-i18n="ev.end">Ends</span> <i class="wd" data-wd="end"></i></span><input type="date" name="end" required></label>
       <label class="fld t"><span>&nbsp;</span><input type="time" name="endTime" step="300" data-i18n-aria="ev.endTime" aria-label="End time"></label>
     </div>
     <label class="fld"><span data-i18n="ev.loc">Location</span><input name="location" maxlength="500" data-i18n-ph="ev.locPh" placeholder="e.g. Room 101 · Zoom" autocomplete="off"></label>

@@ -48,6 +48,10 @@ Code in `assets/` must run once placeholders are filled. Use these names everywh
 | `{{PAGES_PROJECT}}` | Cloudflare Pages project (the `*.pages.dev` name) | `example-lab` |
 | `{{D1_NAME}}` | D1 database name | `example-lab-db` |
 | `{{REPO}}` | GitHub `owner/name` | `example-org/example-lab` |
+| `{{REPO_NAME}}` | the repository's folder name in a clone | `example-lab` |
+| `{{OWNER_LOGIN}}` | GitHub login of the site's owner | `example-owner` |
+| `{{ADMIN_MEMBER}}` | the member who sees the test notification and what each device answered (`ios-webapp-push`) | `alex` |
+| `{{TEAM_LANGUAGE}}` | the language in which the team's assistants write to the members | `Korean` |
 | member ids | lowercase ids from `team.json` | `alex`, `blair`, `casey` |
 | member names | shown names | `Alex`, `Blair`, `Casey` |
 
@@ -79,6 +83,17 @@ node tools/check-skills.mjs     # frontmatter, required sections, links, image s
 node tools/check-ui.mjs         # the interface rules over all stylesheets and pages
 node tools/make-index.mjs       # regenerates docs/gallery.md and llms.txt
 ```
+
+After a change of the code also:
+
+```bash
+node tools/design-inventory.mjs        # the values in docs/design/tokens.md and motion.md
+node tools/move-citations.mjs          # the docs cite code by line: which numbers moved (--write writes them)
+node tools/shoot-screens.mjs <screen>  # the pictures of the screens you changed, docs/design/screens/
+```
+
+`move-citations.mjs` goes by git blame, so commit the page and its code together, and before the next run. It names every
+citation whose own lines were changed: read those again, the tool cannot know whether the sentence still holds.
 
 The scan's list of real names lives in `tools/private-patterns.txt`, which git ignores, so the names themselves are never
 published. Copy `tools/private-patterns.example.txt` and fill it in once per clone.

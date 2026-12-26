@@ -223,14 +223,16 @@ export async function endSession(env, request) {
   await d.prepare("DELETE FROM auth_sessions WHERE token_hash = ?").bind(h).run();
 }
 
-/* ---------- shown once per member ---------- */
-// Things the page shows a member only one time, on any device: "install" is the "Add to Home Screen" sheet
-// (ios-webapp-push), "guide" the tour of version 1 of
-// first-visit-spotlight-guide (since then it keeps its own state and only reads this one). Kept by member id, so a browser that
-// cleared its storage, or a second device, doesn't show it again. Add a name here before a page may record it.
-export const ONCE = ["install", "guide"];
+/* ---------- what a member has seen ---------- */
+// Things a member has seen or done once, on any device. "app_ios" and "app_android": the member has opened the installed app
+// on an iPhone or iPad, on an Android phone; until then a phone's browser offers to add it to the Home Screen at each new
+// visit (ios-webapp-push, which records it when the app opens). "install": the same sheet's single showing of pages from
+// before. "guide": the tour of version 1 of first-visit-spotlight-guide (since then it keeps its own state and only reads
+// this one). Kept by member id, so a browser that cleared its storage, or a second device, doesn't show it again. Add a
+// name here before a page may record it.
+export const ONCE = ["install", "guide", "app_ios", "app_android"];
 
-/** { install: true | false, guide: true | false } for this member. */
+/** { install, guide, app_ios, app_android: true | false } for this member. */
 export async function seenFor(env, member) {
   const d = await db(env);
   const { results } = await d.prepare("SELECT what FROM member_seen WHERE member = ?").bind(member).all();

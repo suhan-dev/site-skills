@@ -13,7 +13,7 @@
   ]}
 ],
 "topics": [
- {"id": "first-topic",
+ {"id": "first-topic", "notes": ["A topic as in references/notes.csv"],
   "en": {"title": "Name of the topic"},
   "ko": {"title": "주제 이름"},
   "items": [
@@ -23,9 +23,19 @@
    {"id": "first-run", "to": "research/reports/2027-01-08-first-run.md", "added": "2027-01-31", "rev": 1,
     "en": {"title": "The first run", "text": "What it showed, with its number"},
     "ko": {"title": "첫 측정", "text": "측정이 보인 것과 그 숫자"}}
-  ],
-  "papers": [
-   {"id": "author-2020", "to": "research/notes/2020-author-short-title.md", "title": "The title of the paper", "by": "Author et al.", "venue": "Journal", "year": 2020}
+  ]}
+],
+"ways": [
+ {"id": "way-refs",
+  "en": {"title": "Paper notes", "goal": "How to find the paper you need, one line"},
+  "ko": {"title": "논문 노트", "goal": "필요한 논문을 찾는 순서, 한 줄"},
+  "items": [
+   {"id": "way-refs-list", "to": "#refs/papers", "do": "open", "minutes": 2,
+    "en": {"title": "Where to begin", "text": "Two or three sentences to the reader: what to press, what one sees, what may wait."},
+    "ko": {"title": "먼저 볼 곳", "text": "읽는 사람에게 하는 말 두세 문장입니다. 무엇을 누르고, 무엇이 보이고, 무엇을 미뤄도 되는지 적습니다."}},
+   {"id": "way-refs-overview", "to": "#refs", "do": "open", "minutes": 1,
+    "en": {"title": "The second place", "text": "Two to six places for each tab, in a good order."},
+    "ko": {"title": "두 번째로 볼 곳", "text": "화면마다 두 곳에서 여섯 곳을 좋은 순서로 적습니다."}}
   ]}
 ]
 }

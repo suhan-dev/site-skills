@@ -32,12 +32,15 @@ longer than the window, and a header that stays one row on desktop and two rows 
 | `assets/theme.js` | Pre-paint snippet (`PREPAINT`: theme, language, the home-indicator room), light/dark button, `lockPhoneZoom()`, `paintStatusBar()` (the strip with the clock in the installed app takes the page's colour, dimmed with it). |
 | `assets/sheet.js` | `sheetDialogs()` wires every `dialog.dlg`: the page behind holds still, a press outside closes, on phones a pull down too. Its parts for other sheets: `lockPage` / `unlockPage`, `closeOutside`, `pullToClose`. |
 | `assets/i18n.js` | The two word tables (EN/KO), `t()`, the `data-i18n*` attributes, the EN \| KO button (`wireLangButton()`) and the `site:lang` event. |
+| `assets/load.js` | The files a tab is made of: `fileOf()` asks once for all who wait, `waiting()` says "Loading" after half a second, `notLoaded()` says that it could not be loaded, with **Try again**. |
+| `assets/link.js` | `copyLink(path)`: the **Copy link** button in the small line of a text; the installed app has no address bar. |
+| `assets/tools/test-load.mjs` | The two files above, tested without a browser. |
 | `assets/tools/test-ui.mjs` | How the page and its windows behave under a finger and a mouse, tested without a browser. |
 | `assets/demo/index.html` | A style guide page that uses all of the above (the screenshots). |
 
 ## Steps
 
-1. Copy `assets/tokens.css`, `components.css`, `doc.css`, `still.js`, `theme.js`, `sheet.js`, `i18n.js` and `places.js` into the site
+1. Copy `assets/tokens.css`, `components.css`, `doc.css`, `still.js`, `theme.js`, `sheet.js`, `i18n.js`, `places.js`, `load.js` and `link.js` into the site
    (`site/css/`, `site/js/`).
 2. In `<head>`, before the stylesheets, inline the pre-paint snippet (`PREPAINT` in `theme.js`), so a saved theme applies
    before the first paint, and right after it `<script src="/js/still.js"></script>` (not a module, no `defer`). Every page
@@ -71,7 +74,19 @@ longer than the window, and a header that stays one row on desktop and two rows 
    outside nor a pull closes it.
 10. Everything with a scroll of its own says `overscroll-behavior: none` in its own rule, or `overscroll-behavior-x: none` when
     it scrolls sideways only.
-11. Run the self-check below at every width before merging.
+11. A tab that reads a file asks for it with `fileOf()` and draws `notLoaded()` when it gets `null`; it never draws its empty state then:
+
+    ```js
+    const file = fileOf("/data/reports.json", (d) => Array.isArray(d.reports));
+    async function show() {
+      waiting(host);
+      const data = await file();
+      if (!data) { notLoaded(host, show); return; }
+      draw(data);
+    }
+    ```
+
+12. Run the self-check below at every width before merging.
 
 ## Rules
 
@@ -109,8 +124,10 @@ longer than the window, and a header that stays one row on desktop and two rows 
   second row spread edge to edge.
 - **Few words.** Labels are one or two words. No line says what one sees anyway, no helper text repeats the label. Empty states
   say what to do, once.
-- **EN | KO changes every word of the interface at once**, without a reload. English is the default. Only names, technical terms,
-  the intro and the sign-in page stay English: [references/language.md](references/language.md).
+- **What could not be loaded never looks empty.** "No reports yet" is said only when the file came and holds none. Otherwise the
+  place says "Couldn't load this." with **Try again**, and asks again by itself when the connection is back.
+- **EN | KO changes every word of the interface at once**, without a reload. English is the default. Only names, technical terms
+  and the intro stay English: [references/language.md](references/language.md).
 - **Motion is short.** 150 ms colour transitions, a press that fades within 500 ms, 220 ms dialog rise, 320 ms sheet slide;
   `prefers-reduced-motion` removes the dialog, sheet and switch motion (colour fades stay). Every value:
   `docs/design/motion.md`.
@@ -148,7 +165,9 @@ Everything else stays as is. Full tables: [references/design.md](references/desi
       intro's own palette and the few listed in `docs/design/tokens.md`).
 - [ ] Press EN | KO on every page and in every window: every word changes in place, and what was typed is still there; `check()`
       in `i18n.js` returns `[]`.
-- [ ] `node assets/tools/test-ui.mjs` passes; in this repository also `node tools/check-ui.mjs` (hover, scrolling, weight, gaps, the
+- [ ] Block `/data/*` in the browser's network panel and open each tab: "Couldn't load this." stands where the content would be. Allow
+      it again and press **Try again**: the content is there. A slow answer shows "Loading", a quick one flashes nothing.
+- [ ] `node assets/tools/test-ui.mjs` and `node assets/tools/test-load.mjs` pass; in this repository also `node tools/check-ui.mjs` (hover, scrolling, weight, gaps, the
       room of the scrollbar, the shared files and the `<head>` of every page; `--fix` copies the shared files to the skills that ship a copy).
 
 ## References

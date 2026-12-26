@@ -44,11 +44,18 @@ try {
     await p.waitForSelector(".msg:not(:empty)");
   });
   await shot("kakaotalk-390-dark.png", { ...PHONE, colorScheme: "dark", userAgent: IPHONE + " KAKAOTALK 10.8.5" });
+  // a session that ended, in a browser where the site was last used in Korean (a session cookie with nothing behind it)
+  await shot("ended-390-dark.png", { ...PHONE, colorScheme: "dark" }, async (p) => {
+    await p.evaluate(() => localStorage.setItem("site_lang", "ko"));
+    await p.context().addCookies([{ name: "site_sid", value: "ab".repeat(32), url: BASE }]);
+    await p.reload();
+    await p.waitForSelector("#ended:not([hidden])");
+  });
 } finally {
   await browser.close();
   server.kill();
 }
 // the gradient makes big PNGs; keep each under 1 MB (needs Pillow)
-const names = ["signin-1440-dark.png", "signin-1440-light.png", "signin-390-dark.png", "refusal-390-dark.png", "kakaotalk-390-dark.png"];
+const names = ["signin-1440-dark.png", "signin-1440-light.png", "signin-390-dark.png", "refusal-390-dark.png", "kakaotalk-390-dark.png", "ended-390-dark.png"];
 const r = spawnSync("python3", [path.join(HERE, "shrink_png.py"), ...names.map((n) => path.join(OUT, n))], { stdio: "inherit" });
 if (r.status !== 0) console.warn("could not shrink the PNGs (python3 with Pillow needed); check their sizes");

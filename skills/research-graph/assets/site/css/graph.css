@@ -1,0 +1,264 @@
+/* The research graph (js/graph.js, graph-space.js, graph-flat.js): the picture, the window on the left, the card and the list.
+   Hairlines and white space. What is ours is black (white in the dark). Green, amber and blue only say how a result turned out,
+   and never alone: a filling or a rim says the same. The picture has its own colours (#mp-graph --g-…): the design system's
+   "no neon, no glow" is for the page around it, and the Neon set of the graph is a choice of colours for its points.
+   Uses the design system's tokens (--ink…, --paper, --sep…, --fill…, --accent) and .btn, .icon-btn. */
+#pane-map{--m-off:#8a8a8f;--m-paper:#a9a9b0} /* the signs in the card and the list */
+:root[data-theme=dark] #pane-map{--m-off:#7f7f85;--m-paper:#77777d}
+:lang(ko) #pane-map{word-break:keep-all;overflow-wrap:anywhere}
+.mp-frame{position:relative}
+#pane-map h2,#pane-map h3,#pane-map p,#pane-map ul,#pane-map ol,#pane-map dl,#pane-map dd{margin:0;padding:0}
+#pane-map ul,#pane-map ol{list-style:none}
+#pane-map small{font-size:12px;color:var(--ink3)}
+
+/* ---------- the signs: every point is a circle; a paper has its topic's colour, ours is black or white ---------- */
+.mk{flex:none;width:18px;height:18px;overflow:visible}
+.k circle,.k path{fill:var(--ink)}
+.k .o{fill:none;stroke:var(--ink);stroke-width:.2}
+.k-paper circle{fill:var(--m-paper)}
+.k-question .o{stroke-width:.15;opacity:.5}
+.k-open .o{stroke-width:.4}
+.k-withdrawn .o{stroke:var(--m-off);stroke-width:.17}
+.k-literature .o{stroke-dasharray:.54 .32}
+.k-ours .o{stroke-dasharray:.24 .33}
+
+/* ---------- the panel ---------- */
+.mp-panel{position:sticky;top:calc(var(--bar-h,52px) + 60px);max-height:calc(var(--vh,100dvh) - var(--rb,0px) - var(--bar-h,52px) - 124px);overflow:hidden auto;overscroll-behavior:none;padding:2px 0 40px 28px;border-left:.5px solid var(--sep2);font-size:14px;line-height:1.55}
+.mp-in{outline:0}
+.mp-x{position:sticky;top:0;float:right;z-index:2;margin:-4px 0 0 8px;background:var(--paper)}
+.mp-kind{display:flex;align-items:center;gap:8px;min-height:28px;font-size:12.5px;color:var(--ink3)}
+.mp-in h2{margin-top:8px!important;font-size:19px;font-weight:600;line-height:1.36;letter-spacing:-.018em;text-wrap:pretty}
+.mp-in h2.mp-h{font-size:17px}
+.mp-by{margin-top:4px!important;font-size:13px;color:var(--ink3)}
+.mp-lead{margin-top:10px!important;font-size:15px;line-height:1.62;color:var(--ink)}
+.mp-state{margin-top:16px;padding:12px 0;border:solid var(--sep2);border-width:.5px 0;color:var(--ink2)}
+.mp-st{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin-bottom:4px!important}
+.mp-st b{font-weight:600;color:var(--ink)}
+.mp-st span{font-size:12.5px;color:var(--ink3)}
+.mp-assumed{margin-top:6px!important;font-size:13px;color:var(--ink3)}
+.mp-go{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px!important}
+.mp-near{--g-fill:var(--fill);--g-ui:var(--ink);--g-ui2:var(--ink2);--g-card:var(--paper);display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;font-size:13.5px;color:var(--ink2)}
+.mp-near .mw-seg{flex:none}
+.mp-near button{min-width:34px}
+.btn.quiet{background:var(--fill);color:var(--ink)}
+.btn.quiet:active{background:color-mix(in srgb,var(--ink) 26%,transparent)}
+.mp-in section{margin-top:22px}
+.mp-in h3{font-size:13px;font-weight:600;color:var(--ink2);letter-spacing:-.005em}
+.mp-in h3 small{margin-left:3px;font-weight:400}
+.mp-in section>p{margin-top:4px;color:var(--ink2)}
+.mp-ties li{padding:9px 0;border-bottom:.5px solid var(--sep)}
+.mp-ties li:last-child{border-bottom:0}
+.mp-ties a{display:flex;gap:8px;align-items:flex-start;color:var(--ink);font-weight:500;line-height:1.45;text-decoration:none}
+@media (hover:hover){.mp-ties a:hover span{color:var(--accent)}}
+.mp-ties .mk{width:15px;height:15px;margin-top:2.5px}
+.mp-ties a small{font-weight:400;white-space:nowrap}
+.mp-ties p{margin-top:2px!important;padding-left:23px!important;font-size:13px;color:var(--ink2)}
+.mp-ties .mp-src{display:block;padding-left:23px}
+.mp-src a,.mp-ids a{font-size:12.5px}
+.mp-ties.two{margin-top:8px!important}
+.mp-in details summary{padding:6px 0;font-size:13px;color:var(--accent);cursor:pointer}
+.mp-ids{display:flex;flex-wrap:wrap;gap:3px 12px;margin-top:5px!important}
+.mp-ids a{display:inline-flex;align-items:center;gap:5px}
+.mp-ids .mk{width:12px;height:12px}
+.mp-ids a:has(.mk){color:var(--ink2)}
+@media (hover:hover){.mp-ids a:has(.mk):hover{color:var(--accent)}}
+
+/* ---------- Graph: it fills the window under the tabs, and the page does not scroll ---------- */
+:root:not(.intro-on):has(#pane-map.full:not([hidden])) body{overflow:hidden}
+:root:not(.intro-on):has(#pane-map.full:not([hidden])) .app{display:flex;flex-direction:column;height:calc(var(--vh,100dvh) - var(--rb,0px))} /* --vh: the height a phone really shows, --rb: a bar under the page, if the site sets them */
+.main:has(>#pane-map.full:not([hidden])){flex:1 1 0;display:flex;width:100%;max-width:none;min-height:0;padding:var(--top) 0 0}
+.main:has(>#pane-map.full:not([hidden])):not(:has(>#pane-map>.stick)){padding-top:0} /* without a row of sub-tabs the picture begins under the header (:has inside :has is not allowed, so two of them side by side) */
+.main:has(>#pane-map.full:not([hidden]))~.foot{display:none}
+#pane-map.full:not([hidden]){--g:max(var(--edge,28px),(100% - 1224px)/2);flex:1 1 0;display:flex;flex-direction:column;min-width:0;min-height:0}
+#pane-map.full>.stick{position:static;margin-left:var(--g);margin-right:var(--g)} /* a row of sub-tabs over the graph, if the tab has one */
+#pane-map.full .mp-frame{flex:1 1 0;display:block;min-height:0;overflow:hidden}
+/* the picture's colours, light and dark; graph-flat.js and graph.js read them. --g-t: one per topic of the earlier flat view, in the
+   order of the topics in research/map/config.json; neighbours in the picture were checked for colour blindness. The 3D view takes the
+   topics' colours from graph-tones.js */
+#mp-graph{--g-bg:#ffffff;--g-ink:#1d1d1f;--g-off:#8a8a90;--g-one:#b4b7be;--g-acc:#0a6fe0;--g-name:#33353b;--g-line:#8f97a5;--g-la:.115;--g-dim:.14;--g-ok:#2e8b57;--g-half:#b9780a;--g-open:#2f74d0;--g-t:#5c55ac,#c4689f,#9e4502,#0fa47d,#835a03,#2d62af,#95910d,#0da0a4,#0a6d8e,#b95155,#7d499a,#58a051,#8a8d95;--g-card:#ffffff;--g-fill:rgba(0,0,0,.05);--g-sep:rgba(0,0,0,.09);--g-ui:#1d1d1f;--g-ui2:#6e6e73}
+:root[data-theme=dark] #mp-graph{--g-bg:#0e1116;--g-ink:#f4f5f7;--g-off:#838893;--g-one:#59606c;--g-acc:#86bdff;--g-name:#e4e7ee;--g-line:#7fb0c4;--g-la:.095;--g-dim:.13;--g-ok:#5fbf8a;--g-half:#d9a441;--g-open:#6aa5ee;--g-t:#9b99f0,#c771a4,#e48b5c,#5ad4ab,#e6b055,#90bcfe,#c2c05a,#16a6aa,#52caf9,#d47072,#d5a3f5,#63a55c,#8b8f99;--g-card:#171b22;--g-fill:rgba(255,255,255,.075);--g-sep:rgba(255,255,255,.1);--g-ui:#eceef2;--g-ui2:#9a9fab}
+#mp-graph:not([hidden]){position:absolute;inset:0;background:var(--g-bg);color:var(--g-ui)}
+.mg-box{position:absolute;inset:0;overflow:hidden;touch-action:none;outline-offset:-4px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.mg{display:block;width:100%;height:100%}
+.mg-box.drag .mg{cursor:grabbing!important}
+.mg-tip{position:absolute;left:0;top:0;z-index:4;max-width:300px;padding:7px 11px;border-radius:9px;background:var(--g-card);color:var(--g-ui);box-shadow:0 0 0 .5px var(--g-sep),0 8px 28px rgba(0,0,0,.22);font-size:13px;line-height:1.45;pointer-events:none}
+.mg-say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* the window: search, the topics and our entries, the settings, the filters. Everything stands open, it scrolls as one and folds away */
+.mg-win{position:absolute;z-index:3;left:16px;top:16px;display:flex;flex-direction:column;width:268px;max-height:calc(100% - 32px);border-radius:14px;background:color-mix(in srgb,var(--g-card) 90%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 0 0 .5px var(--g-sep),0 10px 34px rgba(0,0,0,.14);font-size:13px}
+.mg-win[hidden],.mg-show[hidden]{display:none}
+.mw-top{display:flex;align-items:center;gap:4px;padding:10px 8px 8px 10px}
+.mw-top input{flex:1;min-width:0;height:28px;padding:0 10px;border:0;border-radius:8px;outline:none;background:var(--g-fill);color:var(--g-ui)}
+.mw-top input::placeholder{color:var(--g-ui2);opacity:1}
+.mw-top input:focus{box-shadow:0 0 0 1.5px var(--g-acc)}
+.mw-top button,.mg-show{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:8px;color:var(--g-ui2)}
+@media (hover:hover){.mw-top button:hover{color:var(--g-ui);background:var(--g-fill)}}
+:is(.mw-top,.mg-show,.mg-zoom) svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.mg-show{position:absolute;z-index:3;left:16px;top:16px;width:28px;height:28px;border-radius:9px;background:var(--g-card);box-shadow:0 0 0 .5px var(--g-sep),0 6px 20px rgba(0,0,0,.12)}
+@media (hover:hover){.mg-show:hover{color:var(--g-ui)}}
+.mw-in{overflow:hidden auto;overscroll-behavior:none;padding:0 0 6px}
+:is(.mw-in,.mw-hits){scrollbar-width:thin;scrollbar-color:var(--g-sep) transparent}
+@media (hover:hover){:is(.mw-in,.mw-hits):not(:hover,:has(:focus-visible)){scrollbar-color:transparent transparent}}
+.mw-in[hidden]{display:none}
+.mw-sw,.mw-row{display:flex;align-items:center;gap:8px;width:100%;min-height:25px;padding:0 12px;color:var(--g-ui);text-align:left;text-decoration:none;cursor:pointer}
+.mw-sw{min-height:29px;font-weight:500}
+:is(.mw-sw,.mw-row) span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(.mw-sw,.mw-row) small{color:var(--g-ui2)!important;font-variant-numeric:tabular-nums}
+@media (hover:hover){.mw-row:hover{background:var(--g-fill)}}
+.mw-row[data-only]{gap:6px;padding:0 6px;border-radius:7px;font-size:12px;color:var(--g-ui2)}
+.mw-row .mk{width:14px;height:14px}
+.mw-row :is(.k circle,.k path){fill:var(--g-ink)}
+.mw-row .k .o{fill:none;stroke:var(--g-ink)}
+.mw-row .k-withdrawn .o{stroke:var(--g-off)}
+#mp-graph[data-by=ours] :is(.k-confirmed circle,.k-mixed path){fill:var(--g-ok)}
+#mp-graph[data-by=ours] .mw-row .k-mixed path{fill:var(--g-half)}
+#mp-graph[data-by=ours] .mw-row .k-mixed .o{stroke:var(--g-half)}
+#mp-graph[data-by=ours] .mw-row .k-open .o{stroke:var(--g-open)}
+.some .mw-row[data-only]:not([aria-pressed=true]){opacity:.5}
+.mw-row:is([aria-pressed=true],[aria-current=true]){-webkit-text-stroke:.4px currentColor;color:var(--g-ui);background:var(--g-fill)}
+.tc{flex:none;width:10px;height:10px;margin:0 2px;border-radius:50%;background:var(--c,var(--g-one))}
+.mw-sw input{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:30px;height:18px;margin:0;border-radius:9px;background:color-mix(in srgb,var(--g-ui2) 38%,transparent);cursor:pointer;transition:background .15s}
+.mw-sw input::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.mw-sw input:checked{background:var(--g-acc)}
+.mw-sw input:checked::after{transform:translateX(12px)}
+.mw-two{display:flex;flex-wrap:wrap;padding:0 6px 3px}
+.mw-two .mw-row{flex:1 1 46%;width:auto;min-width:max-content}
+.mw-pick{display:flex;align-items:center;gap:8px;padding:2px 10px 5px 12px}
+.mw-pick>span:first-child{flex:none;width:70px;font-size:12px;line-height:1.25;color:var(--g-ui2)}
+.mw-seg{flex:1;min-width:0;display:flex;gap:2px;padding:2px;border-radius:9px;background:var(--g-fill)}
+.mw-seg button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;height:24px;padding:0 3px;border-radius:7px;font-size:12px;line-height:1;color:var(--g-ui2);white-space:nowrap}
+.mw-pick input{flex:1;min-width:0;height:24px;margin:0;accent-color:var(--g-acc)}
+.mw-seg button[aria-pressed=true]{color:var(--g-ui);background:color-mix(in srgb,var(--g-ui) 13%,var(--g-card))}
+.mw-hits{overflow:hidden auto;overscroll-behavior:none;padding:2px 6px 8px!important;font-size:13px}
+.mw-hits a{display:flex;gap:8px;padding:6px 8px;border-radius:8px;color:var(--g-ui);line-height:1.4;text-decoration:none}
+@media (hover:hover){.mw-hits a:hover{background:var(--g-fill)}}
+.mw-hits a:focus-visible{background:var(--g-fill)}
+.mw-hits small{color:var(--g-ui2)!important}
+.mw-hits .mk{width:13px;height:13px;margin-top:2.5px}
+.mw-hits :is(.k circle,.k path){fill:var(--g-ink)}
+.mw-hits .k .o{fill:none;stroke:var(--g-ink)}
+.mw-hits .k-paper circle{fill:var(--g-ui2)}
+.mw-hits .none{padding:6px 8px;color:var(--g-ui2)}
+.mg-win :is(button,a,input):focus-visible,.mg-show:focus-visible{outline:2px solid var(--g-acc);outline-offset:-2px}
+.mg-zoom{position:absolute;z-index:3;right:16px;bottom:16px;display:grid;overflow:hidden;border-radius:9px;background:color-mix(in srgb,var(--g-card) 90%,transparent);box-shadow:0 0 0 .5px var(--g-sep),0 6px 20px rgba(0,0,0,.12)}
+.mg-zoom button{display:grid;place-items:center;width:28px;height:28px;color:var(--g-ui2)}
+.mg-zoom button+button{border-top:.5px solid var(--g-sep)}
+@media (hover:hover){.mg-zoom button:hover{color:var(--g-ui);background:var(--g-fill)}}
+.full .mp-panel{position:absolute;z-index:5;top:0;right:0;bottom:0;width:calc(340px + min(var(--g),60px));max-height:none;padding:20px min(var(--g),60px) 48px 26px;background:var(--paper)}
+.side.full .mg-zoom{right:calc(340px + min(var(--g),60px) + 16px)}
+/* the list in place of the picture */
+.as-list :is(.mg-box,.mg-zoom){display:none}
+.as-list{background:var(--paper)!important;color:var(--ink)!important}
+.mg-list{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:none;padding:24px 32px 60px 292px}
+.side .mg-list{padding-right:calc(340px + min(var(--g),60px) + 32px)}
+.mg-listin{max-width:760px}
+.mg-list section+section{margin-top:34px}
+.mg-list h2{font-size:17px;font-weight:600;letter-spacing:-.014em}
+.mg-list h2 small{font-weight:400}
+.mg-list details summary{padding:8px 0;border-bottom:.5px solid var(--sep);font-size:14.5px;font-weight:500;cursor:pointer}
+.mg-list li.on a span{color:var(--accent)}
+
+@media (max-width:1100px){
+  .full .mp-panel{width:330px;padding:16px 24px 40px 20px}
+  .side.full .mg-zoom{right:346px}
+}
+@media (max-height:560px){.mg-zoom{display:none!important}}
+
+/* ---------- phones: the card is a sheet at the bottom, the window lies over the top of the picture ---------- */
+@media (max-width:760px){
+  .mp-panel,.full .mp-panel{position:fixed;z-index:40;inset:auto 0 0;width:auto;max-height:72dvh;padding:10px 20px calc(24px + var(--sab));border:0;border-radius:18px 18px 0 0;background:var(--paper);box-shadow:0 -8px 40px rgba(0,0,0,.16),0 0 0 .5px var(--sep2);font-size:15px}
+  .full .mp-panel{max-height:52dvh}
+  .mp-panel.up{animation:mp-up .28s cubic-bezier(.2,.8,.2,1)}
+  .mp-x{margin:-4px -10px 0 4px;background:none}
+  .mp-kind{min-height:36px}
+  .mp-in h2{margin-top:2px!important}
+  .mp-ties a{min-height:32px;align-items:center}
+  .mp-ties .mk{margin-top:0}
+  .mp-ids{gap:4px 16px}
+  .mp-go{row-gap:10px}
+  .mp-ids a{min-height:32px}
+
+  #pane-map.full:not([hidden]){--g:16px}
+  #pane-map.full>.stick{margin-left:0;margin-right:0}
+  .mg-show{left:12px;top:12px;width:34px;height:34px;border-radius:10px}
+  .mg-show::after{content:"";position:absolute;inset:-5px}
+  .mg-win{left:12px;top:12px;width:calc(100vw - 24px);max-height:56%;font-size:14px} /* the picture goes on below it */
+  .mw-top input{height:34px;font-size:16px}
+  .mw-top button{position:relative;width:34px;height:34px}
+  .mw-top button::after{content:"";position:absolute;inset:-5px -2px} /* they stand 4 px apart */
+  .mw-sw{min-height:38px}
+  .mw-row{min-height:34px}
+  .mw-seg button{height:30px;font-size:13px}
+  .mw-hits a{padding:9px 8px}
+  .mg-zoom{right:12px;bottom:12px}
+  .mg-zoom button:not([data-z=again]){display:none} /* two fingers do that */
+  .mg-zoom button+button{border-top:0}
+  .mg-zoom button{width:44px;height:42px}
+  .full.side .mg-zoom{display:none} /* the panel lies there */
+  .mp-near button{min-width:40px;height:34px}
+  .mg-list,.side .mg-list{padding:66px 16px 60px}
+}
+@keyframes mp-up{from{transform:translateY(100%)}}
+@media (prefers-reduced-motion:reduce){.mp-panel.up{animation:none}}
+@media print{.mp-panel,.mg-win,.mg-show,.mg-zoom{display:none}}
+
+/* The 3D view (graph-space.js), and the card that floats over it on the right */
+#mp-graph{--g-research:#537f88}
+:root[data-theme=dark] #mp-graph{--g-research:#79a7ad}
+.mg-space{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;outline-offset:-4px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.mg-space[hidden],.mg-box[hidden]{display:none}
+.as-list .mg-space{display:none}
+#pane-map.full[data-spatial=true] .mp-panel{top:14px;right:14px;bottom:auto;width:min(316px,calc(100% - 28px));max-height:calc(100% - 68px);padding:16px 18px 22px;border:.5px solid var(--sep2);border-radius:14px;box-shadow:0 10px 34px rgba(0,0,0,.22);background:color-mix(in srgb,var(--paper) 96%,transparent)}
+#pane-map.full[data-spatial=true] .mp-panel.up{animation:mp-detail-in .22s ease-out}
+#pane-map.full[data-spatial=true] .mg-zoom{right:calc(var(--side,0px) + 16px);transition:right .22s ease-out}
+@keyframes mp-detail-in{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:translateX(0)}}
+@media (max-width:760px){
+  .mg-zoom button[data-z="0"]{display:grid}
+  #pane-map.full[data-spatial=true] .mp-panel{position:absolute;inset:auto 10px 10px;width:auto;max-height:46%;padding:8px 16px 18px;font-size:14px}
+  #pane-map.full[data-spatial=true] .mp-panel.up{animation:mp-up .28s cubic-bezier(.2,.8,.2,1)}
+  #pane-map.full.side[data-spatial=true] .mg-zoom{display:none}
+  #pane-map.full[data-spatial=true] .mp-in h2{font-size:17px;line-height:1.35}
+}
+@media (prefers-reduced-motion:reduce){#pane-map.full[data-spatial=true] .mp-panel.up{animation:none}}
+
+/* the parts of the window */
+.mw-in section{padding:9px 0 8px;border-top:.5px solid var(--g-sep)}
+.mg-win [hidden]{display:none!important}
+.mg-win .mw-in h3{display:flex;align-items:center;justify-content:space-between;margin:0!important;padding:0 12px 5px!important;font-size:12px;font-weight:600;color:var(--g-ui2)}
+.mg-win .mw-in .mw-key{display:flex;align-items:center;gap:8px;margin:0!important;padding:0 12px 7px 90px!important;font-size:11.5px;color:var(--g-ui2);font-variant-numeric:tabular-nums}
+.mg-win .mw-key i{flex:1;height:6px;border-radius:3px}
+.mw-hits a[aria-current=true]{color:var(--g-acc)}
+.mg-space.by-hand:focus-visible{outline:0} /* chosen with the mouse, then a key: no frame */
+.mw-default{font-size:12px;font-weight:500;color:var(--g-acc)}
+.mw-tree{max-height:min(34dvh,420px);padding:0 5px;overflow:hidden auto;overscroll-behavior:none;scrollbar-width:thin;scrollbar-color:var(--g-sep) transparent}
+.mw-topic>summary{display:flex;align-items:center;gap:8px;min-height:27px;padding:3px 7px;list-style:none;border-radius:8px;cursor:pointer}
+.mw-topic>summary::-webkit-details-marker{display:none}
+.mw-topic>summary>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mw-topic>summary small{font-size:12px;color:var(--g-ui2);font-variant-numeric:tabular-nums}
+.mw-topic[open]>summary{background:var(--g-fill)}
+:is(.mw-topic[open],.mw-topic.here)>summary{font-weight:600}
+@media (hover:hover){:is(.mw-topic>summary,.mw-rows a):hover{background:var(--g-fill)}}
+.mw-topic .tc{width:9px;height:9px;margin:0}
+.mw-rows{margin:2px 0 6px 11px;padding-left:7px;border-left:.5px solid var(--g-sep)}
+.mw-rows a{display:block;padding:5px 7px;border-radius:7px;color:var(--g-ui2);font-size:12.5px;line-height:1.35;text-decoration:none}
+.mw-rows a>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mw-rows :is(a[aria-current=true],.mw-all){color:var(--g-acc)}
+.mw-hits .head{padding:8px 8px 3px;font-size:12px;font-weight:600;color:var(--g-ui2)}
+/* a paper that is not on our list: a ring */
+.mg-wk{flex:none;box-sizing:border-box;width:9px;height:9px;border:1.5px solid currentColor;border-radius:50%;opacity:.6}
+.mp-kind .mg-wk{margin:0 1px}
+:is(.mp-ties,.mw-hits) .mg-wk{margin:6px 3px 0 2px}
+#mp-graph .mg-win input[type=range]{height:20px}
+@media (max-width:760px){
+  .mw-topic>summary{min-height:36px}
+  .mw-rows a{padding:8px 7px;font-size:13.5px}
+  .mw-tree{max-height:min(34dvh,300px)}
+  .mw-pick{padding-top:5px;padding-bottom:6px}
+  .mw-pick>span:first-child{width:76px;font-size:13px}
+}
+
+/* while the data comes, and when it did not (graph-util.js): "Loading" only after half a second, so that a quick answer flashes nothing */
+.mp-loading{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:var(--ink3);font-size:14px;animation:mp-late .2s .5s both}
+@keyframes mp-late{from{opacity:0}}
+.mp-noload{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;color:var(--ink2);font-size:14px}
+@media (prefers-reduced-motion:reduce){.mp-loading{animation:none}}

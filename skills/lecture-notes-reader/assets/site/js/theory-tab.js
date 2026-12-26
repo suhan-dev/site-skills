@@ -8,8 +8,15 @@
 // also stays beside the text, under the chapter list; on phones and in the Home Screen app it opens in the same window
 // (the reader's back link returns here).
 // The words follow the header's EN | KO button in place (theory-strings.js word()): nothing is drawn again, nothing moves.
+// Korean text: a chapter with a .ko.md shows its translated sections in Korean and the others in English, under the same anchors,
+// and names the Korean ones under its title. These texts are a file of their own (/data/theory-ko.json), which a page in English
+// never loads; then the chapter is drawn again, at the same passage (text-place.js). /ko or /en at the end of an address asks for
+// this one chapter in that language, whatever the site's (links of comments).
+import { LANG } from "./i18n.js";
 import { t, word } from "./theory-strings.js";
-import { renderChapter, readerUrl, labelOf, fitWide, sectionAt, keepPlace } from "./chapter.js";
+import { renderChapter, readerUrl, labelOf, fitWide, sectionAt, keepPlace, placeNow, goPlace, scrollToEl } from "./chapter.js";
+import { fileOf, notLoaded, waiting } from "./load.js";
+import { copyLink } from "./link.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -34,33 +41,49 @@ function sideStrip(el, sel) {
 
 const link = (...ids) => "#" + ["theory", ...ids].map(encodeURIComponent).join("/");
 
-export function createTheory() {
+// place(path): the address on this site of a file that is not a chapter (a report, a paper note), or null: then it opens on GitHub
+export function createTheory({ place } = {}) {
   let data = null;
+  let ko = null; // chapters with Korean sections by "section/chapter", null until they are asked for
+  let only = ""; // "en" or "ko" when the address asks for one language
   let sec = null; // id of the sub-tab on screen
   const chap = {}; // last chapter shown in each sub-tab
   let drawn = ""; // what is on screen now ("section/chapter"), to skip needless redraws
+  let drawnKo = false; // it is on screen with its Korean sections
   let seq = 0;
   let unfit = null; // stops fitWide for the chapter drawn before
 
+  const file = fileOf("/data/theory.json", (d) => Array.isArray(d.sections)), fileKo = fileOf("/data/theory-ko.json");
+  const anyKo = () => data.sections.some((s) => s.chapters.some((c) => c.ko)); // no Korean text at all: never asked for
+  /** The chapters, and in Korean their Korean texts; false: one of the two did not come. */
   async function ensure() {
-    if (!data) data = await fetch("/data/theory.json", { cache: "no-cache" }).then((r) => r.json()).catch(() => null);
-    if (!data || !Array.isArray(data.sections)) data = { sections: [] };
-    return data;
+    data = await file();
+    if (data && (LANG === "ko" || only === "ko") && anyKo()) ko = await fileKo(); else ko = ko || {};
+    return !!data && !!ko;
   }
+  function gone(...at) {
+    drawn = "";
+    $("#th-toc").innerHTML = "";
+    $("#th-layout").classList.remove("empty");
+    notLoaded($("#th-body"), () => show(at[0], at[1], only));
+  }
+  const inKo = (s, c, lang) => (lang === "ko" && ko && ko[`${s.id}/${c.id}`]) || null;
+  const titleOf = (s, c, lang = LANG) => (inKo(s, c, lang) || {}).title || c.title;
 
   function chapterList(s, cur) {
-    return s.chapters.map((c) => `<a href="${link(s.id, c.id)}"${c.id === cur.id ? ' class="on" aria-current="page"' : ""}><span class="n">${esc(labelOf(c))}</span><span>${esc(c.title)}</span></a>`).join("");
+    return s.chapters.map((c) => `<a href="${link(s.id, c.id)}"${c.id === cur.id ? ' class="on" aria-current="page"' : ""}><span class="n">${esc(labelOf(c))}</span><span>${esc(titleOf(s, c))}</span></a>`).join("");
   }
 
   // the one word with a number in it: i18n.js cannot fill it in by itself
   const number = () => { const el = $("#th-no"); if (el) el.textContent = t("th.no", { n: el.dataset.n }); };
 
-  async function render() {
+  async function render(force, stay) {
     const S = data.sections;
     const s = S.find((x) => x.id === sec) || S[0];
     const c = s && (s.chapters.find((x) => x.id === chap[s.id]) || s.chapters[0]);
     const key = `${s ? s.id : ""}/${c ? c.id : ""}`;
-    if (key === drawn) return false;
+    const lang = only || LANG, k = c && inKo(s, c, lang);
+    if (!force && key === drawn && !!k === drawnKo) return false;
     const my = ++seq;
     if (s) { sec = s.id; if (c) chap[s.id] = c.id; }
 
@@ -71,16 +94,20 @@ export function createTheory() {
     else {
       const i = s.chapters.indexOf(c);
       const prev = s.chapters[i - 1], next = s.chapters[i + 1];
-      const pn = (x, cls, k) => (x ? `<a class="${cls}" href="${link(s.id, x.id)}"><small>${word(k)}</small><span>${esc(labelOf(x))} · ${esc(x.title)}</span></a>` : "");
-      const { html: md } = await renderChapter(data, s, c, { mode: "tab" });
+      const pn = (x, cls, k) => (x ? `<a class="${cls}" href="${link(s.id, x.id)}"><small>${word(k)}</small><span>${esc(labelOf(x))} · ${esc(titleOf(s, x))}</span></a>` : "");
+      const { html: md, outline } = await renderChapter(data, s, c, { mode: "tab", ko: k, place });
       if (my !== seq) return false; // a newer render started while this one waited
+      const title = titleOf(s, c, lang), page = `theory/${esc(s.id)}/${esc(c.id)}`;
+      const some = k && k.ko.length <= outline.length ? k.list : []; // the whole chapter in Korean needs no list
       toc = `<b>${word("th.chapters")}</b>${chapterList(s, c)}<a class="th-open th-open-side" href="${readerUrl(s.id, c.id)}" target="_blank" rel="noopener">${word("th.reader")}<span class="ext" aria-hidden="true">↗</span></a>`;
       body = `<details class="th-mtoc"><summary>${word("th.chapters")}</summary>${chapterList(s, c)}</details>
         <header><p class="eyebrow">${esc(s.title)} · <span id="th-no" data-n="${esc(labelOf(c))}"></span></p>
-          <div class="th-title"><h1 class="page-h">${esc(c.title)}</h1><a class="th-open" href="${readerUrl(s.id, c.id)}" target="_blank" rel="noopener">${word("th.reader")}<span class="ext" aria-hidden="true">↗</span></a></div></header>
-        <div class="doc th-doc">${md}</div>
+          <div class="th-title"><h1 class="page-h">${esc(title)}</h1><p class="th-acts">${copyLink("/" + link(s.id, c.id))}<a class="th-open" href="${readerUrl(s.id, c.id)}" target="_blank" rel="noopener">${word("th.reader")}<span class="ext" aria-hidden="true">↗</span></a></p></div>
+          ${some.length ? `<p class="th-ko"><span>${word("th.ko")}</span>${some.map(([no, n]) => `<a href="#${esc(outline[n - 1].id)}">${esc(no)}</a>`).join("")}</p>` : ""}</header>
+        <div class="doc th-doc" data-chat-page="${page}" data-chat-also="${page}/ko"${k ? " data-chat-mixed" : ""} data-chat-title="${esc(`${labelOf(c)} ${title}`)}">${md}</div>
         ${prev || next ? `<nav class="th-pn" ${aria("th.pn")}>${pn(prev, "prev", "th.prev")}${pn(next, "next", "th.next")}</nav>` : ""}`;
     }
+    const at = stay ? placeNow($("#th-body .th-doc"), line()) : null;
     $("#th-tabs").innerHTML = tabs;
     sideStrip($("#th-tabs .th-tabs"), $("#th-tabs [aria-selected=true]"));
     $("#th-layout").classList.toggle("empty", !c);
@@ -92,13 +119,17 @@ export function createTheory() {
     if (unfit) unfit();
     const text = $("#th-body .th-doc");
     unfit = text ? fitWide(text) : null;
+    if (at && text) goPlace(text, at, line);
     drawn = key;
+    drawnKo = !!k;
     return true;
   }
 
-  // section and chapter come from the address (#theory/<section>/<chapter>); missing parts keep the last choice
-  async function show(sectionId, chapterId) {
-    await ensure();
+  // section and chapter come from the address (#theory/<section>/<chapter>, with /ko or /en after it); missing parts keep the last choice
+  async function show(sectionId, chapterId, lang) {
+    only = lang === "en" || lang === "ko" ? lang : "";
+    waiting($("#th-body"));
+    if (!(await ensure())) { gone(sectionId, chapterId); return; }
     const before = drawn;
     if (sectionId && data.sections.some((x) => x.id === sectionId)) sec = sectionId;
     if (chapterId && sec) chap[sec] = chapterId;
@@ -115,8 +146,7 @@ export function createTheory() {
     const el = id && !/^theory(\/|$)/.test(id) ? $("#th-body").querySelector(`[id="${CSS.escape(id)}"]`) : null;
     if (!el) return;
     e.preventDefault();
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches; // added in the skill
-    el.scrollIntoView({ behavior: still ? "auto" : "smooth", block: el.matches("h2, h3") ? "start" : "center" });
+    scrollToEl(el);
     el.classList.remove("hit");
     void el.offsetWidth; // restart the highlight
     el.classList.add("hit");
@@ -132,7 +162,7 @@ export function createTheory() {
     const text = $("#th-body .th-doc");
     const at = text ? sectionAt(text, line()) : null;
     const [sid, cid] = drawn.split("/");
-    a.href = readerUrl(sid, cid, at && at.id ? "#" + encodeURIComponent(at.id) : "");
+    a.href = readerUrl(sid, cid, (only && only !== LANG ? "?lang=" + only : "") + (at && at.id ? "#" + encodeURIComponent(at.id) : ""));
     if (SAME.matches || navigator.standalone === true) { a.removeAttribute("target"); a.removeAttribute("rel"); }
     else { a.target = "_blank"; a.rel = "noopener"; }
   };
@@ -151,6 +181,11 @@ export function createTheory() {
     }, 700);
   }, { passive: true });
 
-  window.addEventListener("site:lang", number);
+  window.addEventListener("site:lang", async () => {
+    number(); // the words change in place; a text with a Korean version is drawn again, at the same passage
+    if (!drawn || !data || !(anyKo() || only)) return;
+    if (only) { only = ""; if (/^#theory\//.test(location.hash)) history.replaceState(history.state, "", link(...drawn.split("/"))); }
+    if (await ensure()) render(true, true); else gone(...drawn.split("/"));
+  });
   return { show, ensure };
 }

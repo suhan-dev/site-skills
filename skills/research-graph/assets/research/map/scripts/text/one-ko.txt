@@ -1,0 +1,1 @@
+# One sentence per paper note, in Korean: <note id> | <what the paper reports, in the terms of ../../WORDS.md>

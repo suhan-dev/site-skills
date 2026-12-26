@@ -110,10 +110,17 @@ section("The chat with the line");
   const mine = await page("alex"), other = await page("blair");
   const r = await call("POST", "", { env, body: { text: "hello" } });
   eq([other.got[0].chat, mine.got.length], [{ messages: [r.message], rev: r.rev }, 1], "a new message is on every page's line, as the API gives it");
+  const e = await call("PATCH", "?id=" + r.message.id, { env, body: { text: "hello again" } });
+  eq(other.got[1].chat, { messages: [e.message], rev: e.rev }, "an edit too, with its new words");
+  const once = { text: "once", cid: "c-line-once" };
+  await call("POST", "", { env, body: once });
+  await call("POST", "", { env, body: once });
+  eq(other.got.length, 3, "a message sent twice (the same cid) is on the line once");
   const d = await call("DELETE", "?id=" + r.message.id, { env });
-  eq(other.got[1].chat, { messages: [{ id: r.message.id, rev: d.rev, deleted: true }], rev: d.rev }, "a deletion goes the same way");
+  eq(other.got[3].chat, { messages: [{ id: r.message.id, rev: d.rev, deleted: true }], rev: d.rev }, "a deletion goes the same way");
   await call("DELETE", "?id=" + r.message.id, { member: "blair", env });
-  eq(other.got.length, 2, "one that is refused says nothing");
+  await call("PATCH", "?id=" + r.message.id, { member: "blair", env, body: { text: "not mine" } });
+  eq(other.got.length, 4, "one that is refused says nothing");
 }
 
 section("When the Worker fails");

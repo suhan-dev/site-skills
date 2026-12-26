@@ -113,7 +113,12 @@ Functions: the site's private files would be open to everybody. On "Fail closed"
 4. Each member signs in once. They land where they started, and `/api/me` in the address bar shows
    `{"auth":"google","member":"alex",…}`, never an address.
 5. Sign in with an account that is not on the list: one red line, "This site is for the {{SITE_NAME}} team only."
-6. Sign out (at the foot of the bell's sheet; the link goes to `/__logout`): back on the sign-in page.
+6. Sign out (at the foot of the bell's sheet; the link goes to `/__logout`): back on the sign-in page, without the
+   "You were signed out" line.
+   A session that ended: signed in, open `https://{{PAGES_PROJECT}}.pages.dev/#calendar`, and in the browser's developer
+   tools (Application → Cookies) change the value of `site_sid` to 64 times `a`, then reload. The page says "You were
+   signed out. Please sign in again." (in Korean when the site was last used in Korean); after signing in it is back at
+   `#calendar`.
 7. Send the site link to yourself in KakaoTalk and open it there: "Open in Safari" (or "Open in browser" on Android).
 8. Optional, in the D1 console (**D1** → `{{D1_NAME}}` → **Console**):
    `SELECT email, datetime(expires_at/1000,'unixepoch') FROM auth_sessions;` shows one row per signed-in browser and no

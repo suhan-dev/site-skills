@@ -22,28 +22,38 @@ For everybody
     ◎ Ends or side                                       ●  · 1 min     a ring in the accent: the button leads here
       Three runs side by side, and the decision
 
+How to read
+Where to begin in the other tabs, and what may wait                       13/18 ink3
+Paper notes                                                    1 / 2  ⌄   counted by itself, no minutes at the fold
+How to find the paper you need
+    ✓ One topic of the list                  Look around, 2 min
+      Press one topic, such as contact at the ends. A dot marks …        the whole suggestion, two or three sentences
+Research log                                                   0 / 2  ›
+
 By topic
 Contact at the ends                                   4 min    0 / 2  ⌄   without the papers
     ○ How the ends were understood                          3 min
     ○ Grease or foil                                        1 min
     2 papers of this topic                                  0 / 2  ⌄   a fold of its own, counted apart
     2011
-    ○ The gap that is not there                             1 min
-      Arden & Venn, Annals of Invented Heat
+    ○ The gap that is not there                             2 min
+      Mira Arden, Tolo Venn, Annals of Invented Heat 3
 ```
 
 | Part | Computer | Phone (up to 760 px) |
 |---|---|---|
 | Width | 860 px at most, at the left edge of `.main` | the whole width |
 | Main button | 28 px, at the right of the title | 34 px, with a 44 px area (`components.css`) |
-| Table | one row for each member, one's own first; the stage's name over its count | one block for each member: name and day, a count for each stage behind its number, the item they are at |
+| Table | one row for each member, one's own first; the stage's name over its count | one line for each member: dot, name, how much of the path (`5 / 7`), 20 px and 8 px between two. The lines are one button; a press unfolds under them a block for each member: name and day, a count for each stage behind its number, the item they are at |
 | Fold (stage, topic) | 44 px at least, chevron 6 px; a stage has its number (20 px circle, blue when all is read) and its goal, a topic the minutes that are left. After the title how many are new or updated, 12 px in the accent | the same |
 | Papers of a topic | one more fold behind the reports, 13.5 px ink2, `a / b` and no minutes; inside a heading for each year (12.5 px ink3), the paper's own title, who and where. Drawn when it is opened: there can be hundreds | the same |
 | Item | tick 18 px, title 15/20, one line 13/18 ink3, dots 7 px, minutes in a 44 px column (`Video, 5 min` where nothing is read). The tick of the item where the main button leads has a ring in the accent | tick 20 px with a 44 px area, 11 px of air above and below |
 | New, Updated | 12 px in the accent, after the title | the same |
+| How to read | a fold for each tab, like a stage without a number; under the heading one line, 13 px ink3. Its places carry their whole suggestion, not one line | the same |
 
-**What is left** counts the path only: the line under the title, `All caught up` and the table. Topics and papers are counted in
-their folds. The button goes on at the item that was left, also in a topic, and is not there when that is read and the
+**What is left** counts the path only: the line under the title, `All caught up`, the table and its lines. Topics, papers
+and "How to read" are counted in their folds; a place of "How to read" is never New, and a tick there does not change the
+day in "Last read". The button goes on at the item that was left, also in a topic, and is not there when that is read and the
 path too.
 
 **Nothing moves when something is ticked.** The list is drawn once for each visit. After that `update()` changes
@@ -51,11 +61,17 @@ words, colours and ticks where they stand: counts have columns of their own with
 only hidden (`visibility`), the dots of the others have their places from the beginning, and the state of saving has a
 line of its own under the heading. A stage that is finished stays open until the next visit.
 
+**`#catchup/<group>`** opens the list with that stage, topic or part of "How to read" (`way-<tab>`) unfolded, its head under
+the header of the page. The last step of a tab's chapter in the site guide can lead there.
+
 ## A text
 
 720 px wide. Above it one link back to the list. The seven lines of Context stand in two columns, label (136 px, ink3)
 and sentence; on a phone the label stands over the sentence. The part an item asks for has a line of 2 px in the
 accent at its left edge, from the first word to the last.
+
+**While it comes.** The text before stays for half a second. Only then "Loading" stands in its place, so a text that comes at once
+does not flash. A text that is opened again stands at its line in the first frame that is painted; there is no jump from the top.
 
 ## The guide
 
@@ -78,7 +94,18 @@ above it has room for two lines, on the phone the bar has a fixed height.
 
 Beside a paper the guide is headed `Papers:` and the topic, and goes on from paper to paper.
 
+Beside a place of "How to read" it is headed `How to read:` and the tab. The low bar shows the whole suggestion there, as
+high as its words need (three or four lines), because the suggestion is what one is there for; everywhere else it holds
+the title and the stage only.
+
 With the team chat open beside the page (from 1100 px) the guide gives it the room.
+
+## What did not come
+
+"Couldn't load this." and the button **Try again** (`load.js` of the design system) stand where the list or the text would be.
+Beside a text the guide stays, so one can go on to another item. The page asks again by itself when the connection is back. A sign-in page or
+an error in place of the list counts as not loaded: an empty list would say "All caught up". On a Korean page a Korean text that
+did not come is not shown in English; one that does not exist is.
 
 ## Motion
 

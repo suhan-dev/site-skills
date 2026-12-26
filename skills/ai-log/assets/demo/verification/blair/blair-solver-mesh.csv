@@ -1,0 +1,4 @@
+id,date,kind,tool,asked,result,check,how,status,checked_by,refs,conversation
+blair-solver-mesh-01,2027-01-20,ai,Claude Code,Is a 2 mm mesh fine enough for the solver?,"Yes: with 1 mm the peak moves by 0.05 K",test,tests/test_mesh.py runs 2 mm and 1 mm and fails if they part by more than 0.1 K,verified,blair,tests/test_mesh.py,blair/mesh-size
+blair-solver-mesh-02,2027-01-20,ai,Claude Code,What time step keeps the explicit solver stable?,Under 0.18 s,none,,pending,,,blair/mesh-size
+blair-solver-mesh-03,2027-01-18,ai,Codex,What power does the heater give at 12 V?,6.0 W,derivation,"P = V²/R with the heater's 24 Ω, measured with the bench meter",verified,blair,https://example.org/bench-meter-manual,blair/units-bench-script

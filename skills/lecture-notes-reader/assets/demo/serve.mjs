@@ -3,7 +3,7 @@
 //   node assets/demo/serve.mjs [port]          → http://localhost:8123/  (Theory tab)
 //                                                http://localhost:8123/theory/heat/h1-heat-flow-in-a-rod  (reader)
 // It serves this folder, the skill's site files (/js/, /css/, /reader) and, beside them as in a site, the design system's
-// tokens, components, theme.js, i18n.js, still.js and sheet.js.
+// tokens, components, theme.js, i18n.js, still.js, sheet.js, load.js and link.js.
 // Run `bash assets/fetch-vendor.sh` once first (marked and KaTeX into demo/vendor/).
 import http from "node:http";
 import fs from "node:fs";
@@ -23,7 +23,7 @@ function fileFor(p) {
   if (p === "/" || p === "/index.html") return path.join(HERE, "index.html");
   if (p === "/reader" || READER.test(p)) return path.join(SITE, "reader.html");
   if (p === "/css/tokens.css" || p === "/css/components.css") return path.join(DS, p.slice(5));
-  if (/^\/js\/(theme|i18n|still|sheet)\.js$/.test(p)) return path.join(DS, p.slice(4));
+  if (/^\/js\/(theme|i18n|still|sheet|load|link)\.js$/.test(p)) return path.join(DS, p.slice(4));
   if (p.startsWith("/js/") || p.startsWith("/css/")) return path.join(SITE, p);
   return path.join(HERE, p);
 }

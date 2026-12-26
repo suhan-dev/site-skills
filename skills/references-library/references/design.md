@@ -1,135 +1,94 @@
 # References tab: detailed design
 
-Every measurement below is in `assets/site/css/refs.css`. Colours, the header, the page frame, `.doc` text, `.eyebrow`
-and buttons come from `team-site-design-system` (tokens are linked there, not copied here):
-
-- tokens: [`tokens.css`](../../team-site-design-system/assets/tokens.css) (`--ink` … `--ink4`, `--sep`, `--sep2`,
-  `--fill`, `--card`, `--paper`, `--accent`, `--ok`, `--warn`)
-- frame and header: [`components.css`](../../team-site-design-system/assets/components.css) (`.bar` 52 px, `.main` max
-  1280 px with 36/28/56 px padding; 22/16/36 px on phones)
-- Markdown text: [`doc.css`](../../team-site-design-system/assets/doc.css) (`.doc`, used for the overview text and for
-  any README section that is not a link list)
-
-The tab is one long page of sections. A contents column on the left lists them and marks the one being read. On phones
-the contents column is hidden and a row of four jumps stays under the header instead.
+Every measurement below is in `assets/site/css/refs.css` (overview) and `papers.css` (papers, surveys). Colours, the header, the
+page frame, `.doc` text, `.eyebrow`, `.stick`, `.loading`, `.no-load` and buttons come from `team-site-design-system`; the row of
+sub-tabs (`.th-tabs`), the text of a chapter (`.th-doc`), its contents (`.th-toc`, `.th-mtoc`) and Previous / Next (`.th-pn`) from
+`lecture-notes-reader` (`theory.css`). Load order: tokens, components, doc, theory, refs, papers.
 
 ## Contents
 
-1. [Breakpoints](#breakpoints)
-2. [Sketches](#sketches)
-3. [Layout and contents column](#layout-and-contents-column)
-4. [Sections](#sections)
-5. [Overview: facts and numbers](#overview-facts-and-numbers)
-6. [Tasks](#tasks)
-7. [Link lists and marks](#link-lists-and-marks)
-8. [Reading list](#reading-list)
-9. [Phone jump row](#phone-jump-row)
-10. [The tracker (contents follow the reading)](#the-tracker-contents-follow-the-reading)
-11. [States](#states)
-12. [Motion](#motion)
-13. [Dark mode](#dark-mode)
+1. [Addresses](#addresses) · 2. [Breakpoints](#breakpoints) · 3. [Sketches](#sketches) · 4. [Sub-tabs, contents, sections](#sub-tabs-contents-sections) ·
+5. [Overview: facts and numbers](#overview-facts-and-numbers) · 6. [Tasks](#tasks) · 7. [Link lists and marks](#link-lists-and-marks) ·
+8. [The list of papers](#the-list-of-papers) · 9. [Filters](#filters) · 10. [Search](#search) · 11. [Marks](#marks) · 12. [A note](#a-note) ·
+13. [Surveys](#surveys) · 14. [Files and loading](#files-and-loading) · 15. [Where a text opens](#where-a-text-opens) ·
+16. [Two languages](#two-languages) · 17. [States](#states) · 18. [Motion and dark mode](#motion-and-dark-mode)
+
+## Addresses
+
+| Address | Shows |
+|---|---|
+| `#refs` | the overview |
+| `#refs/papers` | the list, with the filters and the place it was left at |
+| `#refs/papers/<note id>` | one note. The id is the file name without `.md` |
+| `#refs/surveys`, `#refs/surveys/<id>` | the survey opened last, one survey |
+| `…/ko`, `…/en` behind a note or survey | that text in that language, whatever the site's is. A comment uses it to open the text it was made on |
+
+The tab in the header, pressed from another tab, leads to what was open here last; pressed while References is open, to the overview.
+The link keeps `href="#refs"`; `refs.js` sets the kept address on it in the capture phase of the press, before the site's router sees it.
 
 ## Breakpoints
 
 | Width | What changes |
 |---|---|
-| ≥ 1101 | Two columns (contents 208 px, sections). Facts in two columns. Numbers four in a row. |
-| 761 – 1100 | Facts in one column, so dates and places stay on one line. Numbers four in a row down to 900. |
-| ≤ 899 | Numbers two in a row (the third starts a new row without its left rule). |
-| ≥ 761 (desktop polish) | Contents start at the page edge, the marker hangs in the margin; section titles 24 px; prose at 68ch; the topic filters become a strip of tabs on the list's top rule. |
-| ≤ 760 (phones) | One column. Contents hidden; the jump row appears. Fact labels 6.5em. Tasks and link rows stack. Search on its own line, 44 px tall, 16 px text. |
-| ≤ 460, ≤ 374, ≤ 340 | No rules of its own. Checked at 320, 340, 360, 374, 390, 430 and 460: no sideways scroll; the jump row keeps its four words on one line (at 320: Overview 16–77, Tasks 115–152, Links 189–222, Papers 260–304); the filters wrap. The header's own small-phone rules come from the design system. |
+| ≥ 1101 | overview: contents 208 px beside the sections, facts in two columns, numbers four in a row |
+| 761 – 1100 | overview: facts in one column, so dates and places stay on one line |
+| ≤ 899 | overview: numbers two in a row (the third starts a new row without its left rule) |
+| ≥ 761 | papers: the filters stand on the left (208 px, sticky at 120 px), the pickers are hidden |
+| ≤ 760 | one column. Contents fold out above the text (`.th-mtoc`); three pickers above the list instead of the filters; the search on its own line, 44 px, 16 px text; the year above the title with the mark behind it |
 
 ## Sketches
 
-### 1440 (desktop)
+### Papers, 1440
 
 ```
 ┌ header 52 ───────────────────────────────────────────────────────────────────────────────┐
 │ Example Lab           Calendar  Research log  [References]               bell EN ☾ ○ map │
+├──────────────────────────────────────────────────────────────────────────────────────────┤
+│ Overview   [Papers]   Surveys                                       ← .stick, sticky at 52 │
 └──────────────────────────────────────────────────────────────────────────────────────────┘
-  Project              Example Lab · Winter 2027                      ← .eyebrow
- |Overview             Heat flow in a rod: model it, measure it…      ← h2 clamp(26,2.6vw,34)
-  Tasks                ─────────────────────────────────────────────  ← --sep2
-                       Period     Jan 5 – Mar 15     Meetings  Every Tuesday…
-  Links                ───────────────────────     ───────────────────────  ← --sep
-  Project links        Team       3 members          Deliverables  A report…
-  Earlier projects
-  Notation             Weights
-  Tools                ─────────────────────────────────────────────
-                       Task 1     │ Task 2     │ Task 3     │ Final talk
-  Papers               30 %       │ 30 %       │ 30 %       │ 10 %
-  Reading list      8  ─────────────────────────────────────────────
-                       A thin aluminium rod is heated…   (.doc, max 68ch)
+  Mine                 [Search titles, authors and notes      ]                   13 of 13
+ [All]           13    ─────────────────────────────────────────────────────────────────────
+  Recently opened 1    2021  What the side takes, calculated                 ← 15 px / 600
+  Read            2          One line from the note, in bold there           ← 14 px, --ink2
+                             B. Hart, C. Lin   Example Lab   Model           ← 12.5 px, --ink3
+  Topic                ─────────────────────────────────────────────────────────────────────
+ [All]           13    2014  Filling the gap
+  Contact at …    3     •    …                                               ← opened: a dot
+  University or …      ─────────────────────────────────────────────────────────────────────
+ [All]           13    2011  The gap that is not there
+  Sandmoor …      3     ✓    …                                               ← read: a tick
   ←208→ ←40→
 ```
 
-### 1024 (761 – 1100)
+### A note, 390
 
 ```
-  Project            Heat flow in a rod: model it, measure it, explain the gap
- |Overview           ──────────────────────────────────────────
-  Tasks              Period        Jan 5 – Mar 15, 2027 (10 weeks)
-                     ──────────────────────────────────────────
-  Links              Meetings      Every Tuesday, 10:00, Room 101
-  …                  ──────────────────────────────────────────   ← one fact column
-```
-
-### 390 (phone)
-
-```
-┌ header (two rows, 44 + 38) ───────┐
-│ Example Lab      bell EN ☾ ○ map  │
-│ Calendar  Research log [References]│
-├───────────────────────────────────┤  ← sticky at 82 px, frosted
-│ Overview   Tasks   Links  [Papers]│  ← jump row, 44 px links
+┌ header, two rows (44 + 38) ───────┐
+│ Overview   [Papers]   Surveys     │  ← sticky at 82 px
 ├───────────────────────────────────┤
-│ Reading list, by topic            │  ← h2 24 px, lands at 136 px after a jump
-│ Papers we read or plan to read…   │
-│ ┌───────────────────────────────┐ │
-│ │ Search title, author, journal │ │  ← 44 px, 16 px text
-│ └───────────────────────────────┘ │
-│ [All] Task 1·3  Task 2·2  Task 3·2│  ← filters wrap, 44 px tap areas
-│ Other·1                    8 of 8 │
-│───────────────────────────────────│
-│ Task 1  3                         │
-│───────────────────────────────────│
-│ 2023  Contact resistance in…      │
-│       D. Okafor, E. Novak         │
-│       Example Sensors Letters 8 · │
-│       doi:10.0000/esl.2023.0107   │
+│ ‹ Papers                          │
+│ Filling the gap                   │  ← 22 px (27 on a computer)
+│ Ines Quill, Tolo Venn, …          │  ← 14 px: all authors, then venue · year
+│ Sandmoor Institute …  Contact …   │  ← 13 px: organisation (to its survey), topics, evidence, how far read
+│ Paper ↗  GitHub ↗  Copy link      │
+│ Between rod and block, foil …     │  ← the text: .doc, 72ch at most
+│ Context                           │
+│ …                                 │
+│ ‹ Previous            Next ›      │  ← in the order of the list as it was drawn
 └───────────────────────────────────┘
 ```
 
-### 320 (small phone)
+## Sub-tabs, contents, sections
 
-The same as 390. The jump row's words have about 38 px between them. The filters wrap to a second row
-("Other · 1"). The count sits on its own line at the right.
-
-## Layout and contents column
-
-- `.refs-layout`: grid `208px minmax(0,1fr)`, gap 40 px, `align-items:start`.
-- `.refs-toc`: `position:sticky; top:76px` (52 px header + 24 px), grid with 1 px gap, 13.5 px text.
-- Group labels (`b`: Project, Links, Papers): 12 px / 600, `--ink4`, margin `14px 0 4px 10px` (the first has no top
-  margin). A group appears only when it has entries.
-- Entries (`a`): flex, `space-between`, gap 8 px, padding `6px 10px`, `--ink3`, no underline. Hover: `--ink`.
-- The entry being read (`a.on`): `--ink`, a .35 px stroke of the same colour, and a 2 px rule on its left
-  (`box-shadow: inset 2px 0 0 var(--ink)`). The weight stays, so the words do not shift.
-- The paper count (`small`): `--ink4`, tabular figures, right-aligned in the entry.
-- Desktop: `margin-left:-10px`, so the entry text lines up with the page edge and the rule hangs in the margin.
-- `.refs-body`: `min-width:0` so long words and wide formulas cannot push the grid wider than the page.
-
-## Sections
-
-- `.refs-sec`: margin-bottom 48 px (64 px on desktop); `scroll-margin-top` 80 px (header 52 + 28) and 136 px on phones.
-- Section title `h2`: `clamp(24px,2.4vw,30px)` / 700 / line-height 1.18 / −0.025em. Desktop: 24 px / 1.25 / −0.022em.
-  Phones: 24 px.
-- The overview title on desktop: `clamp(26px,2.6vw,34px)` / 1.12 / −0.025em, `text-wrap:balance`. It is the page's only
-  large title.
-- `p.lead` (the sentence before a link list, the grading line, the papers intro): margin `-4px 0 16px`, `--ink3`,
-  14 px, max 62em (68ch on desktop, like `.doc`).
-- Order: Overview, Tasks (from `problem.json`), then each `## Title` of `references/README.md` in file order, then the
-  reading list.
+- `.stick` with `.th-tabs`: three links (Overview, Papers, Surveys), sticky under the header, frosted. Surveys is left out while
+  the repository has none. On phones the row goes from edge to edge.
+- Overview: `.refs-layout`, grid `208px minmax(0,1fr)`, gap 40 px. `.refs-toc` is sticky at 120 px and scrolls by itself when it is
+  higher than the window. Entries 13.5 px, padding 6 px 10 px, `--ink3`; the one being read `--ink` with a .35 px stroke and a
+  2 px rule at its left. On a computer it hangs 10 px into the margin, so the words line up with the page edge.
+- The contents follow the reading: the last section whose top has passed the line 48 px under the sub-tabs, at the bottom of the
+  page the last one. Once in each animation frame, and not while another part is shown.
+- `.refs-sec`: 64 px apart (48 on phones); titles 24 px, the overview's own `clamp(26px,2.6vw,34px)`; `scroll-margin-top` 122 px, on phones
+  136 px (82 header + 44 sub-tabs + 10).
 
 ## Overview: facts and numbers
 
@@ -180,108 +139,99 @@ section Markdown, so nothing is ever dropped.
   - No mark → no tag. `build_refs.py --check` fails on such a line, so it does not reach the site.
 - Phones: one column; the host moves under the description.
 - Text sections: rendered by `md.js` (marked + KaTeX) into `.doc`. Images point at the site's copy (`/repo/references/…`);
-  other relative links go to the file on GitHub. A formula wider than the column scrolls sideways inside its own box
+  links to a note or a survey open in the tab (`refsLink()`), those that the site has a place for go there (`place`), others to the
+  file on GitHub. A formula wider than the column scrolls sideways inside its own box
   (`doc.css`); the page itself never scrolls sideways (checked at 320 px with the demo's display formula).
 
-## Reading list
+## The list of papers
 
-From `references/papers.csv` (schema in SKILL.md).
+One row for each paper of `papers.csv`, and one for each paper that has only a note. Newest first.
 
-### Tools row
+- `.pp-row`: grid `44px minmax(0,1fr)`, gap 12 px, padding 14 px 0 15 px, a hairline under it. Year 12.5 px, `--ink4`; title 15 px / 600;
+  the line 14 px, `--ink2`, 78ch at most; the facts 12.5 px, `--ink3`, with 14 px between them: authors (two and "et al." from four on), venue,
+  organisations, evidence, how far it was read when that is not "in full", who has read it.
+- The title opens the note. A paper without a note opens the DOI in a new tab, with ↗.
+- `content-visibility:auto` with a guessed height of 96 px: several hundred rows are drawn when they come near the window.
+- The line comes from the note's bold line, for a paper without a note from the `note` column.
 
-- `.paper-tools`: flex, wrap, centred, gap 8 px, 12 px under it.
-- Search (`input#paper-q`, `type=search`): 34 px tall, min 240 px, grows to max 380 px, padding 0 12 px, radius 10 px,
-  no border, `--fill`. Focus: `--card` with a 1 px `--accent` ring and a 4 px halo of `--accent` at 22 %.
-  It matches every word typed (any order, any case) against title, authors, venue, year and note.
-- Topic filters (`#paper-chips`): flex, wrap, gap 0 2 px. Each `button`: 30 px tall, padding 0 8 px, 13 px / 500,
-  `--ink3`, no wrapping. Hover: `--ink`. Pressed (`aria-pressed=true`): `--ink` with a .35 px stroke (no change of
-  weight, so the row does not move), a 2 px underline in `--ink`.
-  Labels: "All", then "Task 1 · 3" (topic · count), in natural order (Task 2 before Task 10), "Other" last, or in the
-  order you pass as `groups`.
-- The count (`#paper-count`, "8 of 8"): 12.5 px, `--ink3`, tabular, pushed to the right.
-- Desktop (≥ 761): gap 10 px 16 px, no margin under the row; search `flex: 0 1 340px`; the filters move to their own
-  line under the search and count (`order:3`, full width), 20 px apart with no padding, so their underlines sit on the
-  list's top rule like a strip of tabs.
-- Phones: search takes its own line, 44 px tall, 16 px text (iOS does not zoom on focus at 16 px); filters wrap with
-  6 px between rows; each filter has a 44 × 44 px tap area (`::after`, centred).
+## Filters
 
-### List
+- Three groups: **Mine** (Recently opened, Read), **Topic** (order of `words.json`), **University or company** (`orgs`). One choice in each,
+  all three together with the search. A group appears only when there is something to choose.
+- Each option has the number of papers it would leave with the other choices as they are; an option with 0 is disabled, not hidden.
+- Computer: `button` with `aria-pressed`, the chosen one `--ink` with a stroke. Phone: three `select` laid invisibly over their words, so
+  the phone's own list opens.
+- Choosing scrolls up only when the list begins above the window.
 
-- `.papers`: top rule 0.5 px `--sep2`.
-- Topic heading (`.grp`): padding 20 px 0 8 px, 13 px / 600, `--ink`, bottom rule 0.5 px `--sep2`, then the count in
-  `small` (400, `--ink4`), 10 px apart on the baseline.
-- Paper (`.paper`): grid `48px minmax(0,1fr)`, gap 12 px, padding 12 px 0, bottom rule 0.5 px `--sep`. Newest first
-  within a topic.
-  - Year (`.yr`): 12.5 px, `--ink4`, 2 px top padding, tabular.
-  - Title (`a.ti`, new tab): 14.5 px / 500 / 1.45 / −0.01em, `--ink`, no underline. Hover: `--accent`. It links `url`
-    when the row has one, else `https://doi.org/<doi>`.
-  - Authors (`.au`): 12.5 px, `--ink3`, 3 px above. Names in `highlight.names` are bold (`b`, 600, `--ink2`) with
-    `highlight.label` as a tooltip.
-  - Venue line (`.ve`): 12 px, `--ink4`, 1 px above: "Venue · doi:10.xxxx/…".
-  - Note line (`.note`): 12.5 px, `--ink2`, 4 px above: "Read by alex · one-line memo". Left out when both are blank.
-- Nothing matches (`.none`): "No matching papers.", padding 24 px, `--ink3`, centred; the count reads "0 of 8".
-- Number pairs ("Task 3", "30 %", "10 W") never break across lines (`keepPairs` in `refs-util.js`).
+## Search
 
-## Phone jump row
+- Every word typed has to be found, in any order. First come the papers where the line one sees holds all of them (title, authors, venue,
+  year, DOI, line, topics in both languages, organisations, readers), then those that have some only inside the note. These rows show the
+  words around the first hit (60 characters before, 100 after), the hit in bold.
+- The first letter fetches `notes.json` (in Korean `notes-ko.json` too, and the search looks into both). Until it is here the list answers
+  from the lines.
+- When it did not come and nothing else was found, the place says "Couldn't load this." with "Try again". "No matching papers." is
+  said only when the notes were looked into.
 
-Shown only at ≤ 760 px, where the contents column is hidden.
+## Marks
 
-- `nav.refs-jump`: flex, `space-between`, gap 8 px; `position:sticky; top:var(--refs-bar-h, 82px)`; z-index 20.
-- It spans the full width: margin `-10px -16px 20px`, padding 0 16 px (the page's phone gutter is 16 px), so it starts
-  12 px under the header and sticks right under it.
-- Frosted like the header: `--paper` at 86 % with `saturate(1.8) blur(20px)`; bottom rule 0.5 px `--sep2`.
-- Links: 44 px tall, 13.5 px / 500, `--ink3`, no wrapping. Hover: `--ink`. The part being read (`a.on`): `--ink` with a
-  .35 px stroke, a 2 px underline in `--ink`.
-- Korean words are shorter (개요 · 과제 · 링크 · 논문, 27 px each), so the row fits every width the English one fits.
-- Entries: Overview, Tasks (each only when `problem.json` has it), Links (jumps to the first README section; every README
-  section counts as Links), Papers.
-- `--refs-bar-h`: the phone header's height. The design system's header is two rows (44 + 38). If your header is a
-  different height, set `--refs-bar-h` on `:root` and change `scroll-margin-top` to header + 44 + 10.
+Under the year, in room that is empty otherwise; on phones behind it. A tick (14 px, stroke 1.7, `--ink3`) for a paper ticked in Catch up, a
+dot (5 px, `--ink4`) for one that was opened in this browser. The tick wins. Both have a name for screen readers and a tooltip.
+The event `site:ticks` draws them anew without touching the rows.
 
-## The tracker (contents follow the reading)
+## A note
 
-One function (`spy` in `refs.js`) marks the reading place in both the contents column and the jump row.
+- `.pp-head`: way back, title (`.page-h`, 27 px / 1.24), authors and venue 14 px, two rows of small facts and links 13 px. The organisation is a
+  link when it has a survey. "Notes on this paper" appears when there are several, told apart by the last words of the file name.
+- The text is `.doc.th-doc`, 72ch at most, rendered like a chapter without section numbers. The seven lines of Context are an ordinary list here.
+- Previous and Next follow the list as it was when it was drawn, with its filters, and skip papers without a note.
+- Copy link gives the whole address, because an installed app has no address bar.
 
-- The line: 48 px under the header's bottom edge (desktop) or under the jump row's bottom edge (phones). A jump puts a
-  section's top just under that edge, so the section you jumped to is the one marked.
-- The current section is the last one whose top has reached the line; the first section before that.
-- At the very bottom of the page (within 2 px), the last section, even when it is too short to reach the line.
-- Phones: the jump row marks the last of its entries that starts at or before the current section, so all README
-  sections mark Links.
-- It runs once per animation frame on scroll (passive listener), after the first render, and after a language change.
-  It does nothing while the tab's pane is hidden.
-- A click on a contents entry or a jump marks it at once, so the mark does not flicker through the sections in between
-  during a smooth scroll.
+## Surveys
+
+`references/surveys/<id>.md`, laid out like a report: contents on the left (all surveys, then the sections of this one), section numbers, 76ch.
+Under the title of a survey with an `org` or a `topic` stands "Papers: n", which opens the list with that one filter. On phones both lists fold out above
+the text.
+
+## Files and loading
+
+| File | When |
+|---|---|
+| `refs.json` | when the tab is opened, or before that by `warm()` |
+| `notes/<id>.json`, `surveys/<id>.json` | when that one text is opened. In Korean the English one too: its headings give the ids |
+| `notes.json` | the first letter of a search, or when a small file did not come |
+| `refs-ko.json`, `notes-ko.json`, `notes-ko/`, `surveys-ko/` | only while the site is in Korean, or an address ends in `/ko` |
+
+The title, the authors and the links stand on the page in the same moment as the press; "Loading" comes after half a second. A failed ask is
+forgotten: the button, the next opening and the returning connection ask again (`load.js`).
+
+## Where a text opens
+
+`text-place.js` keeps the last 30 texts in this browser, by section, block and how far into it. A note opened again starts there, also in the
+other language and after a reload. The first time, and after one was read to its end, it starts at the top. A link that names a heading, or a
+comment, goes before both. The site's `places.js` keeps the place of the whole tab while another tab is open.
+
+## Two languages
+
+A note, a survey or the README is one file for each language. The Korean headings get the ids of the English ones by their place in the row, so an
+address with a heading works in both, and the lint refuses twins with other headings, numbers or links. What has no Korean text shows the English one
+and the line "Not translated into Korean yet." Papers keep their title and authors as printed. A change of language keeps the row or the paragraph at
+the reading line (a quarter down the free window), the search and the filters.
 
 ## States
 
 | State | What shows |
 |---|---|
-| Loading | The body is empty until `refs.json` arrives (one small file; no spinner). |
-| `refs.json` missing or broken | No link sections. The reading list shows "0 of 0" and "No matching papers." The contents show only Papers 0. |
-| No `problem.json` (or `overviewUrl: null`) | No Overview or Tasks; no Project group in the contents; the jump row starts at Links. |
-| `problem.json` without `steps` | No Tasks section, contents entry or jump. |
-| README without `##` sections | No Links group in the contents and no Links jump. |
-| A README section with text or mixed lines | Rendered as Markdown text, with math. |
-| A link without a mark | No tag (the lint fails before it ships). |
-| Search or filter without a match | "No matching papers." and "0 of N". Search and filter combine. |
-| A paper with only a URL | The title links the URL; no "doi:" on the venue line. |
-| A paper with a blank year | The year column is empty; it sorts last in its topic. |
-| A paper with a blank group | Under "Other", which is always the last topic. |
-| Highlighted names | Bold, with the label as a tooltip; the lead adds "Bold names are {label}." |
-| Language change (`site:lang`) | The tab draws again in the new language. The search, the filter, the caret in the search box and the row at the reading line stay where they are (`hold()` in `refs.js`). "Other" is a key: it reads 기타 in Korean and stays the same filter. |
-| Hover | Contents entry `--ink`; link title and paper title `--accent`; filter `--ink`. Only where there is a pointer that hovers. |
-| Focus | Search: the accent ring above (its outline is off). Links, contents entries, jumps and filters: the design system's `:focus-visible` ring (3 px `--accent` at 55 %, in `tokens.css`). |
+| A file is on its way | nothing for half a second, then "Loading" |
+| It did not come, or a sign-in page came in its place | "Couldn't load this." and "Try again", in the place of that text only |
+| No `problem.json` (404, or `overviewUrl: null`) | no "At a glance" and no Tasks |
+| No `surveys/`, no notes | no Surveys; Papers with the rows of `papers.csv` |
+| An unknown note in the address | the list |
+| Nothing matches | "No matching papers.", and 0 of n |
+| No `reading` | no ticks; "Read" shows 0 and is disabled |
+| Hover, focus | title `--accent`, only with a pointer that hovers; the search a 1 px accent ring with a 4 px halo; all else the design system's focus ring |
 
-## Motion
+## Motion and dark mode
 
-- A jump from the contents or the jump row scrolls smoothly (`scrollIntoView({behavior:"smooth"})`, the browser's
-  own timing).
-- With `prefers-reduced-motion: reduce`, the jump is instant.
-- Nothing else moves: no transitions on rows, filters or marks.
-
-## Dark mode
-
-Every colour is a token, so dark mode comes from the design system with no rules here. Check that `--warn` (Unverified)
-and `--ok` (Verified) stay readable on `--paper`, and that the frosted jump row reads well over text (screenshot
-`filter-390-dark.png`).
+A jump in the contents scrolls smoothly, with `prefers-reduced-motion` at once. Nothing else moves. Every colour is a token, so dark mode needs no
+rule here.

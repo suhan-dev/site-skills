@@ -1,0 +1,280 @@
+/* AI log tab (site/js/ailog.js). Laid out like a Claude project: the conversation on the left, the threads on the right.
+   No boxes except the member's own words, which sit in a soft bubble as in the app.
+   Every class starts with ai- (vf- in verify.css): the source site's first .chat and .list collided with the team chat's
+   panel. Colours, type and controls are the design system's (tokens.css, components.css, doc.css for the answers). */
+:root{--ub:#f6ece7;--cc:#b8552f;--cx:#1d1d1f}
+:root[data-theme=dark]{--ub:#3a2e29;--cc:#e08a68;--cx:#f5f5f7}
+
+/* the two views of the tab: the conversations, the verification log */
+.ai-tabs{display:flex;gap:28px;border-bottom:.5px solid var(--sep2);overflow:auto hidden;overscroll-behavior-x:none;scrollbar-width:none}
+.ai-tabs::-webkit-scrollbar{display:none}
+.ai-tabs a{flex:none;padding:14px 0 12px;margin-bottom:-.5px;border-bottom:1.5px solid transparent;color:var(--ink3);font-size:14px;font-weight:500;white-space:nowrap;text-decoration:none}
+@media (hover:hover){.ai-tabs a:hover{color:var(--ink);text-decoration:none}}
+.ai-tabs a[aria-selected=true]{color:var(--ink);-webkit-text-stroke:.3px currentColor;border-bottom-color:var(--ink)}
+#pane-ai>.stick{margin-bottom:22px}
+
+/* the members, each with their colour, how many conversations, and a dot for something new */
+.ai-top{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:.5px solid var(--sep2)}
+.ai-top[hidden]{display:none}
+.ai-people{display:flex;align-items:center;gap:2px 14px;flex-wrap:wrap;padding:0 0 10px}
+.ai-people button{display:inline-flex;align-items:center;gap:7px;height:28px;font-size:13.5px;font-weight:500;color:var(--ink3)}
+.ai-people button::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+@media (hover:hover){.ai-people button:hover{color:var(--ink)}}
+.ai-people button[aria-selected=true]{color:var(--ink);-webkit-text-stroke:.3px currentColor}
+.ai-people button.empty{color:var(--ink4)}
+.ai-people small{font-size:12px;font-weight:500;color:var(--ink4);font-variant-numeric:tabular-nums}
+.ai-people .ai-dot{margin-left:0}
+.ai-top .btn{margin-bottom:10px}
+.ai-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:start}
+.ai-layout[hidden]{display:none}
+.ai-layout[data-empty]{display:block}
+.ai-layout[data-empty] .ai-side{display:none}
+.ai-conv{min-width:0;padding:26px 44px 40px 0}
+.ai-conv>*{max-width:740px;margin-left:auto;margin-right:auto}
+.ai-side{position:sticky;top:100px;max-height:calc(100vh - 100px);max-height:calc(100dvh - 100px);overflow:hidden auto;overscroll-behavior:none;margin-right:-12px;padding:22px 12px 40px 24px;border-left:.5px solid var(--sep2)}
+
+/* which tool: a small mark and its name, on every entry */
+.ai-m,.ai-s,.ai-ar,.ai-p{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ai-tool{display:inline-flex;align-items:center;gap:5px;font-weight:600;white-space:nowrap}
+.ai-tool.cc,.ai-m.cc{color:var(--cc)}
+.ai-tool.cx,.ai-m.cx{color:var(--cx)}
+.ai-tool.ot,.ai-m.ot{color:var(--ink2)}
+.ai-tool .ai-m{width:12px;height:12px;stroke-width:1.9}
+
+/* ---------- the list ---------- */
+.ai-q{width:100%;height:32px;margin:0 0 14px;padding:0 10px;border:0;border-radius:8px;background:var(--fill);color:var(--ink);font:inherit;font-size:14px;outline-offset:1px}
+/* filters: words that are underlined when chosen; the counts beside them never get bolder */
+.ai-chips{display:flex;flex-wrap:wrap;gap:0 2px}
+.ai-chips button{display:inline-flex;align-items:center;height:28px;padding:0 8px;font-size:13px;font-weight:500;color:var(--ink3);white-space:nowrap}
+@media (hover:hover){.ai-chips button:hover{color:var(--ink)}}
+.ai-chips button[aria-pressed=true]{color:var(--ink);-webkit-text-stroke:.3px currentColor;box-shadow:inset 0 -2px 0 var(--ink)}
+.ai-side .ai-chips{margin:0 0 16px;font-size:13px}
+.ai-side .ai-chips:empty{display:none}
+.ai-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 10px;font-size:15px;font-weight:600;letter-spacing:-.015em}
+.ai-h small{font-size:12px;font-weight:400;color:var(--ink4);letter-spacing:0;white-space:nowrap}
+.ai-list section+section{margin-top:26px;padding-top:20px;border-top:.5px solid var(--sep2)}
+.ai-list ul{list-style:none;margin:0;padding:0}
+.ai-g{margin:0 0 16px}
+.ai-g summary{padding:4px 0;font-size:13px;font-weight:500;color:var(--ink3);cursor:pointer;list-style:none}
+/* our own chevron, not the ::marker: Chromium painted a sliver of the marker through the sticky conversation title */
+:is(.ai-g,.ai-steps) summary::-webkit-details-marker{display:none}
+:is(.ai-g,.ai-steps) summary::after{content:"";display:inline-block;width:5px;height:5px;margin:0 0 2px 7px;border:solid currentColor;border-width:0 1.4px 1.4px 0;transform:rotate(45deg);transition:transform .15s}
+:is(.ai-g,.ai-steps details):not([open]) summary::after{transform:rotate(-45deg);margin-bottom:1px}
+.ai-list li{position:relative;display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:0 4px;padding:9px 0 10px}
+.ai-list li.ai-plain{grid-template-columns:minmax(0,1fr) auto}
+.ai-list li.ai-plain+li.ai-plain{border-top:.5px solid var(--sep)}
+.ai-s{width:15px;height:15px;margin-top:3px;stroke-width:1.5;color:var(--ink4)}
+.ai-s .f{fill:currentColor;stroke:none}
+.ai-s.review{color:var(--ok)}
+.ai-s.waiting{color:var(--warn)}
+.ai-go{min-width:0;color:var(--ink);text-decoration:none}
+.ai-go::before{content:"";position:absolute;inset:1px -10px 1px -8px;border-radius:9px}
+@media (hover:hover){.ai-go:hover{text-decoration:none}}
+@media (hover:hover){.ai-go:hover::before{background:var(--fill)}}
+li.on .ai-go::before{background:var(--fill)}
+.ai-go b{position:relative;display:block;font-size:14.5px;font-weight:500;line-height:1.4;letter-spacing:-.01em}
+li.on .ai-go b{-webkit-text-stroke:.3px currentColor}
+.ai-list time{position:relative;padding-top:2px;font-size:12px;color:var(--ink4);font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
+.ai-sub{position:relative;grid-column:2/-1;display:flex;align-items:center;gap:12px;margin:3px 0 0;font-size:12px;pointer-events:none}
+.ai-list li.ai-plain .ai-sub{grid-column:1/-1}
+/* the pin: shown under the pointer, always on a touch screen; filled when the conversation is pinned */
+.ai-sub{padding-right:28px}
+.ai-pin{position:absolute;right:-8px;bottom:5px;display:grid;place-items:center;width:30px;height:26px;color:var(--ink4)}
+.ai-p{width:15px;height:15px;stroke-width:1.4}
+.ai-pin[aria-pressed=true] .ai-p{fill:currentColor}
+@media (hover:hover){
+  .ai-list li:not(:hover) .ai-pin:not(:focus-visible){opacity:0}
+  .ai-pin:hover{color:var(--ink)}
+}
+@media (hover:none){.ai-list .ai-pin{right:-13px;bottom:1px;width:44px;height:44px}}
+.ai-none,.ai-empty{color:var(--ink3);font-size:14px}
+.ai-conv>.ai-empty{max-width:none;padding:14px 0 40px}
+.ai-empty p{margin:0}
+
+/* something new since this browser last showed it to the end */
+.ai-dot{display:inline-block;width:7px;height:7px;margin-left:7px;border-radius:50%;background:var(--accent);vertical-align:middle}
+li[data-new] .ai-go b{-webkit-text-stroke:.3px currentColor}
+
+/* ---------- the conversation ---------- */
+.ai-back{display:none}
+.ai-head{margin-bottom:22px}
+.ai-head .page-h{font-size:24px}
+.ai-meta{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;margin:8px 0 0;font-size:13px;color:var(--ink3)}
+.ai-del,.ai-pint{color:var(--ink3);font-size:13px}
+@media (hover:hover){.ai-pint:hover{color:var(--ink)}}
+@media (hover:hover){.ai-del:hover{color:var(--bad)}}
+.ai-del.armed{color:var(--bad);font-weight:600}
+.ai-day{margin:26px 0 14px;font-size:12px;font-weight:600;color:var(--ink4);text-align:center}
+.ai-day:first-child{margin-top:0}
+.ai-msgs{overflow-anchor:none}
+.ai-e{margin:0 0 20px}
+.ai-older{display:block;margin:0 auto 20px;padding:6px 14px;color:var(--accent);font-size:13px}
+.ai-older[hidden],.ai-pill[hidden]{display:none}
+.ai-new{display:flex;align-items:center;gap:12px;margin:26px 0 18px;font-size:12px;font-weight:600;color:var(--accent)}
+.ai-new::before,.ai-new::after{content:"";flex:1;height:.5px;background:currentColor;opacity:.5}
+.ai-pill{position:sticky;bottom:18px;display:block;width:max-content;height:28px;margin:0 auto;padding:0 14px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:13px;font-weight:600;line-height:1;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+.ai-who{display:flex;align-items:center;gap:6px;margin:0 0 5px;font-size:12.5px;font-weight:600;color:var(--ink2)}
+.ai-e time,.ai-st time{font-weight:400;color:var(--ink4);font-size:12px;font-variant-numeric:tabular-nums}
+.ai-user{display:grid;justify-items:end}
+.ai-b{position:relative;max-width:min(88%,600px);padding:11px 16px;border-radius:14px;background:var(--ub);line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-b.cut{max-height:420px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 calc(100% - 60px),transparent);mask-image:linear-gradient(#000 calc(100% - 60px),transparent)}
+.ai-more{margin-top:4px;color:var(--accent);font-size:13px}
+.ai-ai .doc,.ai-note .doc{line-height:1.65;overflow-wrap:anywhere}
+.ai-ai .doc>:first-child,.ai-note .doc>:first-child{margin-top:0}
+.ai-ai .doc>:last-child,.ai-note .doc>:last-child{margin-bottom:0}
+/* doc.css breaks a link anywhere, for long addresses; the words of a link in a message wrap like words */
+.ai-e .doc a{word-break:normal;overflow-wrap:anywhere}
+.ai-tail{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:7px 0 0;font-size:12.5px;color:var(--ink3)}
+.ai-user .ai-tail{justify-content:flex-end}
+.ai-f{display:inline-flex;align-items:center;gap:5px;overflow-wrap:anywhere}
+.ai-f::before{content:"";flex:none;width:9px;height:11px;border:1.2px solid currentColor;border-radius:2px;opacity:.6}
+.ai-ed{color:var(--ink4)}
+
+/* a checklist: the last version, the earlier ones folded under it */
+.ai-st>b{display:block;font-size:14px;font-weight:600}
+.ai-st ul{list-style:none;margin:5px 0 0;padding:0}
+.ai-st li{position:relative;padding:2px 0 2px 24px;font-size:14px;color:var(--ink2)}
+.ai-st li.plain{padding-left:0}
+.ai-st li::before{content:"";position:absolute;left:3px;top:7px;width:11px;height:11px;border:1.4px solid var(--ink4);border-radius:50%}
+.ai-st li.plain::before{display:none}
+.ai-st li.ok{color:var(--ink3)}
+.ai-st li.ok::before{left:6px;top:5px;width:5px;height:10px;border-width:0 1.8px 1.8px 0;border-color:var(--ok);border-radius:0;transform:rotate(42deg)}
+.ai-st li.now{color:var(--ink);font-weight:500}
+.ai-st li.now::before{border-color:var(--cc) transparent var(--cc) var(--cc)}
+.ai-steps details{margin-top:6px}
+.ai-steps summary{font-size:12.5px;color:var(--ink3);cursor:pointer;list-style:none}
+.ai-steps details .ai-st{margin:10px 0 0;padding-left:14px;border-left:1.5px solid var(--sep2)}
+.ai-steps details .ai-st>b{display:inline;margin-left:8px;font-size:13px}
+.ai-steps details .ai-st li{font-size:13px}
+
+/* messages between threads: one grey line that unfolds */
+.ai-note{color:var(--ink2)}
+.ai-note summary{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:3px 0;font-size:13px;color:var(--ink3);cursor:pointer;list-style:none}
+.ai-note summary::-webkit-details-marker{display:none}
+.ai-note summary b{font-weight:500;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ai-note summary span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (hover:hover){.ai-note summary:hover b{color:var(--ink)}}
+.ai-note[open] summary span{visibility:hidden}
+.ai-note[open]>:not(summary){margin-left:6px;padding-left:16px;border-left:1.5px solid var(--sep2)}
+.ai-note .doc{font-size:14px}
+.ai-att{margin:0;padding-top:8px;font-size:12.5px;color:var(--ink3)}
+/* a decision card: the question, its options, which one was chosen */
+.ai-ask>b{font-size:14.5px;font-weight:600}
+.ai-ask ul{list-style:none;margin:6px 0 0;padding:0}
+.ai-ask li{padding:8px 0;border-top:.5px solid var(--sep)}
+.ai-ask li:last-child{border-bottom:.5px solid var(--sep)}
+.ai-ask li>span{font-weight:500;font-size:14px;color:var(--ink2)}
+.ai-ask li.on>span{color:var(--ink);-webkit-text-stroke:.3px currentColor}
+.ai-ask em{margin-left:10px;font-style:normal;font-size:12px;font-weight:600;color:var(--ok)}
+.ai-ask em.p{color:var(--ink4);font-weight:500}
+.ai-ask small{display:block;font-size:13px;color:var(--ink3)}
+.ai-ev{font-size:12.5px;color:var(--ink4)}
+.ai-note+.ai-note,.ai-note+.ai-ev,.ai-ev+.ai-note,.ai-ev+.ai-ev{margin-top:-12px}
+
+/* ---------- Add conversations ---------- */
+#ai-dlg-body{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.ai-seg{justify-self:start;max-width:100%;overflow:auto hidden;overscroll-behavior-x:none;scrollbar-width:none}
+.ai-seg::-webkit-scrollbar{display:none}
+.ai-seg button{flex:none}
+.ai-how{display:grid;gap:12px;margin:2px 0 0;padding:0 0 0 20px;font-size:14.5px;line-height:1.6}
+.ai-how li::marker{color:var(--ink4);font-variant-numeric:tabular-nums}
+.ai-how kbd{font:inherit;font-size:.92em;font-weight:600}
+.ai-path{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:6px}
+.ai-path code{padding:4px 9px;border-radius:7px;background:var(--fill);font-family:var(--mono);font-size:13px;user-select:all;-webkit-user-select:all;overflow-wrap:anywhere}
+.ai-os{margin:0;font-size:12.5px;color:var(--ink3)}
+.ai-os button{margin-left:6px;color:var(--accent);font-weight:500}
+.ai-say{margin:4px 0;font-size:14.5px;color:var(--ink2)}
+.ai-sp{flex:1}
+.ai-found{max-height:min(48vh,440px);overflow:hidden auto;overscroll-behavior:none}
+.ai-found:empty{display:none}
+.ai-found details{border-top:.5px solid var(--sep)}
+.ai-found summary,.ai-found label{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 2px;cursor:pointer;list-style:none}
+.ai-found summary::-webkit-details-marker{display:none}
+.ai-found summary b{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.ai-found small{font-size:12px;color:var(--ink3)}
+.ai-found label{grid-template-columns:auto minmax(0,1fr);align-items:start;padding:7px 2px 7px 26px}
+.ai-found label b{display:block;font-size:14px;font-weight:400;line-height:1.4;overflow-wrap:anywhere}
+.ai-found label small{display:block}
+.ai-found em{font-style:normal;font-weight:500;color:var(--accent)}
+.ai-found input{width:16px;height:16px;margin:2px 0 0;accent-color:var(--accent)}
+.ai-keys p{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin:0;padding:9px 0;border-top:.5px solid var(--sep);font-size:14px}
+.ai-keys small{flex:1;font-size:12.5px;color:var(--ink3)}
+.ai-kinds{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:14px}
+.ai-kinds b{font-weight:500;color:var(--ink2)}
+.ai-kinds label{display:inline-flex;align-items:center;gap:6px}
+.ai-auto{gap:6px;padding-left:18px;font-size:14px;color:var(--ink2)}
+.ai-auto b{color:var(--ink)}
+
+/* tablets and wider: the page itself does not scroll. It fills the window, and the conversation, the list beside it and
+   the verification rows each scroll on their own, out to the window's edges (--g: the page's side margin). */
+@media screen and (min-width:761px) and (min-height:521px){
+  :root:not(.intro-on):has(#pane-ai:not([hidden])) body{overflow:hidden}
+  :root:not(.intro-on):has(#pane-ai:not([hidden])) .app{display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:0}
+  .main:has(>#pane-ai:not([hidden])){flex:1 1 0;display:flex;width:100%;max-width:none;min-height:0;padding:var(--top) 0 0}
+  .main:has(>#pane-ai:not([hidden]))~.foot{display:none}
+  #pane-ai:not([hidden]){--g:max(28px,(100cqw - 1224px)/2);container-type:inline-size;flex:1 1 0;display:flex;flex-direction:column;min-width:0;min-height:0}
+  #pane-ai>:is(.stick,.ai-top),.vf-bar{margin-left:var(--g);margin-right:var(--g)}
+  #pane-ai>.stick{position:static}
+  .ai-layout:not([data-empty]){flex:1 1 0;min-height:0;align-items:stretch;grid-template:minmax(0,1fr)/minmax(0,1fr) calc(316px + var(--g))}
+  .ai-layout[data-empty]{flex:1 1 0;min-height:0;overflow:hidden auto;overscroll-behavior:none;padding:0 var(--g)}
+  .ai-conv,.ai-side,.vf-list{overflow:hidden auto;overscroll-behavior:none;outline:0}
+  .ai-conv{padding:0 44px 64px var(--g);overflow-anchor:none}
+  /* the title stays on top while the messages scroll under it */
+  .ai-head{position:sticky;top:0;z-index:5;margin-bottom:18px;padding:18px 0 12px;background:var(--paper);box-shadow:0 .5px 0 var(--sep2)}
+  .ai-side{position:static;max-height:none;margin:0;padding:22px var(--g) 48px 24px}
+  #ai-checks:not([hidden]){flex:1 1 0;display:flex;flex-direction:column;min-height:0}
+  .vf-list{flex:1 1 0;min-height:0;padding:0 var(--g) 48px}
+}
+@media (max-width:1100px){
+  .ai-layout{grid-template-columns:minmax(0,1fr) 280px}
+  .ai-conv{padding-right:28px}
+  .ai-side{padding-left:18px}
+}
+@media screen and (min-width:761px) and (max-width:1100px) and (min-height:521px){
+  .ai-layout:not([data-empty]){grid-template-columns:minmax(0,1fr) calc(256px + var(--g))}
+  .ai-side{padding-left:20px}
+}
+@media screen and (min-width:761px) and (max-width:1023px) and (min-height:521px){
+  #pane-ai:not([hidden]){--g:20px}
+}
+/* phones: the list first; a tap opens the conversation, with a way back on top. Here the page itself scrolls. The way back
+   sticks under the header, which is two rows here (--bar-h, if the site sets it; 82 px is the design system's phone header) */
+@media (max-width:760px){
+  #pane-ai>.stick{margin-bottom:18px}
+  #pane-ai.reading .stick{display:none}
+  .ai-people{flex-wrap:nowrap;gap:16px;padding:0;overflow:auto hidden;overscroll-behavior-x:none;scrollbar-width:none}
+  .ai-people::-webkit-scrollbar{display:none}
+  .ai-people button{flex:none;height:44px}
+  .ai-top .btn{margin:0 -10px 0 0;width:44px;height:44px;padding:0;background:none;color:var(--accent)}
+  .ai-top .btn span{display:none}
+  .ai-top .btn svg{width:20px;height:20px}
+  .ai-top{min-height:48px;margin-top:-14px}
+  #pane-ai.reading .ai-top{display:none}
+  .ai-layout{display:block}
+  .ai-layout[data-view=list] .ai-conv:not(:has(.ai-empty)){display:none}
+  .ai-layout[data-view=conv] .ai-side{display:none}
+  .ai-conv{padding:0}
+  .ai-side{position:static;max-height:none;margin:0;overflow:visible;padding:18px 0 0;border-left:0}
+  .ai-q{height:44px;font-size:16px}
+  .ai-chips{row-gap:10px}
+  .ai-chips button{position:relative;height:34px}
+  .ai-chips button::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+  .ai-g summary{min-height:36px;display:flex;align-items:center}
+  .ai-list li{padding:10px 0 11px}
+  .ai-back a{display:flex;align-items:center;gap:4px;min-height:44px;padding-right:16px;color:var(--accent);font-size:15px;text-decoration:none}
+  .ai-back .ai-pin{position:static;width:44px;height:44px;color:var(--accent)}
+  .ai-back .ai-p{width:18px;height:18px}
+  .ai-pint{display:none}
+  .ai-back{display:flex;align-items:center;justify-content:space-between;margin:-20px -16px 4px;padding:0 6px 0 12px;
+    position:sticky;top:var(--bar-h,82px);z-index:20;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:saturate(1.8) blur(20px);-webkit-backdrop-filter:saturate(1.8) blur(20px)}
+  .ai-pill{bottom:calc(18px + env(safe-area-inset-bottom));height:34px}
+  .ai-pill::after{content:"";position:absolute;inset:-5px 0}
+  .ai-back a svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .ai-head .page-h{font-size:22px}
+  .ai-b{max-width:92%}
+  .ai-note summary{min-height:40px;grid-template-columns:auto minmax(0,1fr) auto}
+  .ai-note summary span{display:none}
+  .ai-note+.ai-note,.ai-note+.ai-ev,.ai-ev+.ai-note{margin-top:-20px}
+  .ai-steps summary,.ai-more,.ai-del{min-height:40px;line-height:40px}
+}
+@media print{.ai-side,.ai-top,.ai-tabs,.ai-del,.ai-pint,.ai-back{display:none}.ai-layout{display:block}.ai-conv{padding:0}}

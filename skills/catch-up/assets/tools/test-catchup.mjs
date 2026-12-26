@@ -259,15 +259,23 @@ a.net = "off";
 a.t.set("f", 1);
 await wait(400_000);
 a.net = "on";
-await wait(EVERY + 5000 + SOON);
-eq([a.t.status(), stored().includes("alex f 1 1")], ["", true], "also when the browser never said “online”: the next question that is answered sends it");
+await wait(300_000 + EVERY);
+eq([a.t.status(), stored().includes("alex f 1 1")], ["", true], "also when the browser never said “online”: the next question that is answered sends it, five minutes later at most");
 a.net = "refuse";
 a.t.set("g", 1);
 await wait(SOON);
 eq([a.t.status(), a.has("g"), a.queue()], ["here", true, ["g"]], "the server refuses: the tick stays shown and stays in the browser");
 a.log.length = 0;
 await wait(10 * 60_000);
-ok(a.log.filter((x) => x === "GET").length <= 21, `and it is not asked more often than when it answers (${a.log.filter((x) => x === "GET").length} questions in ten minutes)`);
+ok(a.log.filter((x) => x === "GET").length <= 5, `and it is asked less and less often (${a.log.filter((x) => x === "GET").length} questions in ten minutes, 20 while it answers)`);
+a.net = "on";
+n = a.log.length;
+T += 3000;
+await a.win("online");
+eq(a.log.slice(n).includes("GET"), true, "at once when the browser says that the connection is back");
+a.net = "refuse";
+a.t.set("g", 0); a.t.set("g", 1);
+await wait(SOON);
 await a.close();
 eq(a.M.ticksWait("alex"), true, "a site that loads Catch up later knows that ticks wait");
 a = open("alex", { disk: a.disk });
@@ -286,7 +294,9 @@ await wait(SOON);
 eq([a.t.status(), a.queue().includes("i")], ["here", true], "the server can't read its list of items: the tick waits");
 names = NAMES;
 await wait(5000);
-eq([a.t.status(), a.queue()], ["", []], "and goes with the next try");
+eq([a.t.status(), stored().includes("alex i 1 1")], ["", true], "and goes with the next try");
+await wait(2 * SOON);
+eq([a.queue(), stored().includes("alex a 1 2")], [[], true], "this database was empty: the answer to a tick shows it, and the browser sends its others again");
 fresh();
 await a.t.ask();
 await wait(SOON);
@@ -297,6 +307,44 @@ a.t.set("i", 0);
 await wait(SOON);
 eq([a.t.status(), a.queue()], ["", []], "an item that has left the site does not stay in the queue for ever");
 await a.close();
+
+section("Answers in the wrong order, a database that was put back");
+{
+  fresh();
+  const K = await opened("alex"), L = await opened("blair");
+  const at = (m) => env.DB.db.prepare("SELECT at FROM progress_last WHERE member = ?").get(m)?.at || 0;
+  eq((await call("GET", "", { member: "alex" })).at, {}, "an answer names everybody's own number: nobody has ticked yet");
+  let first = true;
+  T += EVERY;
+  K.delay = () => { const ms = first ? 50 : 6000; first = false; return ms; }; // asked first, answered last
+  K.t.ask();
+  await wait(100); // the question is with the server, its answer on the way
+  K.delay = null;
+  L.t.set("b", 1);
+  await wait(SOON);
+  K.t.set("a", 1);
+  await wait(SOON); // this answer has Blair's tick
+  const since = JSON.parse(K.disk.get(K.M.keyFor("alex"))).since;
+  eq([K.done("blair"), since], [["b"], at("alex")], "a tick was sent after the question and answered before it");
+  await wait(6000);
+  eq([K.done("blair"), JSON.parse(K.disk.get(K.M.keyFor("alex"))).since], [["b"], since], "the earlier answer that arrives later takes nothing back");
+  K.t.set("c", 1); L.t.set("d", 1);
+  await wait(SOON + EVERY + 5000);
+  const had = K.done(), theirs = L.done();
+  env.DB.db.exec("DELETE FROM progress; DELETE FROM progress_last");
+  K.view = false; // Alex is away while the database fills again
+  await wait(EVERY + 5000 + SOON);
+  L.t.set("e", 1);
+  await wait(SOON);
+  ok(at("blair") > since, "an emptied database: Blair's browser has sent hers again, so the numbers have passed the one Alex's browser knows");
+  K.view = true;
+  await wait(2 * EVERY + 5000 + SOON);
+  eq([K.done(), stored().filter((x) => x.startsWith("alex")).length], [had, had.length], "Alex's own number is lower than it was: that browser sends its ticks again too");
+  eq(K.done("blair"), [...theirs, "e"], "and has everybody's");
+  const M = await opened("alex");
+  eq(M.done(), had, "a new device gets them");
+  for (const x of [K, L, M]) await x.close();
+}
 
 section("Closed right after a tick, two changes in the wrong order");
 fresh();
@@ -492,7 +540,7 @@ for (const p of day) await p.close();
 
 /* ---------- the list ---------- */
 section("What comes next");
-const it = (id, minutes = 2, more = {}) => ({ id, to: `research/${id}.md`, minutes, rev: 1, ...more }), paper = (id, year, more = {}) => ({ id, to: `research/notes/${id}.md`, title: "On " + id, by: "Quill et al.", venue: "Annals", year, minutes: 1, rev: 1, ...more });
+const it = (id, minutes = 2, more = {}) => ({ id, to: `research/${id}.md`, minutes, rev: 1, ...more }), paper = (id, year, more = {}) => ({ id, to: `references/notes/${id}.md`, title: "On " + id, by: "Quill et al.", venue: "Annals", year, minutes: 1, rev: 1, ...more });
 const word = { en: { title: "Topic" }, ko: { title: "주제" } };
 const { groups, items } = flat({ path: [{ id: "s1", items: [it("a"), it("b")] }, { id: "s2", items: [it("c", 5)] }],
   topics: [{ id: "old", rest: true, items: [it("o")] }, { id: "t", ...word, items: [it("k"), it("l", 7)], papers: [paper("p1", 2009), { as: "k", title: "On k", by: "Oster", venue: "", year: 2011 }, paper("p2", 2014)] }] });
@@ -505,6 +553,17 @@ eq(count(items.filter((x) => x.path), read("a", "p1")), { n: 1, of: 3, left: 7 }
 eq([id(resume(items, read())), id(resume(items, read(), "k")), id(resume(items, read("k"), "k")), id(resume(items, read("a"), "p1")), resume(items, read("a", "b", "c"), "c"), id(resume(items, read("a"), "gone"))], ["a", "k", "a", "p1", null, "b"], "Continue: the item one was at while it is not read, else the first open one of the path, or nothing");
 const p1 = items.find((x) => x.id === "p1"), listed = groups[2].papers;
 eq([p1.en.title, p1.ko.text, listed.map(paperId), whoOf(listed[1])], ["On p1", "Quill et al., Annals, 2009", ["p1", "k", "p2"], "Oster"], "a paper has its own title in both languages, and who, where and when; one that is an item already shares that item's tick");
+
+section("“How to read” is counted apart");
+{
+  const w = flat({ path: [{ id: "s1", items: [it("a")] }], topics: [{ id: "t", ...word, items: [it("k")] }],
+    ways: [{ id: "way-refs", ...word, items: [it("way-refs-list", 2, { to: "#refs/papers", do: "open", added: "2027-01-20" }), it("way-refs-note")] }] });
+  eq([w.groups.map((g) => [g.id, !!g.way]), w.items.filter((x) => x.way).map(id)], [[["s1", false], ["t", false], ["way-refs", true]], ["way-refs-list", "way-refs-note"]], "a part for a tab stands behind the topics, its places marked");
+  eq([id(nextOpen(w.items, read("way-refs-list"), "way-refs-list")), nextOpen(w.items, read("way-refs-list", "way-refs-note"), "way-refs-note")], ["way-refs-note", null], "it goes on within itself");
+  eq([count(w.items.filter((x) => x.path), read("way-refs-list")), id(resume(w.items.filter((x) => !x.way), read(), "way-refs-list"))], [{ n: 0, of: 1, left: 2 }, "a"], "nothing of it is in what is left, nor in what a member reads next");
+  eq([mark(w.items[2], undefined, null, T), mark(w.items[2], [T, 0], null, T), news(w.items, () => undefined, null, T)], ["", "", false], "and it is never New");
+  eq(flat({ path: [], topics: [] }).groups, [], "a list without it is as before");
+}
 
 section("New and Updated");
 const DAY = 86_400_000, tick1 = [T, 1], young = it("n", 1, { added: "2027-01-20" }), aged = it("m", 1, { added: "2026-11-02" });
@@ -539,7 +598,7 @@ eq(heightOf(wide, wideEnd, l1), wide[4].y + 0.5 * 150, "another window: the same
 ok(heightOf(ko, koEnd, l1) > ko[3].y && heightOf(ko, koEnd, l1) < ko[7].y, "the other language, with one paragraph more: the same section");
 ok(heightOf(en, enEnd, { h: 9, b: 4, n: 5, f: 0.5 }) <= enEnd, "a text that has become shorter");
 
-const shelf = { m: new Map(), getItem(k) { return this.m.get(k) ?? null; }, setItem(k, v) { this.m.set(k, v); } }, I = "#catchup/run", D = "#catchup/run/1", L = "#doc/research/notes/x.md";
+const shelf = { m: new Map(), getItem(k) { return this.m.get(k) ?? null; }, setItem(k, v) { this.m.set(k, v); } }, I = "#catchup/run", D = "#catchup/run/1", L = "#doc/references/notes/x.md";
 let trail = createTrail({ member: "alex", storage: shelf });
 trail.go("run"); trail.route(I, "run");
 eq([trail.open, trail.away, trail.line], [true, false, null], "an item from its beginning");

@@ -7,7 +7,7 @@ quote as a hairline on the left. Colours come only from `team-site-design-system
 
 | Width | Shape | Page |
 |---|---|---|
-| ≥ 1100 px | Panel on the right, 380 px, under the header (in the reader, whose top line scrolls away, from the top) | The text makes room: `.app` gets `padding-right: 380px` and `.bar` the same as a negative margin, so the header does not move. Animated with the panel. No shadow. |
+| ≥ 1100 px | Panel on the right, 380 px, under the header (in the reader, whose top line scrolls away, from the top) | The text makes room at once, without sliding: `html.chat-open` sets `--side: 380px`, `.app` gets `padding-right: var(--side)` and `.bar` the same as a negative margin, so the header keeps its width and no tab or button moves. The reader's `.rd-main` stays in the middle of what is left. A bar fixed at the bottom of the window (if the site has one) sets `--rb` to its height and the panel ends above it. No shadow. |
 | 761–1099 px | Panel on the right, 380 px, under the header (`--chat-top` = the header's bottom, kept in place on scroll) | The panel covers the page's right edge. Shadow `-18px 0 40px -32px rgba(0,0,0,.35)`. |
 | ≤ 760 px | Sheet from the bottom, full width, from 44 px below the top (or the safe-area top if larger) to the bottom edge. While the keyboard is up: from `max(safe-area top, 10px)` to the top of the keyboard | Dimmed with a scrim `rgba(0,0,0,.28)`. The page behind is locked (`lockPage`, it does not move under a finger) and returns to its scroll position on close. A tap on the scrim or the 44 px strip closes; so does a pull down (§1a). |
 
@@ -29,7 +29,8 @@ quote as a hairline on the left. Colours come only from `team-site-design-system
 ```
 
 Motion: the panel slides in from the right (`translateX(100%)` → 0), the sheet from below (`translateY(100%)` → 0),
-both 280 ms `cubic-bezier(.2,.8,.2,1)`; with reduced motion, no transition. Closing hides it after 260 ms.
+both 280 ms `cubic-bezier(.2,.8,.2,1)`; with reduced motion, no transition. Closing hides it after 260 ms. The page
+beside the panel does not slide with it: text that changes its width at every frame reflows at every frame.
 
 ### 1a. Phone sheet: lock, keyboard, close
 
@@ -45,9 +46,15 @@ both 280 ms `cubic-bezier(.2,.8,.2,1)`; with reduced motion, no transition. Clos
 
 - `.chat-btn`: the standard 30 px icon button (44 px on phones) with an 18 px speech bubble (stroke 1.6).
 - Open: `aria-expanded=true`, the bubble in `--accent`.
-- Unread: `.chat-dot`, 8 px, `--accent`, with a 2 px `--paper` ring, at `top: calc(50% - 11px); left: calc(50% + 5px)`.
-  Unread = messages from others with an id above the one saved in `site_chat_seen`. A first visit starts with nothing
-  unread. The label becomes "Team chat, 3 new" (팀 채팅, 새 메시지 3개).
+- Unread: `.chat-dot` grows from the design system's 8 px dot into a count: 14 px tall pill, min 14 px wide, 0 3 px,
+  radius 7, `--accent` with a 2 px `--paper` ring, 9.5 px 600 `--on-accent` tabular figures, at `top: calc(50% - 14px);
+  left: calc(50% + 2px)`. It lies over the button and takes no room. 1 to 9, then "9+". A message that could not be
+  sent turns it into "!" on `--bad`, with the label "Team chat, a message is not sent yet".
+  Unread = messages from others that this browser has not listed: an id above `site_chat_seen`, and not among the ids
+  in `site_chat_also` (read in This page while older ones were not). The server keeps how far the member has read on
+  any device (`chat_read`), so a phone and a computer agree. A first visit starts with nothing unread. The label
+  becomes "Team chat, 3 new" (팀 채팅, 새 메시지 3개).
+- The button opens **All**; a tap on a marked passage opens **This page**.
 - Order on the right of the header: bell · language · light and dark · **chat** · Catch up.
 
 ## 3. Panel head
@@ -59,11 +66,20 @@ both 280 ms `cubic-bezier(.2,.8,.2,1)`; with reduced motion, no transition. Clos
 | Title "Team chat" | 15 px, 650, −.01em | 17 px |
 | Tabs (All · This page n) | Segmented: track `--fill`, radius 8, 2 px inset; buttons 26 px, 0 10 px, 12.5 px 500 `--ink2`; selected `--seg-on`, `--ink`, `0 1px 2px rgba(0,0,0,.08)` | 30 px, 0 12 px, 13 px |
 | Count after "This page" | 600, `--accent`; hidden at 0 | same |
+| Search (magnifier) | 30 px circle before ×, margin 0 −8 0 −4 px; `--accent` while searching | 44 px |
+| Search field | Takes the place of the title and the tabs (`.chat.finding`): 30 px pill, radius 15, `--fill`, 0 12 px, 13 px, no border | 34 px, 16 px text |
 | Close × | 30 px circle, 15 px icon, stroke 2 | 44 px |
-| Status line (chat not connected) | 12.5 px `--ink3`, 10 20 px, hairline under | 10 16 px |
+| Status line | "No connection. Trying again." when the server does not answer; "Chat isn't connected yet. Copy still works." only when it has no database or no `/api/messages`. 12.5 px `--ink3`, 10 20 px, hairline under. It takes its room from the list, which stays at its end | 10 16 px |
+| Narrow (≤ 340 px) | | The title goes; the tabs and the two buttons need the room |
 
-**This page** lists only comments whose `page` is on screen now (every visible `[data-chat-page]`, plus the event the
-chat was opened from). It follows tab, chapter and week changes.
+**This page** lists only comments whose `page` is on screen now (every visible `[data-chat-page]` with its
+`data-chat-also`, plus the event the chat was opened from), and the answers to them. It follows tab, chapter and week
+changes. A plain message written there brings back All, so what was just written is in sight.
+
+**Search** looks for every word typed, in any order and either case (Korean letters compared after NFC), in the
+messages that are loaded (the newest 500 and what came since): their words, the quoted passage, its title and the
+author's name. "No message has these words." when none does. A tap on a result closes the search and shows it among the
+others. Esc or the magnifier again closes it.
 
 ## 4. Messages
 
@@ -73,10 +89,14 @@ chat was opened from). It follows tab, chapter and week changes.
 | Day label | Scrolls with its messages (not sticky: a label pinned to the top sat over the message under it). 11.5 px 600 +.02em `--ink4`, padding 12 0 6 px, no background. "Today", "Yesterday", else "Mon, Dec 22" / "12월 22일 (월)" |
 | Item | 9 px above, 10 px below; a `.5px --sep` hairline between items |
 | Name line | 12.5 px: 7 px dot in the member colour (`--gc-N`), name 600 `--ink` (your own: `--accent`), time `--ink4` tabular |
-| Delete (own only) | Right end, 12 px `--ink4`, visible on hover or focus (always on phones, 32 px tall). First tap: "Delete?" in `--bad` 600 for 3 s; second tap deletes |
+| Edited | "edited" (수정됨) after the time, 11.5 px `--ink4` |
+| Actions | At the right end, 12 px `--ink4` (phones 13 px, 18 px apart, a 40 px tap area). Your own: **Edit** · **Delete**; others': **Reply**. They show under the mouse, or on a phone after a tap on the message; their room is always there, so nothing moves. Delete: first press "Delete?" in `--bad` 600 for 3 s, the second deletes |
+| Not sent yet | Pale (opacity .5) while on its way. When it could not go: "Not sent yet" in `--bad` in place of the time, and **Try again** · **Delete** in `--accent`, always shown |
+| Answer | Above the text, as a quote: the answered member's name (or "Deleted message") and its first words, 2 lines; a press goes to that message and flashes it |
+| New messages from here | Over the first message that was unread when the chat was opened: 11.5 px 600 `--accent` between two `.5px` lines; the list opens there. No hairline on the message under it |
 | Text | 14 px / 1.5 (phones 15 px), 14 px left indent (under the name, past the dot), `pre-wrap`, `keep-all` for Korean, `overflow-wrap: anywhere`. `https://` links in `--accent` |
 | Quote | 14 px indent, 2 px `--sep2` left rule (hover: `--accent`), 10 px inside. Where: 11.5 px 600 `--ink4`, one line with an ellipsis ("A1 Sample chapter › 2. Two ideas"). The words: 13 px / 1.45 `--ink3`, at most 3 lines. "Go to text →" 12 px 500 `--accent` |
-| Flash | A message opened from a mark: `--accent` at 12 % fading out over 1.6 s |
+| Flash | A message opened from a mark, an answer or a notification: `--accent` at 12 % fading out over 1.6 s |
 | Empty | 13.5 px / 1.55 `--ink3`, 28 px padding: how to write or comment (touch wording on touch screens) |
 
 ## 5. Composer
@@ -84,13 +104,17 @@ chat was opened from). It follows tab, chapter and week changes.
 | Part | Desktop | Phone |
 |---|---|---|
 | Area | 10 20 12 px + safe area, hairline above | 8 16 px, bottom `max(12px, var(--sab))` (8 px while the keyboard is up), `--card` |
-| Quoted passage | 2 px `--accent` rule; "Commenting on" 11.5 px 600 `--accent`; the words 13 px / 1.4 `--ink3`, 2 lines; × 28 px circle `--ink4` | × 36 px |
+| Quoted passage, answer or edit | 2 px `--accent` rule; "Commenting on", "Reply to Blair" or "Editing" 11.5 px 600 `--accent`; the words 13 px / 1.4 `--ink3`, 2 lines; × 28 px circle `--ink4`. While editing the arrow saves and × gives the field back to what was there before | × 36 px |
 | Field | Pill, radius 18, `.5px --sep2`, 8 12 px, 14 px / 1.4, 36 px min, grows to 132 px. Focus: border `--accent` 60 %, ring 3 px `--accent` 16 % | 16 px text (no zoom on focus), 38 px min, 8 14 px |
 | Send | 32 px `--accent` circle, white up arrow 16 px stroke 2.4; disabled while sending (opacity .5) | 34 px |
-| Error | 12 px `--bad` under the field, hidden when empty | |
+| Error | 12 px `--bad` under the field, hidden when empty: "A message holds 4,000 characters at most.", "Couldn't save. Try again." | |
 
 Keys: Enter sends and Shift+Enter is a new line with a keyboard; on touch screens Enter is a new line and the arrow
-sends. Enter never sends while a Korean syllable is being composed.
+sends. Enter never sends while a Korean syllable is being composed. Esc ends an edit or a reply.
+
+Nothing written gets lost: a message is in the list at once and waits in this browser (`site_unsent`) until the server
+has it; the half-written text, the quoted passage and the answer are kept there too, so a reload or another tab finds
+them. A message that waits goes out by itself, once, when there is a connection again.
 
 ## 6. Copy · Comment bar
 
@@ -113,6 +137,9 @@ outside a `[data-chat-page]` root.
 - One mark per text node, so a passage across bold, links or several paragraphs still underlines. Math (KaTeX) is never
   split.
 - A tap on a mark (without a selection) opens the chat on **This page** and flashes the comment.
+- A link in a message to one of the site's own tabs opens there, in the same window (on phones a chapter in the reader
+  too); other addresses open in a new tab. An address ends before Korean letters, closing brackets and punctuation, and
+  full-width or typographic marks.
 - **Go to text** opens the tab, chapter or week first if needed, scrolls the mark to the centre and flashes it
   (`--accent` 22 % fading over 1.8 s). On a phone the sheet closes first.
 - Printing hides the chat and the bar, and drops the underline.
@@ -121,4 +148,4 @@ outside a `[data-chat-page]` root.
 
 All words are in `chat-strings.js`, English and Korean with the same keys, and follow the header's EN | KO button; the
 header button's own word is `chat` in `i18n.js`. Dates ("Mon, Dec 22" · "12월 22일 (월)") and times use the team's time zone
-(`TIMEZONE`), not the browser's. Korean: noun phrases on controls (보내기, 삭제 확인), 합니다 in sentences.
+(`TIMEZONE`), not the browser's. Korean: noun phrases on controls (보내기, 삭제 확인, 고치기, 답장), 합니다 in sentences.

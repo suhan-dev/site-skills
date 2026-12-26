@@ -54,6 +54,8 @@ Authorization: vapid t=<header>.<claims>.<signature>, k=<VAPID public key>
 
 - WebCrypto's ECDSA signature is the raw `r ‖ s` form, which is exactly a JWS ES256 signature (no DER conversion).
 - `exp` is 12 hours: Apple refuses tokens that live longer than 24 hours.
+- One token per push service: `authFor()` in `lib/push.js` keeps it in D1 (`push_meta`, key `jwt:<origin>`) and uses it
+  for 11 of its 12 hours, because Apple asks not to make a new one more than once an hour. A `401` or `403` drops it.
 - `sub` is the site's https origin. RFC 8292 allows a URL or a `mailto:`; the URL keeps every email address out of
   the code and out of the push services' logs.
 
@@ -65,12 +67,17 @@ Authorization: vapid t=…, k=…
 Content-Encoding: aes128gcm
 Content-Type: application/octet-stream
 TTL: <seconds>            reminders: until the event starts; the rest: until the job expires, at most 86400. At least 60
-Urgency: high | normal    reminders are high (they must arrive on time), new events and team news normal
+Urgency: high             every kind: an iPhone in Low Power Mode or an Android phone at rest may hold back "normal" ones
 ```
 
-Answers: `201` accepted; `404` / `410` the subscription is gone (the device is forgotten); `400` / `403` / `413` will
-never work (the job is closed); anything else or a timeout (8 s) is retried (see `server.md`). Redirects are not
-followed.
+`sendPush()` returns `{ status, reason }`: the HTTP status (0 for no answer within 8 s) and the push service's reason,
+cut short and without addresses or tokens (`reasonOf()`), so it can be kept and shown. Answers: `201` accepted;
+`404` / `410` the subscription is gone (the device is forgotten, `push_gone` keeps a hash of its address); `401` / `403`
+one more try with a new token; `400` / `413` will never work (the job is closed); anything else or a timeout is retried
+(see `server.md`). Redirects are not followed.
+
+The message itself is JSON: `{ title, body, url, tag, n }`. `n` is the number of this delivery; `sw.js` sends it back with
+`POST /api/push?got` once the notification is on the screen.
 
 ## 5. The keys
 

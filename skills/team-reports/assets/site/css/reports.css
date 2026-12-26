@@ -1,0 +1,45 @@
+/* Reports tab (js/reports.js). The layout and the text are the Theory tab's (theory.css); this adds the line under the title, the list
+   of reports, and paper: a report prints alone, black on white, whatever the theme. */
+:lang(ko) #pane-reports{word-break:keep-all;overflow-wrap:anywhere}
+.rp-head{margin-bottom:26px}
+.rp-meta{display:flex;flex-wrap:wrap;gap:4px 16px;margin:10px 0 0;font-size:13px;line-height:1.5;color:var(--ink3)}
+.rp-meta button{color:var(--accent);font-size:13px}
+@media (hover:hover){.rp-meta button:hover{text-decoration:underline;text-underline-offset:2px}}
+.rp-list{display:grid;gap:1px;margin-bottom:18px}
+.rp-list small{display:block;font-size:12px;font-weight:400;color:var(--ink4)}
+/* a report is wider than a chapter: its tables compare many columns */
+#pane-reports .th-body{max-width:76ch}
+/* with the row "Reports · Runs" above it, the column of contents and every place one jumps to stand lower */
+#pane-reports .stick{margin-bottom:28px}
+#pane-reports .stick .th-tabs{margin-bottom:0}
+#pane-reports .stick:not([hidden])~.th-layout .th-toc{top:120px;max-height:calc(100vh - 140px)}
+#pane-reports .stick:not([hidden])~.th-layout .th-doc :is(h2,h3,figure,.katex-display){scroll-margin-top:118px}
+
+@media (max-width:760px){
+  .rp-head{margin-bottom:18px}
+  .rp-head .page-h{font-size:23px}
+  .rp-meta :is(a,button){position:relative}
+  .rp-meta :is(a,button)::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+  #pane-reports .th-mtoc b{display:block;margin:6px 0 2px;font-size:12px;font-weight:600;color:var(--ink4)}
+  #pane-reports .stick{margin-bottom:18px}
+  #rp-tabs{gap:24px;-webkit-mask-image:none;mask-image:none} /* two words always fit: no fade at the end of the row */
+}
+
+@page report{size:A4;margin:18mm}
+@media print{
+  #pane-reports{page:report}
+  :root:has(#pane-reports:not([hidden])){--paper:#fff;--ink:#000;--ink2:#000;--ink3:#333;--ink4:#666;--sep:#bbb;--sep2:#999;--accent:#000;--fill:transparent;color-scheme:light}
+  :root:has(#pane-reports:not([hidden])) body{background:#fff}
+  :root:has(#pane-reports:not([hidden])) :is(.bar,.foot){display:none}
+  #pane-reports :is(.stick,.th-toc,.th-mtoc,.th-pn,.rp-meta button,.rp-meta a){display:none}
+  #pane-reports .th-layout{display:block}
+  #pane-reports .th-body{max-width:none}
+  .main:has(>#pane-reports:not([hidden])){max-width:none;padding:0}
+  #pane-reports .doc{font-size:10.5pt;line-height:1.5}
+  #pane-reports .doc :is(h2,h3,h4){break-after:avoid}
+  #pane-reports .doc :is(.katex-display,figure,pre,blockquote,tr){break-inside:avoid}
+  #pane-reports .doc table{display:table;font-size:9.5pt}
+  #pane-reports .doc .katex-display{overflow:visible}
+  #pane-reports .doc a{color:inherit}
+  #pane-reports .th-doc img[src$=".svg"]{filter:none!important}
+}

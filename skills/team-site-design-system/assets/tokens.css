@@ -80,6 +80,9 @@ html:not(.still),html.still body{scrollbar-gutter:stable}
   html:not(.still):not(.locked){overflow-y:scroll}
   html.locked.sbar body{padding-right:var(--sbar)}
 }
+@media print{html:not(.still),html.still body{scrollbar-gutter:auto}}
+/* no dim layer reaches that room: while a dialog is open it takes the colour of the dimmed page (.dlg::backdrop) itself */
+html.locked:not(.still){background:color-mix(in srgb,var(--paper),#000 28%)}
 /* the installed app while something dims the page (theme.js paintStatusBar): the system takes the colour of the strip with
    the clock from these; .app, which holds the page, keeps its own colour under the dim layer */
 html.dimmed,html.dimmed body{background:var(--strip)}

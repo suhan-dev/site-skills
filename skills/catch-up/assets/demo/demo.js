@@ -23,6 +23,7 @@ initTheme({ button: $("#theme-btn") });
 wireLangButton(); // after every module has added its words
 lockPhoneZoom();
 paintStatusBar({ dims: DIMS + ",.cu-scrim:not([hidden])" }); // the guide's sheet dims the page too
+globalThis.catchup = catchup; // for the console and test-page.mjs
 catchup.start();
 addEventListener("hashchange", route);
 route();

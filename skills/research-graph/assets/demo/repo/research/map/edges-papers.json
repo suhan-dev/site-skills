@@ -1,0 +1,210 @@
+[
+ {
+  "from": "2011-arden-gap",
+  "to": "2005-hollis-blocks",
+  "type": "cites",
+  "weight": 0.83,
+  "overlap": 0.333,
+  "shared": 2,
+  "why": {
+   "en": "The later paper lists the earlier one in its references. They share 2 references.",
+   "ko": "후속 논문의 참고문헌 목록에 선행 논문이 있다. 두 논문의 공통 참고문헌은 2편이다."
+  },
+  "source": "reference list from OpenAlex"
+ },
+ {
+  "from": "2012-venn-what-the-room-takes",
+  "to": "2009-oster-rods-that-sag",
+  "type": "cites",
+  "weight": 0.68,
+  "overlap": 0.272,
+  "shared": 2,
+  "why": {
+   "en": "The later paper lists the earlier one in its references. They share 2 references.",
+   "ko": "후속 논문의 참고문헌 목록에 선행 논문이 있다. 두 논문의 공통 참고문헌은 2편이다."
+  },
+  "source": "reference list from OpenAlex"
+ },
+ {
+  "from": "2014-quill-filling-the-gap",
+  "to": "2005-hollis-blocks",
+  "type": "cites",
+  "weight": 0.42,
+  "overlap": 0.167,
+  "shared": 1,
+  "why": {
+   "en": "The later paper lists the earlier one in its references. They share 1 reference.",
+   "ko": "후속 논문의 참고문헌 목록에 선행 논문이 있다. 두 논문의 공통 참고문헌은 1편이다."
+  },
+  "source": "reference list from OpenAlex"
+ },
+ {
+  "from": "2014-quill-filling-the-gap",
+  "to": "2011-arden-gap",
+  "type": "cites",
+  "weight": 1,
+  "overlap": 0.5,
+  "shared": 3,
+  "why": {
+   "en": "The later paper takes the earlier paper's limit of 8 N as its starting point. They share 3 references.",
+   "ko": "후속 논문이 선행 논문의 8 N 한계를 출발점으로 삼는다. 두 논문의 공통 참고문헌은 3편이다."
+  },
+  "source": "research/map/scripts/text/cite-roles.txt (read in the paper); reference list from OpenAlex"
+ },
+ {
+  "from": "2016-lindqvar-sleeve",
+  "to": "2009-oster-rods-that-sag",
+  "type": "cites",
+  "weight": 0.94,
+  "overlap": 0.378,
+  "shared": 3,
+  "why": {
+   "en": "The later paper measures the sag of the earlier paper again, with a sleeve on. They share 3 references.",
+   "ko": "후속 논문이 선행 논문의 처짐을 슬리브를 씌우고 다시 측정한다. 두 논문의 공통 참고문헌은 3편이다."
+  },
+  "source": "research/map/scripts/text/cite-roles.txt (read in the paper); reference list from OpenAlex"
+ },
+ {
+  "from": "2016-lindqvar-sleeve",
+  "to": "2012-venn-what-the-room-takes",
+  "type": "cites",
+  "weight": 0.77,
+  "overlap": 0.309,
+  "shared": 2,
+  "why": {
+   "en": "The later paper lists the earlier one in its references. They share 2 references.",
+   "ko": "후속 논문의 참고문헌 목록에 선행 논문이 있다. 두 논문의 공통 참고문헌은 2편이다."
+  },
+  "source": "reference list from OpenAlex"
+ },
+ {
+  "from": "2018-marrow-how-long",
+  "to": "2009-oster-rods-that-sag",
+  "type": "cites",
+  "weight": 0.25,
+  "overlap": 0.0,
+  "shared": 0,
+  "why": {
+   "en": "The later paper lists the earlier one in its references.",
+   "ko": "후속 논문의 참고문헌 목록에 선행 논문이 있다."
+  },
+  "source": "reference list from OpenAlex"
+ },
+ {
+  "from": "2018-marrow-how-long",
+  "to": "2015-pell-wandering-sensors",
+  "type": "cites",
+  "weight": 0.77,
+  "overlap": 0.309,
+  "shared": 2,
+  "why": {
+   "en": "The later paper lists the earlier one in its references. They share 2 references.",
+   "ko": "후속 논문의 참고문헌 목록에 선행 논문이 있다. 두 논문의 공통 참고문헌은 2편이다."
+  },
+  "source": "reference list from OpenAlex"
+ },
+ {
+  "from": "2020-quill-grease-that-lasts",
+  "to": "2011-arden-gap",
+  "type": "cites",
+  "weight": 0.25,
+  "overlap": 0.0,
+  "shared": 0,
+  "why": {
+   "en": "The later paper lists the earlier one in its references.",
+   "ko": "후속 논문의 참고문헌 목록에 선행 논문이 있다."
+  },
+  "source": "reference list from OpenAlex"
+ },
+ {
+  "from": "2020-quill-grease-that-lasts",
+  "to": "2014-quill-filling-the-gap",
+  "type": "cites",
+  "weight": 1,
+  "overlap": 0.5,
+  "shared": 3,
+  "why": {
+   "en": "The later paper lists the earlier one in its references. They share 3 references.",
+   "ko": "후속 논문의 참고문헌 목록에 선행 논문이 있다. 두 논문의 공통 참고문헌은 3편이다."
+  },
+  "source": "reference list from OpenAlex"
+ },
+ {
+  "from": "2022-tamsin-review",
+  "to": "2012-venn-what-the-room-takes",
+  "type": "cites",
+  "weight": 0.25,
+  "overlap": 0.0,
+  "shared": 0,
+  "why": {
+   "en": "The later paper lists the earlier one in its references.",
+   "ko": "후속 논문의 참고문헌 목록에 선행 논문이 있다."
+  },
+  "source": "reference list from OpenAlex"
+ },
+ {
+  "from": "2022-tamsin-review",
+  "to": "2014-quill-filling-the-gap",
+  "type": "cites",
+  "weight": 0.25,
+  "overlap": 0.0,
+  "shared": 0,
+  "why": {
+   "en": "The later paper lists the earlier one in its references.",
+   "ko": "후속 논문의 참고문헌 목록에 선행 논문이 있다."
+  },
+  "source": "reference list from OpenAlex"
+ },
+ {
+  "from": "2022-tamsin-review",
+  "to": "2015-pell-wandering-sensors",
+  "type": "cites",
+  "weight": 0.25,
+  "overlap": 0.0,
+  "shared": 0,
+  "why": {
+   "en": "The later paper lists the earlier one in its references.",
+   "ko": "후속 논문의 참고문헌 목록에 선행 논문이 있다."
+  },
+  "source": "reference section of the PDF"
+ },
+ {
+  "from": "2022-tamsin-review",
+  "to": "2016-lindqvar-sleeve",
+  "type": "cites",
+  "weight": 0.71,
+  "overlap": 0.286,
+  "shared": 2,
+  "why": {
+   "en": "The later paper lists the earlier one in its references. They share 2 references.",
+   "ko": "후속 논문의 참고문헌 목록에 선행 논문이 있다. 두 논문의 공통 참고문헌은 2편이다."
+  },
+  "source": "reference list from OpenAlex"
+ },
+ {
+  "from": "2022-tamsin-review",
+  "to": "2018-marrow-how-long",
+  "type": "cites",
+  "weight": 0.39,
+  "overlap": 0.154,
+  "shared": 1,
+  "why": {
+   "en": "The later paper lists the earlier one in its references. They share 1 reference.",
+   "ko": "후속 논문의 참고문헌 목록에 선행 논문이 있다. 두 논문의 공통 참고문헌은 1편이다."
+  },
+  "source": "reference list from OpenAlex"
+ },
+ {
+  "from": "2015-pell-wandering-sensors",
+  "to": "2005-hollis-blocks",
+  "type": "related",
+  "weight": 1,
+  "overlap": 0.463,
+  "shared": 3,
+  "why": {
+   "en": "They share 3 references, an overlap of 46 % (the lists have 7 and 6 entries). Neither cites the other in the lists that we have.",
+   "ko": "공통 참고문헌은 3편이고, 중첩 비율은 46 %다(두 목록은 7편과 6편). 확보한 목록에는 서로 인용한 기록이 없다."
+  },
+  "source": "reference lists from OpenAlex and Crossref, research/map/scripts/build_papers.py"
+ }
+]

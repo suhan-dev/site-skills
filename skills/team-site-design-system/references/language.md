@@ -14,14 +14,16 @@ interface at once, without a reload. These rules keep the two languages from dri
 | Team chat, the bell's sheet, the install pop-up, the site guide with its steps | English | Korean |
 | Notifications | in the language that the device's page is set to | the same |
 | **Terms and proper names** (technical terms, a company's name, a simulator's name …) | English | English |
-| **Sign-in page and intro** | English | English |
+| Sign-in page, in the language that this browser last used on the site; a browser that never opened it gets both | English | Korean |
+| **Intro** | English | English |
 | Content: logs, notes, chapters, papers, messages | as it was written | as it was written |
 | Content kept in both languages: the texts of Catch up (`X.md`, `X.ko.md`), the overview in `problem.json` | the English one | the Korean one, else the English one |
 
 The templates of a new log file and "Figure 1.1" before a caption are content too: they stay in the team's documentation
 language.
 
-The two pages that stay English have no Korean words at all. A part of any other page that must never change gets
+The intro has no Korean words at all. The sign-in page holds its own words in both languages, because nothing of the site is
+loaded before the sign-in (google-signin-team-gate). A part of any other page that must never change gets
 `data-lang-fixed`; `i18n.js` then uses the English table inside it, whatever the language.
 
 ## How the words are organised

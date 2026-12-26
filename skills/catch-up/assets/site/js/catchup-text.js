@@ -46,12 +46,15 @@ function parts(root, list) {
 /** A file as it is now, or without a connection as this browser has it from last time. */
 export const file = (url) => fetch(url, { cache: "no-cache" }).catch(() => fetch(url, { cache: "force-cache" }));
 
-/** The text of a file as a fragment → { body, ko }, or null when it is not there. */
+/** The text of a file as a fragment → { body, ko }, or null when it did not come. */
 export async function readText(path, { lang, base, renderMd, repo, branch, part }) {
-  const get = (p) => file(base + p.split("/").map(encodeURIComponent).join("/")).then((r) => (r.ok ? r.text() : null)).catch(() => null);
-  const [en, own] = await Promise.all([get(path), lang === "ko" ? get(path.replace(/\.md$/i, ".ko.md")) : null]);
-  const md = own === null ? en : own;
-  if (md === null) return null;
+  // false: there is no such file (some servers send the page of the site in its place); null: it did not come. A Korean text that did not
+  // come is not shown in English as if there were none
+  const get = (p) => file(base + p.split("/").map(encodeURIComponent).join("/"))
+    .then((r) => (r.status === 404 || (r.ok && /html/.test(r.headers.get("content-type") || "")) ? false : r.ok ? r.text() : null)).catch(() => null);
+  const [en, own] = await Promise.all([get(path), lang === "ko" ? get(path.replace(/\.md$/i, ".ko.md")) : false]);
+  const md = own === false ? en : own;
+  if (typeof md !== "string") return null;
   const link = (p, hash) => (/\.md$/i.test(p) ? docHref(p.replace(/\.ko\.md$/i, ".md"), hash) : null); // one address for both languages
   const tpl = document.createElement("template"), seen = {};
   tpl.innerHTML = await renderMd(md.replace(/^\uFEFF/, ""), { dir: path.split("/").slice(0, -1).join("/"), repo, branch, base, link });
@@ -63,7 +66,7 @@ export async function readText(path, { lang, base, renderMd, repo, branch, part 
   if (hs.length === names.length) hs.forEach((h, i) => { h.dataset.en = names[i]; });
   context(tpl.content);
   parts(tpl.content, part);
-  return { body: tpl.content, ko: own !== null };
+  return { body: tpl.content, ko: own !== false };
 }
 
 /* ---------- the reader's line ---------- */

@@ -1,0 +1,20 @@
+{
+  "topics": [
+    { "en": "Contact at the ends", "ko": "끝의 접촉" },
+    { "en": "Heat lost at the side", "ko": "옆면으로 새는 열" },
+    { "en": "Measuring the profile", "ko": "온도 분포 측정" },
+    { "en": "Calculating", "ko": "계산" },
+    { "en": "Other", "ko": "기타" }
+  ],
+  "evidence": {
+    "measurement": { "en": "Measurement", "ko": "측정" },
+    "model": { "en": "Model", "ko": "모델" },
+    "method": { "en": "Method", "ko": "방법" },
+    "review": { "en": "Review", "ko": "리뷰" }
+  },
+  "orgs": ["Sandmoor Institute of Rods", "College of Invented Measurements, Lowmere", "Example Lab"],
+  "surveys": [
+    { "id": "sandmoor", "org": "Sandmoor Institute of Rods" },
+    { "id": "contact", "topic": "Contact at the ends" }
+  ]
+}

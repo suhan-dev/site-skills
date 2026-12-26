@@ -11,8 +11,8 @@ No secrets and no console besides GitHub. About 10 minutes. You need admin right
 | `weeks.py` | `tools/weeks.py` |
 | `build_records.py` | next to `build.py` (repository root) |
 | `logs/README.md` | `logs/README.md` (fill the placeholders, paste the week table) |
-| `site/js/records.js`, `rec-util.js`, `rec-strings.js`, `md.js` | `site/js/` (beside the design system's `i18n.js` and `theme.js`, which `rec-strings.js` needs) |
-| `site/css/records.css` | `site/css/` |
+| `site/js/records.js`, `todos.js`, `rec-util.js`, `rec-strings.js`, `md.js` | `site/js/` (beside the design system's `i18n.js` and `load.js`, which they import) |
+| `site/css/records.css`, `site/css/todos.css` | `site/css/` |
 
 Add to `site/data/team.json` (the shape from team-site-setup):
 
@@ -61,6 +61,11 @@ Because the workflow only runs when `logs/` changes, GitHub would wait forever f
 that touches no log. If that happens, either untick the required check and rely on the red X, or remove the `paths:`
 filter from the workflow so it always runs (it takes a few seconds).
 
+A draft pull request is not checked (the job is skipped by its `if:`), and on the source repository GitHub showed such a
+skipped job as passed, so a required check did not hold the draft back. So lift the draft first and wait for the real run
+before merging. Why drafts are skipped, and how to run the same check on your
+own machine when the month's minutes are used up: the `pr-checks` skill.
+
 ## 5. Check that it works
 
 1. On a branch, change a line in a **closed** week's log (any week whose last day has passed). Open a pull request.
@@ -84,7 +89,7 @@ In `build.py` (team-site-setup's skeleton):
 from build_records import records
 STEPS = {"build": build_info, "records": records}
 IMAGE_DIRS = [ROOT / "logs"]   # figures in logs are copied to dist/repo/logs/… for md.js
-MUST += ["data/records.json", "js/records.js", "css/records.css", "vendor/marked/marked.esm.js"]
+MUST += ["data/records.json", "js/records.js", "js/todos.js", "css/records.css", "css/todos.css", "vendor/marked/marked.esm.js"]
 ```
 
 And the libraries for Markdown and math (not committed): `bash fetch-vendor.sh site` writes `site/vendor/marked/` and
@@ -101,7 +106,10 @@ site did; both are fine, the licence files travel with them).
 | A pull request waits for `check` forever | required check + the `paths:` filter | step 4, last paragraph |
 | The check fails on a week that should be open | `program.start` is not week 1's first day, or the zone is wrong | fix team.json; run `weeks.py --team …` and compare |
 | The check passes on a closed week | the folder name has no week number (`logs/kickoff/`) | keep `weekNN_MMDD` names; other folders are not locked |
-| The site shows "Couldn't load the logs" | `records` step missing in build.py | step 6 |
+| The site shows "Couldn't load this." where the logs should be | no connection, or the `records` step is missing in build.py | open `/data/records.json`; step 6 |
+| No to-dos beside the calendar | the card's line is not in the page, or this week has no open `- [ ]` line | SKILL.md step 7 |
+| A to-do stands under "Team" though it is somebody's | the line in `team.md` names nobody, or two members | put one name behind it, as `team.json` has it |
+| A to-do names a day and is not on it | the words are not a date the calendar knows | see `dueIn()` in shared-google-calendar's [api.md](../../shared-google-calendar/references/api.md) |
 | Math shows as `$…$` | KaTeX not in `site/vendor/katex/` | step 6, fetch-vendor.sh |
 | Images missing in a log | `IMAGE_DIRS` without `logs` | step 6 |
 | `zoneinfo` error on Windows | no time-zone database | `pip install tzdata` (GitHub's runner and macOS have it) |

@@ -8,6 +8,12 @@
 (function(d,t){try{t=localStorage.getItem("site_theme")}catch(e){}if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";try{localStorage.setItem("site_theme",t)}catch(e){}}d.setAttribute("data-theme",t);var m=[].slice.call(document.querySelectorAll('meta[name="theme-color"]')),c;m.forEach(function(x){if((x.media||"").indexOf(t)>0)c=x.content});if(c)m.forEach(function(x){x.content=c;x.removeAttribute("media")});try{if(localStorage.getItem("site_lang")==="ko")d.lang="ko"}catch(e){}})(document.documentElement);
 try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone===true)&&/iPhone|iPod/.test(navigator.userAgent)&&Math.max(screen.width,screen.height)>=812)document.documentElement.style.setProperty("--home","34px")}catch(e){}
 </script>
+<!-- Demo only: ?now=2026-11-25T14:20:00+09:00 freezes the clock (stable screenshots). Runs before any module. -->
+<script>
+(function(){var s=new URLSearchParams(location.search).get("now");if(!s)return;var D=Date,delta=D.parse(s)-D.now();
+function F(){var a=[].slice.call(arguments);return a.length?new (Function.prototype.bind.apply(D,[null].concat(a)))():new D(D.now()+delta)}
+F.prototype=D.prototype;F.now=function(){return D.now()+delta};F.parse=D.parse;F.UTC=D.UTC;window.Date=F})();
+</script>
 <script src="../../../team-site-design-system/assets/still.js"></script>
 <!-- the demo's filled settings replace the calendar's cal-config.js, whose zone is a placeholder. In a site the calendar's files, i18n.js
      and the poll's files lie in one folder -->
@@ -26,7 +32,7 @@ try{if((matchMedia("(display-mode: standalone)").matches||navigator.standalone==
 <div id="app" class="app">
   <header class="bar">
     <div class="bar-in">
-      <button class="brand" type="button"><span>Example Lab</span></button>
+      <a class="brand" href="./"><span>Example Lab</span></a>
       <nav class="tabs" role="tablist" data-i18n-aria="nav" aria-label="Sections">
         <a role="tab" href="#calendar" aria-selected="true" data-i18n="tab.calendar">Calendar</a>
         <a role="tab" href="#records" aria-selected="false" data-i18n="tab.records">Research log</a>

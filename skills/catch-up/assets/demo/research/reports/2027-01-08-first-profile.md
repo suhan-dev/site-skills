@@ -6,7 +6,7 @@
 
 - **Who and where:** Alex, on the bench of Example Lab, 8 January 2027; asked for at the first weekly sync.
 - **The problem then:** We had a rod and a list of sources of error, and no idea which of them we would meet.
-- **Known before:** A loss at the side makes the profile sag ([Oster 2009](../notes/2009-oster-rods-that-sag.md)), and a bad contact makes a step at the end ([Arden & Venn 2011](../notes/2011-arden-gap.md)).
+- **Known before:** A loss at the side makes the profile sag ([Oster 2009](../../references/notes/2009-oster-rods-that-sag.md)), and a bad contact makes a step at the end ([Arden & Venn 2011](../../references/notes/2011-arden-gap.md)).
 - **What they tried, and why:** The plainest run there is, a bare rod with dry ends, so that both faults would show at their full size.
 - **What came out:** Both were there: a step of 7.3 K at the hot end, and a middle of 43.0 °C where a straight line gives 50.0 °C.
 - **What came next:** One run for each fault, [grease or foil](2027-01-13-grease-or-foil.md) and the [foam sleeve](2027-01-19-foam-sleeve.md).

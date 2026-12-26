@@ -57,9 +57,9 @@ no text movement, every switch is instant, the dots jump instead of scrolling sm
 | No WebGL (`html.ix-nogl`) | The poster (`--ix-poster`, `--ix-poster-tall` for portrait) as the stage background; headlines and dots still follow the scroll. |
 | Just signed in (`html.ix-login`) | Starts on the sign-in background (the poster) dimmed, then brightens and the title rises. |
 | Signed-in visitor | Title on screen from the first paint; the scene fades in out of the dark while the camera arrives. |
-| Seen in this tab | No intro (`sessionStorage intro_seen`); the site name in the header can replay it. |
+| Played on this device | No intro (`localStorage intro_played`). "Replay the intro" plays it; with "Skip the intro" off it plays once in every browser tab (`sessionStorage intro_seen`). |
 | Deep link (`#hash`, `?date=`, `?event=`) | No intro: the link opens what it points to. |
-| Phone (≤ 760 px wide, or coarse pointer and ≤ 500 px tall) | No intro at all: the app opens on its first tab. The site name scrolls to the top instead of replaying. |
+| Phone (≤ 760 px wide, or coarse pointer and ≤ 500 px tall) | No intro at all: the app opens on its first tab, and the two rows are hidden. |
 | Portrait tablet or window (aspect < 0.8) | The intro with a wider lens (30° → 46°), its own framing per camera key, the subject above the text, and the low render tier. |
 | `?ui=0` | All text hidden (posters, metrics). |
 | Print | Hidden. |

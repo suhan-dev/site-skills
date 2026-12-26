@@ -1,0 +1,97 @@
+{
+ "format": "run-record/1",
+ "id": "2027-01-21_casey_sensor-noise",
+ "title": "The time constant from one noisy sensor",
+ "task": "T3",
+ "status": "check",
+ "conditions": {
+  "purpose": "Whether one sensor in the middle is enough to find the time constant",
+  "target": "one rod, read 1000 times over with new noise",
+  "model_on": [
+   "conduction along the rod",
+   "ends held at 20 C",
+   "noise of the sensor"
+  ],
+  "model_off": [
+   "loss to the air",
+   "contact at the ends",
+   "delay of the sensor"
+  ],
+  "parameters": [
+   {
+    "symbol": "L",
+    "meaning": "length of the rod",
+    "value": 0.5,
+    "unit": "m",
+    "source": "the test rod"
+   },
+   {
+    "symbol": "alpha",
+    "meaning": "thermal diffusivity",
+    "value": 9.8e-05,
+    "unit": "m2/s",
+    "source": "aluminium, table value"
+   },
+   {
+    "symbol": "T0",
+    "meaning": "temperature at the start",
+    "value": 60,
+    "unit": "C",
+    "source": "assumed; the oven gives 55 to 65"
+   },
+   {
+    "symbol": "Tend",
+    "meaning": "temperature of both ends",
+    "value": 20,
+    "unit": "C",
+    "source": "assumed; the room"
+   },
+   {
+    "symbol": "s_T",
+    "meaning": "noise of one reading",
+    "value": 0.2,
+    "unit": "K",
+    "source": "assumed; the sensor's sheet gives 0.1 to 0.3"
+   }
+  ],
+  "operation": "one reading every 10 s from 120 s to 600 s",
+  "environment": "still air at 20 C",
+  "numerics": "exact series; straight line through the logarithm, least squares, no weights",
+  "random": {
+   "seed": 11,
+   "generator": "Python random (Mersenne Twister)",
+   "split": "one sequence for all tries, in order"
+  },
+  "run": {
+   "script": "code/rod.py",
+   "command": "python3 code/rod.py records",
+   "commit": "3f1c2a7",
+   "versions": "Python 3.13.18",
+   "hardware": "4 CPUs, x86_64, Linux",
+   "seconds": 0.105
+  },
+  "repeat": "computed twice, the same numbers",
+  "limits": "The exact time constant is known here. A real sensor also has a delay, which is not in the model."
+ },
+ "metrics": [
+  {
+   "name": "tau",
+   "case": "mean of 1000 tries",
+   "value": 258.8,
+   "unit": "s",
+   "error": 0.05
+  },
+  {
+   "name": "tau",
+   "case": "exact",
+   "value": 258.5,
+   "unit": "s"
+  },
+  {
+   "name": "tau_spread",
+   "case": "one standard deviation",
+   "value": 1.68,
+   "unit": "s"
+  }
+ ]
+}

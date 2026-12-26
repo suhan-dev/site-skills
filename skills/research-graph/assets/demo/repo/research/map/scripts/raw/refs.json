@@ -1,0 +1,216 @@
+{
+ "fetched": "2027-01-20",
+ "papers": {
+  "10.0000/prs.2005.12": {
+   "openalex": "W0000000001",
+   "title": "Blocks that hold the heat",
+   "year": 2005,
+   "authors": [
+    "hollis"
+   ],
+   "cited_by": 9,
+   "oa_refs": [
+    "W0000001001",
+    "W0000001002",
+    "W0000001003",
+    "W0000001004",
+    "W0000001005",
+    "W0000001006"
+   ],
+   "cr_refs": [],
+   "cr_count": 0,
+   "cr_text": []
+  },
+  "10.0000/lmm.2009.4": {
+   "openalex": "W0000000002",
+   "title": "Rods that sag",
+   "year": 2009,
+   "authors": [
+    "oster"
+   ],
+   "cited_by": 12,
+   "oa_refs": [
+    "W0000001007",
+    "W0000001008",
+    "W0000001009",
+    "W0000001010",
+    "W0000001011",
+    "W0000001012",
+    "W0000001040",
+    "W0000001041",
+    "W0000001042"
+   ],
+   "cr_refs": [],
+   "cr_count": 0,
+   "cr_text": []
+  },
+  "10.0000/aih.2011.3": {
+   "openalex": "W0000000003",
+   "title": "The gap that is not there",
+   "year": 2011,
+   "authors": [
+    "arden",
+    "venn"
+   ],
+   "cited_by": 9,
+   "oa_refs": [
+    "W0000000001",
+    "W0000001001",
+    "W0000001002",
+    "W0000001013",
+    "W0000001014",
+    "W0000001015"
+   ],
+   "cr_refs": [],
+   "cr_count": 0,
+   "cr_text": []
+  },
+  "10.0000/aih.2012.4": {
+   "openalex": "W0000000004",
+   "title": "What the room takes from a rod",
+   "year": 2012,
+   "authors": [
+    "venn"
+   ],
+   "cited_by": 9,
+   "oa_refs": [
+    "W0000000002",
+    "W0000001007",
+    "W0000001018",
+    "W0000001019",
+    "W0000001020",
+    "W0000001040"
+   ],
+   "cr_refs": [],
+   "cr_count": 0,
+   "cr_text": []
+  },
+  "10.0000/prs.2014.21": {
+   "openalex": "W0000000005",
+   "title": "Filling the gap",
+   "year": 2014,
+   "authors": [
+    "quill",
+    "venn",
+    "hollis"
+   ],
+   "cited_by": 9,
+   "oa_refs": [
+    "W0000000003",
+    "W0000000001",
+    "W0000001001",
+    "W0000001013",
+    "W0000001016",
+    "W0000001017"
+   ],
+   "cr_refs": [],
+   "cr_count": 0,
+   "cr_text": []
+  },
+  "10.0000/lmm.2015.10": {
+   "openalex": "W0000000006",
+   "title": "Sensors that wander",
+   "year": 2015,
+   "authors": [
+    "pell"
+   ],
+   "cited_by": 10,
+   "oa_refs": [
+    "W0000001021",
+    "W0000001022",
+    "W0000001023",
+    "W0000001024",
+    "W0000001003",
+    "W0000001004",
+    "W0000001005"
+   ],
+   "cr_refs": [],
+   "cr_count": 0,
+   "cr_text": []
+  },
+  "10.0000/aih.2016.8": {
+   "openalex": "W0000000007",
+   "title": "A sleeve for the side",
+   "year": 2016,
+   "authors": [
+    "lindqvar",
+    "oster"
+   ],
+   "cited_by": 10,
+   "oa_refs": [
+    "W0000000002",
+    "W0000000004",
+    "W0000001040",
+    "W0000001041",
+    "W0000001042",
+    "W0000001025",
+    "W0000001026"
+   ],
+   "cr_refs": [],
+   "cr_count": 0,
+   "cr_text": []
+  },
+  "10.0000/aih.2018.10": {
+   "openalex": "W0000000008",
+   "title": "How long until a rod is steady",
+   "year": 2018,
+   "authors": [
+    "marrow"
+   ],
+   "cited_by": 9,
+   "oa_refs": [
+    "W0000000006",
+    "W0000000002",
+    "W0000001021",
+    "W0000001022",
+    "W0000001027",
+    "W0000001028"
+   ],
+   "cr_refs": [],
+   "cr_count": 0,
+   "cr_text": []
+  },
+  "10.0000/prs.2020.27": {
+   "openalex": "W0000000009",
+   "title": "Grease that lasts",
+   "year": 2020,
+   "authors": [
+    "quill",
+    "marrow"
+   ],
+   "cited_by": 9,
+   "oa_refs": [
+    "W0000000005",
+    "W0000000003",
+    "W0000001016",
+    "W0000001017",
+    "W0000001029",
+    "W0000001030"
+   ],
+   "cr_refs": [],
+   "cr_count": 0,
+   "cr_text": []
+  },
+  "10.0000/rih.2022.2": {
+   "openalex": "W0000000010",
+   "title": "Rods, ends and sides: a review",
+   "year": 2022,
+   "authors": [
+    "tamsin"
+   ],
+   "cited_by": 10,
+   "oa_refs": [
+    "W0000000007",
+    "W0000000005",
+    "W0000000004",
+    "W0000000008",
+    "W0000001025",
+    "W0000001027",
+    "W0000001031"
+   ],
+   "cr_refs": [],
+   "cr_count": 0,
+   "cr_text": []
+  }
+ }
+}

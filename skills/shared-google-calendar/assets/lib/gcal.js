@@ -105,7 +105,7 @@ const HINT = {
 };
 
 // One Calendar API call. Errors keep Google's status in err.google; the page gets code "google-<status>".
-// 400/404/409/410/412 pass through as is; anything else (401, 403, 5xx) becomes 502, because it is our server that failed.
+// 400/404/409/410/412 pass through as is; anything else (401, 403, 429, 5xx) becomes 502, because it is our server that failed.
 export async function gcal(env, path, init = {}) {
   const tok = await accessToken(env);
   const base = (env.GOOGLE_API_BASE || "https://www.googleapis.com/calendar/v3").replace(/\/$/, "");
@@ -117,9 +117,13 @@ export async function gcal(env, path, init = {}) {
   const d = await r.json().catch(() => null);
   if (!r.ok) {
     const g = (d && d.error && d.error.message) || "HTTP " + r.status;
-    const status = [400, 404, 409, 410, 412].includes(r.status) ? r.status : 502;
-    const err = new ApiError(status, "google-" + r.status, (HINT[r.status] ? HINT[r.status] + " " : "") + "(Google: " + g + ")");
-    err.google = r.status;
+    // too many requests also comes as a 403. It passes by itself, and must not read as "no access to this calendar", which would
+    // clear the page (calendar.js NO_ACCESS)
+    const why = (((d && d.error && d.error.errors) || [])[0] || {}).reason || "";
+    const code = r.status === 403 && /ratelimit|quota|dailylimit/i.test(why) ? 429 : r.status;
+    const status = [400, 404, 409, 410, 412].includes(code) ? code : 502;
+    const err = new ApiError(status, "google-" + code, (HINT[code] ? HINT[code] + " " : "") + "(Google: " + g + ")");
+    err.google = code;
     throw err;
   }
   return d;

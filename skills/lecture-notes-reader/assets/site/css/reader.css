@@ -1,6 +1,7 @@
 /* Lecture-notes reader (reader.html · js/reader.js): one chapter as a document.
    Tokens and fonts come from tokens.css (design-system skill), the shared .doc Markdown styles from doc.css. No boxes, card backgrounds or shadows:
    wide margins, a 72ch text column, hairlines between the parts. */
+.rd .app{display:block} /* not the column of the app page: in one, a wide formula would widen the text with it */
 .rd{font-size:16px}
 
 /* top line: where this is, light / dark, print */
@@ -73,6 +74,11 @@
 @media (hover:hover){.rd-part-h a:hover{color:var(--ink);text-decoration:none}}
 .rd-head h1{margin:0;font-size:clamp(30px,3.2vw,40px);line-height:1.12;font-weight:700;letter-spacing:-.028em;color:var(--ink);text-wrap:balance}
 .rd-head .hn{margin-right:.4em;color:var(--ink4);font-weight:600;font-variant-numeric:tabular-nums}
+
+.rd-acts{margin:12px 0 0;font-size:13px}
+/* "The Korean text couldn't be loaded.": a line at the foot of the window for a moment */
+.rd-say{position:fixed;z-index:60;left:50%;bottom:calc(var(--sab,0px) + 20px);transform:translateX(-50%);max-width:calc(100vw - 32px);margin:0;padding:10px 16px;border-radius:999px;background:#1d1d1f;color:#fff;font-size:13.5px}
+.rd-say[hidden]{display:none}
 
 /* text: .doc from doc.css, larger and calmer for reading */
 .rd-text{font-size:17px;line-height:1.72;color:var(--ink2)}
@@ -180,7 +186,7 @@
   .rd-bar-btn svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--ink3);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
   .rd-bar.open .rd-bar-btn svg{transform:rotate(180deg)}
   /* the contents sheet hangs from the bar over the text */
-  .rd-sheet{position:absolute;left:0;right:0;top:100%;max-height:min(72vh,620px);overflow-y:auto;overscroll-behavior:none;
+  .rd-sheet{position:absolute;left:0;right:0;top:100%;max-height:min(72vh,620px,max(160px,var(--room,100vh)));overflow:hidden auto;overscroll-behavior:none;
     padding:4px max(20px,env(safe-area-inset-right)) 16px max(20px,env(safe-area-inset-left));background:var(--paper);border-bottom:.5px solid var(--sep2);font-size:14.5px;line-height:1.4}
   .rd-sheet[hidden]{display:none}
   .rd-sheet .rd-part:first-child{border-top:0}
@@ -189,6 +195,8 @@
   .rd-sheet .rd-ol a{align-items:baseline;padding-top:10px;padding-bottom:10px}
   .rd-sheet .rd-ol .l3 a{font-size:13.5px}
   .rd-text{font-size:16px;line-height:1.7}
+  .rd-acts .copy-link{position:relative}
+  .rd-acts .copy-link::after{content:"";position:absolute;left:-6px;right:-6px;top:50%;height:44px;transform:translateY(-50%)}
   .rd-text .katex-display>.katex,.rd-text .katex-display.wide+.eq-n{font-size:1.1em}
   .rd-text .katex-display{margin:20px 0}
   .rd-text .katex-display.wide+.eq-n{margin-bottom:20px}
@@ -222,7 +230,7 @@
   @page{size:A4;margin:18mm 18mm 20mm}
   html,body{background:#fff}
   .rd{font-size:10.5pt}
-  .rd-tools,.rd-toc,.rd-bar,.rd-back,.rd-scrim,.rd-pn{display:none!important}
+  .rd-tools,.rd-acts,.rd-say,.rd-toc,.rd-bar,.rd-back,.rd-scrim,.rd-pn{display:none!important}
   .rd-top{padding:0 0 8px;max-width:none;font-size:8.5pt}
   .rd-crumbs a,.rd-crumbs a:first-child{color:#333;font-weight:400}
   .rd-main{display:block;max-width:none;padding:18pt 0 0;font-size:11pt}

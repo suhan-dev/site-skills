@@ -91,20 +91,42 @@ export async function vapidAuth({ endpoint, subject, publicKey, privateJwk, now 
 }
 
 /**
- * Send one message. sub: { endpoint, p256dh, auth }. vapid: { subject, publicKey, privateJwk }.
- * Returns the push service's status (201 = accepted; 404 / 410 = the subscription is gone).
+ * Why a push service refused, in at most 200 characters: Apple's { "reason": "BadJwtToken" }, Google's and Mozilla's
+ * message, or plain text. Addresses and anything that could be a token or a key are taken out: this is kept and shown.
  */
-export async function sendPush(sub, message, { vapid, ttl = 86400, urgency = "normal", topic = "", timeoutMs = 8000 } = {}) {
+export function reasonOf(text) {
+  let s = String(text || "").slice(0, 4000);
+  try {
+    const j = JSON.parse(s), e = j && j.error;
+    s = [...new Set([j && j.reason, e && e.status, e && e.message, e, j && j.message])].filter((x) => typeof x === "string" && x).join(": ");
+  } catch (e) { /* not JSON */ }
+  s = s.replace(/<(script|style|title)[\s\S]*?<\/\1>|<[^>]*>/gi, " ").replace(/[a-z][a-z0-9+.-]*:\/\/\S+/gi, "…").replace(/[A-Za-z0-9_\-+/=.]{25,}/g, "…").replace(/\s+/g, " ").trim();
+  return s.length > 200 ? s.slice(0, 199) + "…" : s;
+}
+
+/**
+ * Send one message. sub: { endpoint, p256dh, auth }. authorization: the VAPID header for its push service (vapidAuth).
+ * → { status, reason }: 201 = accepted; 404 / 410 = the subscription is gone; 0 = no answer (reason: the error's name).
+ */
+export async function sendPush(sub, message, { authorization, ttl = 86400, urgency = "normal", topic = "", timeoutMs = 8000 } = {}) {
   const body = await encryptPayload({ p256dh: sub.p256dh, auth: sub.auth, payload: JSON.stringify(message) });
   const headers = {
-    Authorization: await vapidAuth({ endpoint: sub.endpoint, ...vapid }),
+    Authorization: authorization,
     "Content-Encoding": "aes128gcm",
     "Content-Type": "application/octet-stream",
     TTL: String(Math.max(0, Math.floor(ttl))),
     Urgency: urgency,
   };
   if (topic) headers.Topic = topic; // replaces an undelivered message with the same topic (≤ 32 base64url characters)
-  const r = await fetch(sub.endpoint, { method: "POST", headers, body, redirect: "manual", signal: AbortSignal.timeout(timeoutMs) });
-  try { await r.body?.cancel(); } catch (e) { /* no body */ }
-  return r.status;
+  let r;
+  try {
+    r = await fetch(sub.endpoint, { method: "POST", headers, body, redirect: "manual", signal: AbortSignal.timeout(timeoutMs) });
+  } catch (e) {
+    return { status: 0, reason: String((e && e.name) || "Error").slice(0, 60) }; // the message could hold the address
+  }
+  let reason = "";
+  try {
+    if (r.ok) await r.body?.cancel(); else reason = reasonOf(await r.text());
+  } catch (e) { /* no body */ }
+  return { status: r.status, reason };
 }
