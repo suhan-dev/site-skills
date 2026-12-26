@@ -24,7 +24,7 @@ const lib = module("lib/catchup.js", { "./store.js": store, "./site.js": site })
 const { MOST } = await import(lib);
 const api = await import(module("functions/api/catchup.js", { "../../lib/api.js": frame, "../../lib/catchup.js": lib }));
 const load = (f) => import(pathToFileURL(join(HERE, "site/js", f)).href);
-const { flat, nextOpen, before, count, resume, mark, news, look, parse, docHref, isAt, whoOf, paperId, headNames } = await load("catchup-data.js");
+const { flat, nextOpen, before, count, resume, rowOf, inStage, packPlace, unpackPlace, ALL, mark, news, look, parse, docHref, unitHref, placeHref, isAt, whoOf, paperId, headNames } = await load("catchup-data.js");
 const { placeOf, heightOf, createTrail } = await load("catchup-place.js");
 
 let pass = 0;
@@ -154,20 +154,23 @@ r = await send([["e", T, 1]], { since: n0 });
 eq(Object.keys(r.read.alex).sort(), ["a", "b", "c", "d", "e"], "and so does one that sends a tick");
 
 /* ---------- devices ---------- */
-// ticks.js as it is, each time with a window, a document, a clock and a connection of its own
-const code = readFileSync(join(HERE, "site/js/ticks.js"), "utf8").replace(/^export /gm, "") + "\nreturn { createTicks, ticksWait, keyFor, EVERY };";
+// ticks.js and catchup-dot.js as they are, each time with a window, a document, a clock and a connection of their own
+const bare = (f) => readFileSync(join(HERE, "site/js", f), "utf8").replace(/^(import .*|export \{.*)$/gm, "").replace(/^export /gm, "");
+const code = `const { keyFor, ticksWait, catchupNew, catchupBusy } = (() => {\n${bare("catchup-dot.js")}\nreturn { keyFor, ticksWait, catchupNew, catchupBusy }; })();
+${bare("ticks.js")}\nreturn { createTicks, ticksWait, keyFor, catchupNew, catchupBusy, EVERY };`;
 const parts = ["Date", "localStorage", "document", "navigator", "addEventListener", "fetch", "setTimeout", "clearTimeout", "setInterval", "Request"];
 const build = new Function(...parts, code);
 const pages = [];
 /** One window of a browser. disk: what the browser keeps, shared by its windows. */
 function open(member, { disk = new Map(), skew = 0, view = true, old = false, delay = null } = {}) {
   const on = {}, onDoc = {}, listen = (map) => (k, f) => (map[k] = map[k] || []).push(f), fire = (map, k, e = {}) => { for (const f of map[k] || []) f(e); return turn(); };
-  const p = { disk, view, net: "on", as: member, delay, log: [], said: [], news: 0, gone: false, bodies: [] };
+  const p = { disk, view, net: "on", as: member, delay, log: [], said: [], news: 0, gone: false, bodies: [], files: null, asked: [] };
   const doc = { hidden: false, addEventListener: listen(onDoc) }, nav = { onLine: true, sendBeacon: (u, blob) => { p.log.push("beacon"); blob.text().then((raw) => call("POST", "", { member, raw })); return true; } };
   const keep = { getItem: (k) => disk.get(k) ?? null, setItem(k, v) { if (disk.full) throw new Error("QuotaExceededError"); disk.set(k, String(v)); for (const o of pages) if (o !== p && o.disk === disk && !o.gone) o.late.push([k, String(v)]); } };
   const later = (ms) => new Promise((f) => timers.push({ at: T + ms, n: tick++, f }));
   async function fetch(url, o = {}) {
     const method = o.method || "GET";
+    if (!url.startsWith("/api/")) { p.asked.push(url); return p.files ? new Response(typeof p.files === "string" ? p.files : JSON.stringify(p.files)) : new Response("", { status: 404 }); }
     p.log.push(method + (o.keepalive ? " keepalive" : ""));
     if (p.delay) await later(p.delay()); else await turn();
     if (p.net === "off") throw new TypeError("Failed to fetch");
@@ -542,25 +545,66 @@ for (const p of day) await p.close();
 section("What comes next");
 const it = (id, minutes = 2, more = {}) => ({ id, to: `research/${id}.md`, minutes, rev: 1, ...more }), paper = (id, year, more = {}) => ({ id, to: `references/notes/${id}.md`, title: "On " + id, by: "Quill et al.", venue: "Annals", year, minutes: 1, rev: 1, ...more });
 const word = { en: { title: "Topic" }, ko: { title: "주제" } };
-const { groups, items } = flat({ path: [{ id: "s1", items: [it("a"), it("b")] }, { id: "s2", items: [it("c", 5)] }],
+const all1 = flat({ path: [{ id: "s1", items: [it("a"), it("b")] }, { id: "s2", items: [it("c", 5)] }],
   topics: [{ id: "old", rest: true, items: [it("o")] }, { id: "t", ...word, items: [it("k"), it("l", 7)], papers: [paper("p1", 2009), { as: "k", title: "On k", by: "Oster", venue: "", year: 2011 }, paper("p2", 2014)] }] });
-const read = (...x) => (id) => x.includes(id), id = (x) => x && x.id;
+const { groups, items } = all1, read = (...x) => (id) => x.includes(id), id = (x) => x && x.id, unit = (all, u) => all.units.find((x) => x.id === u);
+const nextOf = (u, r, row = "", all = all1) => id(nextOpen(all, r, unit(all, u), row)), prevOf = (u, row = "", all = all1) => id(before(all, unit(all, u), row)), goOn = (r, at, more, all = all1) => id(resume(all, r, { at, ...more }));
 eq(groups.map((g) => [g.id, g.items.length]), [["s1", 2], ["s2", 1], ["t", 2], ["old", 1], ["t:papers", 2]], "stages, topics, what rests last, and behind them the papers of a topic");
-eq([id(nextOpen(items, read(), "a")), id(nextOpen(items, read("b"), "a")), id(nextOpen(items, read("b", "c"), "c"))], ["b", "c", "a"], "along the path; what was skipped comes at the end");
-eq([nextOpen(items, read("a", "b"), "c"), id(nextOpen(items, read("k"), "k")), nextOpen(items, read("k", "l"), "l"), id(nextOpen(items, read("p1"), "p1"))], [null, "l", null, "p2"], "skipping the last one does not lead back to it; a topic goes on within itself, and so do its papers");
-eq([id(before(items, "c")), before(items, "a"), before(items, "k"), before(items, "p1")], ["b", null, null, null], "one back, never out of the path, the topic or its papers");
-eq(count(items.filter((x) => x.path), read("a", "p1")), { n: 1, of: 3, left: 7 }, "how many, and the minutes that are left");
-eq([id(resume(items, read())), id(resume(items, read(), "k")), id(resume(items, read("k"), "k")), id(resume(items, read("a"), "p1")), resume(items, read("a", "b", "c"), "c"), id(resume(items, read("a"), "gone"))], ["a", "k", "a", "p1", null, "b"], "Continue: the item one was at while it is not read, else the first open one of the path, or nothing");
+eq([nextOf("a", read()), nextOf("a", read("b")), nextOf("c", read("b", "c"))], ["b", "c", "a"], "along the path; what was skipped comes at the end");
+eq([nextOf("c", read("a", "b")), nextOf("k", read("k"), "t"), nextOf("l", read("k", "l"), "t"), nextOf("p1", read("p1"), "t:papers")], [null, "l", null, "k"], "skipping the last one does not lead back to it; a topic goes on within itself, and so do its papers");
+eq([prevOf("c"), prevOf("a"), prevOf("k", "t"), prevOf("p1", "t:papers")], ["b", null, null, null], "one back, never out of the path, the topic or its papers");
+eq(count(all1.orders[""], read("a", "p1")), { n: 1, of: 3, left: 7 }, "how many, and the minutes that are left");
+eq([goOn(read()), goOn(read(), "k"), goOn(read("k"), "k"), goOn(read("a"), "p1"), goOn(read("a", "b", "c"), "c"), goOn(read("a"), "gone")], ["a", "k", "a", "p1", null, "b"], "Continue: the item one was at while it is not read, else the first open one of the path, or nothing");
 const p1 = items.find((x) => x.id === "p1"), listed = groups[2].papers;
 eq([p1.en.title, p1.ko.text, listed.map(paperId), whoOf(listed[1])], ["On p1", "Quill et al., Annals, 2009", ["p1", "k", "p2"], "Oster"], "a paper has its own title in both languages, and who, where and when; one that is an item already shares that item's tick");
+eq([rowOf(all1, unit(all1, "k"), "t:papers"), rowOf(all1, unit(all1, "k"), "gone"), rowOf(all1, unit(all1, "a"), "t")], ["t:papers", "t", ""], "one goes on in the row it was opened in; a row that is gone, or does not hold it: the group where it stands");
+
+section("Two orders over the same ticks: Essentials and Everything");
+{
+  const sec = (id, minutes, more = {}) => ({ id, to: "research/r.md", minutes, en: id, ko: id, ...more });
+  const list = (more = {}) => flat({ path: [{ id: "ask", items: [it("a")] }, { id: "read", items: [{ as: "x" }] },
+      { id: "work", items: [it("b", 10, { detail: [sec("one", 5), sec("o", 9, { optional: true }), sec("two", 4)] }), { as: "y" }, it("c", 8, more)] }],
+    topics: [{ id: "t", ...word, items: [it("x", 20), it("y", 6, { detail: [sec("in", 3)] })] }] });
+  const two = list(), ids = (l) => l.map(id), E = { order: ALL, row: ALL };
+  eq([ids(two.orders[""]), ids(two.orders[ALL])], [["a", "b", "c"], ["a", "x", "b", "b--one", "b--two", "y", "y--in", "c"]], "the path, and everything: the texts off the path in their stage, after each text its sections; an optional one is in neither");
+  eq([two.groups.filter((g) => g.path).map((g) => [g.no, inStage(g, "").length, inStage(g, ALL).length]), two.items.length, two.units.length], [[[1, 1, 1], [0, 0, 1], [2, 2, 6]], 5, 9], "a stage with nothing on the path has no number there; every text is an item once, every section a unit");
+  eq([count(two.orders[""], read("a", "x", "b--one")), count(two.orders[ALL], read("a", "x", "b--one"))], [{ n: 1, of: 3, left: 18 }, { n: 3, of: 8, left: 31 }], "what is left, in items and minutes, is counted in the order chosen, from the same ticks");
+  // the walk with “Read, next” through each order
+  const walk = (all, row, from, done = []) => { const way = [from]; for (let u = unit(all, from); (done.push(u.id), u = nextOpen(all, read(...done), u, row));) way.push(u.id); return way; };
+  eq([walk(two, "", "a"), walk(two, ALL, "a")], [ids(two.orders[""]), ids(two.orders[ALL])], "“Read, next” from the first to the last, in both");
+  eq([nextOf("b", read("a", "x"), ALL, two), prevOf("y", ALL, two), nextOf("c", read("a", "b", "c"), ALL, two)], ["b--one", "b--two", "x"], "Skip leads to the first section, Previous to the last one of the text before; what was left out comes at the end");
+  // a section opened by hand, from the path
+  eq([nextOf("b--one", read("b--one"), "", two), prevOf("b--two", "", two)], ["b", "b"], "a section opened in the middle of its text: back to the text");
+  eq([nextOf("b--one", read("b", "b--one"), "", two), nextOf("b--two", read("a", "b", "b--one", "b--two"), "", two)], ["b--two", "c"], "with the text read: the next section, then on along the path");
+  eq([nextOf("b--o", read("a", "x", "b", "b--one", "b--o"), ALL, two), nextOf("b--o", read("b--o"), ALL, two)], ["b--two", "b"], "an optional one is opened by hand in Everything, too, and leads back the same way");
+  // the place, with the order it was opened in and the order chosen since
+  const at = (r, at, more) => goOn(r, at, more, two);
+  eq([at(read("a"), "x", E), at(read("a", "b"), "b--two", E), at(read("a", "b"), "b--o", E)], ["x", "b--two", "b--o"], "Continue in Everything: a text off the path, a section, also an optional one");
+  eq([at(read("a"), "b--two", { row: ALL }), at(read("a", "b"), "b--two", { row: ALL }), at(read("a"), "x", { row: ALL })], ["b", "c", "b"], "Essentials chosen since: the section's text, or what is open first; a text off the path is not in it");
+  eq([at(read(), "x", { row: "t" }), at(read("a"), "b--one", {})], ["x", "b--one"], "opened by hand from its topic or its text it stays, whatever the order");
+  eq([rowOf(two, unit(two, "b"), "", ALL), rowOf(two, unit(two, "b--one"), ALL, ""), rowOf(two, unit(two, "x"), ALL, ""), rowOf(two, unit(two, "x"), "t", ALL)], [ALL, "", "t", "t"], "the row follows the order chosen, a text off the path goes on in its topic, and one opened there stays there");
+  // what came while the reader was away
+  const born = "2027-01-21", then = Date.parse("2027-01-20T12:00:00Z"), later = flat({ path: [{ id: "ask", items: [it("a")] }, { id: "new", items: [it("n", 2, { added: born }), { as: "m" }] }, { id: "work", items: [it("b"), it("c")] }],
+    topics: [{ id: "t", ...word, items: [it("m", 2, { added: born })] }] });
+  const back = (since, more = {}) => goOn(read("a"), "c", { since, ...more }, later);
+  eq([back(then), back(Date.parse("2027-01-22T11:00:00Z")), back(Date.parse("2027-01-22T13:00:00Z"))], ["n", "n", "c"], "a stage that came before the place goes first for who was here before it, until its day is over everywhere");
+  eq([goOn(read("a", "n"), "c", { since: then }, later), goOn(read("a", "n"), "c", { since: then, ...E }, later), goOn(read("n"), "c", { since: then }, later)], ["c", "m", "c"], "read, it is done with; its texts off the path count in Everything; what was skipped long ago does not call");
+  eq(goOn(read("a", "b"), "n", { since: 0 }, later), "n", "nothing behind the place goes before it");
+  // the word that goes to the server, and what an unknown one means
+  eq([packPlace(ALL, "What a run is"), unpackPlace(two, "*|What a run is"), unpackPlace(two, "t|"), unpackPlace(two, "|a | b")], ["*|What a run is", { row: ALL, head: "What a run is" }, { row: "t", head: "" }, { row: "", head: "a | b" }], "the place goes to the other devices with its row and its heading");
+  eq([unpackPlace(two, "What a run is"), unpackPlace(two, "gone|Results"), unpackPlace(two)], [{ row: null, head: "What a run is" }, { row: null, head: "Results" }, { row: null, head: "" }], "a word from before there were two orders, and a row nobody knows: the order here stays");
+  eq([unitHref(unit(two, "b--two")), unitHref(unit(two, "b")), placeHref({ to: "research/r.md", sec: { en: "how", ko: "방법" } }, "ko"), placeHref({ to: "research/r.md" }, "en"), placeHref({ to: "#calendar" }, "en")], ["#catchup/b/3", "#catchup/b", "#doc/research/r.md#" + encodeURIComponent("방법"), "#doc/research/r.md", "#calendar"], "a section has an address under its text; a source is opened at its heading, in the reader's language");
+  const plain = flat({ path: [{ id: "s", items: [it("a"), it("b")] }], topics: [] });
+  eq(ids(plain.orders[ALL]), ids(plain.orders[""]), "a list without sections and without texts off the path: one order, and the page offers no choice");
+}
 
 section("“How to read” is counted apart");
 {
   const w = flat({ path: [{ id: "s1", items: [it("a")] }], topics: [{ id: "t", ...word, items: [it("k")] }],
     ways: [{ id: "way-refs", ...word, items: [it("way-refs-list", 2, { to: "#refs/papers", do: "open", added: "2027-01-20" }), it("way-refs-note")] }] });
   eq([w.groups.map((g) => [g.id, !!g.way]), w.items.filter((x) => x.way).map(id)], [[["s1", false], ["t", false], ["way-refs", true]], ["way-refs-list", "way-refs-note"]], "a part for a tab stands behind the topics, its places marked");
-  eq([id(nextOpen(w.items, read("way-refs-list"), "way-refs-list")), nextOpen(w.items, read("way-refs-list", "way-refs-note"), "way-refs-note")], ["way-refs-note", null], "it goes on within itself");
-  eq([count(w.items.filter((x) => x.path), read("way-refs-list")), id(resume(w.items.filter((x) => !x.way), read(), "way-refs-list"))], [{ n: 0, of: 1, left: 2 }, "a"], "nothing of it is in what is left, nor in what a member reads next");
+  eq([nextOf("way-refs-list", read("way-refs-list"), "way-refs", w), nextOf("way-refs-note", read("way-refs-list", "way-refs-note"), "way-refs", w)], ["way-refs-note", null], "it goes on within itself");
+  eq([count(w.orders[""], read("way-refs-list")), count(w.orders[ALL], read("way-refs-list")), goOn(read("way-refs-list"), "way-refs-list", {}, w)], [{ n: 0, of: 1, left: 2 }, { n: 0, of: 1, left: 2 }, "a"], "nothing of it is in what is left, in neither order");
   eq([mark(w.items[2], undefined, null, T), mark(w.items[2], [T, 0], null, T), news(w.items, () => undefined, null, T)], ["", "", false], "and it is never New");
   eq(flat({ path: [], topics: [] }).groups, [], "a list without it is as before");
 }
@@ -579,8 +623,27 @@ T += DAY; seen = look(list, seen, T);
 eq(marks(), "", "seen twice: no longer");
 eq([news([...list, it("p", 1, { added: "2027-01-22" })], rows, seen, T), news([it("a", 1, { rev: 2 })], () => tick1, seen, T)], [true, true], "the next new one, or a new version of what was read, brings the dot back");
 
+section("The dot on the icon, without the rest of Catch up");
+{
+  const list1 = [{ id: "n", rev: 1, added: "2027-01-20" }, { id: "a", rev: 2 }], disk = new Map(), p = open("alex", { disk }), real = T;
+  T = Date.parse("2027-01-22T10:00:00Z");
+  const site = (d) => { p.files = d; }, dot = () => p.M.catchupNew("alex", "/data/catchup-new.json");
+  site(null); eq(await dot(), false, "the small file did not come: no dot");
+  site("<html>"); eq(await dot(), false, "nor with a sign-in page in its place");
+  site(list1); eq([await dot(), p.asked], [true, ["/data/catchup-new.json", "/data/catchup-new.json", "/data/catchup-new.json"]], "something came within two weeks: the dot, from the small file alone");
+  disk.set("catchup_seen:alex", JSON.stringify(look(list1, null, T)));
+  eq([await dot(), await p.M.catchupNew("blair", "/data/catchup-new.json")], [false, true], "seen in the list: no dot, for this member");
+  disk.set("site_ticks_alex", JSON.stringify({ read: { alex: { a: [T, 1] } }, q: {} })); disk.delete("catchup_seen:alex");
+  site([{ id: "a", rev: 2 }]); eq(await dot(), true, "a new version of what was read");
+  disk.set("site_ticks_alex", JSON.stringify({ read: { alex: { a: [T, 1] } }, q: { a: [T, 2] } }));
+  eq([await dot(), p.M.ticksWait("alex"), p.M.catchupBusy("alex"), p.M.catchupBusy("blair")], [false, true, true, false], "a tick that has not been sent yet counts, and says that Catch up is needed now");
+  disk.set("catchup_place:blair", JSON.stringify({ item: "a", open: true }));
+  eq([p.M.catchupBusy("blair"), p.M.catchupBusy("casey")], [true, false], "so does a guide that stands beside a text");
+  p.gone = true; T = real;
+}
+
 section("Addresses and headings");
-eq([parse("#catchup"), parse("#catchup/a-b"), parse("#catchup/a/2"), parse("#calendar"), parse("#catchup/A b")], [{ list: true }, { id: "a-b", k: 0 }, { id: "a", k: 2 }, null, null], "the list, an item, its second report");
+eq([parse("#catchup"), parse("#catchup/a-b"), parse("#catchup/a/2"), parse("#calendar"), parse("#catchup/A b")], [{ list: true }, { id: "a-b", k: 0 }, { id: "a", k: 2 }, null, null], "the list, an item, its second section");
 eq(parse(docHref("research/노트/x y.md", "#나온-결과")), { doc: "research/노트/x y.md", sec: "나온-결과" }, "any other text, with a heading");
 ok(isAt("#theory/heat", "#theory/heat/2") && !isAt("#theory/heat", "#theory/heater"), "a page of the site as the place of an item");
 eq(headNames("# T\n\n## What *came* out\n```\n## no heading\n```\n### See [the note](x.md) ##\n> ## quoted\n##### small"), ["What came out", "See the note"], "the headings of a text by their English words: level 2 to 4, not in code");
@@ -598,13 +661,18 @@ eq(heightOf(wide, wideEnd, l1), wide[4].y + 0.5 * 150, "another window: the same
 ok(heightOf(ko, koEnd, l1) > ko[3].y && heightOf(ko, koEnd, l1) < ko[7].y, "the other language, with one paragraph more: the same section");
 ok(heightOf(en, enEnd, { h: 9, b: 4, n: 5, f: 0.5 }) <= enEnd, "a text that has become shorter");
 
-const shelf = { m: new Map(), getItem(k) { return this.m.get(k) ?? null; }, setItem(k, v) { this.m.set(k, v); } }, I = "#catchup/run", D = "#catchup/run/1", L = "#doc/references/notes/x.md";
+const shelf = { m: new Map(), getItem(k) { return this.m.get(k) ?? null; }, setItem(k, v) { this.m.set(k, v); } }, I = "#catchup/run", D = "#catchup/run/1", R = "#doc/research/reports/r.md", L = "#doc/references/notes/x.md";
 let trail = createTrail({ member: "alex", storage: shelf });
 trail.go("run"); trail.route(I, "run");
 eq([trail.open, trail.away, trail.line], [true, false, null], "an item from its beginning");
 trail.at(l1, "Method");
-trail.route(D);
-eq([trail.away, trail.item, trail.line], [true, "run", null], "In detail: the report, and the guide stays with its item");
+trail.route(D, "run--one");
+eq([trail.away, trail.item, trail.line, trail.left("run")], [false, "run--one", null, l1], "a section in detail: the guide goes with the reader, and the line of the item is kept");
+trail.go("run", trail.left("run")); trail.route(I, "run");
+eq([trail.item, trail.line], ["run", l1], "“Read, back”: the item, at that line");
+trail.at(l1, "Method");
+trail.route(R);
+eq([trail.away, trail.item, trail.line], [true, "run", null], "a longer text behind a link: the guide stays with its item");
 const l2 = { h: 4, b: 0, n: 2, f: 0.25 };
 trail.at(l2);
 trail.route(L);
@@ -613,9 +681,9 @@ eq([trail.away, trail.item], [true, "run"], "a link inside the report leads on; 
 trail = createTrail({ member: "alex", storage: shelf });
 trail.route(L);
 eq([trail.open, trail.item, trail.away, trail.line], [true, "run", true, { h: 1, b: 0, n: 1, f: 0 }], "a reload in the middle of it: everything is where it was");
-trail.route(D);
+trail.route(R);
 eq(trail.line, l2, "the browser's own Back: the report at its line");
-trail.forget(D);
+trail.forget(R);
 eq(trail.line, null, "a link to it pressed again: from its beginning");
 trail.go("run", trail.place); trail.route(I, "run");
 eq([trail.away, trail.line, trail.head], [false, l1, "Method"], "Back to Catch up: the item, at the line that was left");
@@ -629,6 +697,12 @@ trail.route("#catchup/other", "other");
 eq([trail.item, trail.line, trail.head], ["other", null, ""], "an item's own address moves an open guide");
 trail.take("run", "Results");
 eq([trail.item, trail.place, trail.open], ["run", { head: "Results" }, true], "another device has read on: that item, at the heading that was left there");
+trail.order = ALL; trail.go("run", null, ALL);
+eq((({ row, order }) => [row, order])(createTrail({ member: "alex", storage: shelf })), [ALL, ALL], "the order chosen and the row of the place are kept in the browser");
+trail.take("other", "Results", "t"); trail.order = "backwards";
+eq([trail.row, trail.order], ["t", ""], "a place from another device brings its row; an order that nobody knows is the path");
+shelf.setItem("catchup_place:alex", JSON.stringify({ item: "run", open: true, order: "odd" }));
+eq((({ item, order, row }) => [item, order, row])(createTrail({ member: "alex", storage: shelf })), ["run", "", ""], "also one that was kept, by whatever version");
 eq(createTrail({ member: "blair", storage: shelf }).item, "", "another member in the same browser has a place of their own");
 
 console.log(`\n✓ all ${pass} Catch up tests passed`);

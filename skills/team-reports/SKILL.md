@@ -22,13 +22,13 @@ merged pull request publishes a report.
 
 | File | What it is |
 |---|---|
-| `assets/build_reports.py` | `report/` → `data/reports.json`, `data/reports-ko.json` and the pictures; the checks (`--check`), the empty tab left out (`--hide-tab`), what is new (`--new-since`). |
+| `assets/build_reports.py` | `report/` → the lists `data/reports.json` and `data/reports-ko.json`, one file for each text (`data/reports/<id>.json`, `data/reports-ko/<id>.json`) and the pictures; the checks (`--check`), the empty tab left out (`--hide-tab`), what is new (`--new-since`). |
 | `assets/site/js/reports.js` | The tab: `createReports({ place, more, runs })` → `show(id, language)`, `warm()`. |
 | `assets/site/js/report-strings.js` | Its words in both languages, dates and states. |
 | `assets/site/css/reports.css` | The line under the title, the list, and paper. Everything else is the Theory tab's `theory.css`. |
 | `assets/report/` | `README.md` for the folder in the repository, and a report to start from. |
-| `assets/demo/` | A page with four made-up reports, `serve.mjs`, and `test-reports.mjs` (43 checks in a browser). |
-| `assets/tools/test_build_reports.py` | 9 tests of the build script. |
+| `assets/demo/` | A page with four made-up reports, `serve.mjs`, and `test-reports.mjs` (55 checks in a browser). |
+| `assets/tools/test_build_reports.py` | 10 tests of the build script. |
 
 It stands on three other skills: `lecture-notes-reader` (`chapter.js`, `text-place.js`, `md.js`, `theory-strings.js`, `doc.css`,
 `theory.css`, `fetch-vendor.sh` for marked and KaTeX), `team-site-design-system` (tokens, components, `i18n.js`, `load.js`, `link.js`)
@@ -70,7 +70,7 @@ and, for a second language, `bilingual-texts` (`pairs.py`).
    python3 tools/build_reports.py --src report --out dist --repo {{REPO}} --hide-tab dist/index.html --check
    ```
 
-6. Behind a sign-in, `data/reports.json`, `data/reports-ko.json` and `repo/report/…` must be behind it too
+6. Behind a sign-in, `data/reports*` and `repo/report/…` must be behind it too
    (`google-signin-team-gate` lets nothing through by default).
 7. Write the first report from `assets/report/_template/`, open a pull request, and look at the preview. How to write one so that it is
    read: [references/writing.md](references/writing.md).
@@ -82,6 +82,11 @@ and, for a second language, `bilingual-texts` (`pairs.py`).
 - **The folder name never changes.** It is the address and holds the comments.
 - **The site numbers, the author does not.** Sections 1 and 1.1, equation (1), Figure 1. References go by `\label` and by the picture's
   file name, so inserting a section breaks nothing.
+- **A source has its number.** `[2]` in the text leads to number 2 of the report's own "References" (Korean: "참고문헌") and names it
+  when the pointer rests on it; an arrow at the source leads back to the sentence. `[1, 3]` and `[2–4]` work, and an interval like
+  `[0, 1]` stays what it is, because there is no source 0 ([picture](screenshots/source-1440-light.png)).
+- **One report, one file.** The list holds titles only. A text is asked for when it is opened, together with the list when the address
+  names it; until it is there the one before stays, paler.
 - **What one looks for comes first.** Texts to begin with on top, then the final report, then the newest.
 - **An empty tab never shows.** The build leaves the tab out until the first report is there.
 - **Only what the report states** stands under its title: date, state, authors. No badges, no reading time.
@@ -107,7 +112,8 @@ and, for a second language, `bilingual-texts` (`pairs.py`).
 - [ ] Switch EN | KO in the middle of a long report: the same passage stays under the eye.
 - [ ] Open a report, read to its middle, open another tab, come back: the place is kept. A new report starts at its top.
 - [ ] Print from the dark theme: black on white, no header, no buttons, no cut formulas, headings not alone at the foot of a page.
-- [ ] Take `reports.json` away in the network panel: the tab says that it could not be loaded.
+- [ ] Take `reports.json` away in the network panel, then only a text: the tab says each time that it could not be loaded.
+- [ ] Press a `[2]`: its source, lit up, with an arrow; press the arrow: the sentence again. On paper there is no arrow.
 - [ ] `--check` fails on a folder with a capital letter, a wrong date and a missing picture.
 
 ## References

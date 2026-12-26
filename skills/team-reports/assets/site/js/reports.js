@@ -1,8 +1,11 @@
 // Reports tab: the team's reports, one folder each: report/YYYY-MM-DD_<topic>/report.md, or report/final/report.md.
-// Data comes from /data/reports.json, written by build_reports.py (the texts to begin with first, then the final report, then the
-// newest). The text is Markdown with KaTeX, numbered by renderReport() of the lecture-notes reader (1, 1.1, equation (1), Figure 1).
+// The list is /data/reports.json, written by build_reports.py (the texts to begin with first, then the final report, then the newest);
+// each text is a file of its own, /data/reports/<id>.json, asked for when the report is opened.
+// The text is Markdown with KaTeX, numbered by renderReport() of the lecture-notes reader (1, 1.1, equation (1), Figure 1). A source
+// by its number, "[3]", leads to number 3 of the report's References, and an arrow there leads back to the sentence.
 // Korean: while the site is in Korean, a report with a report.ko.md shows that, its title in the list included; one without it stays
-// in English and says so. The Korean texts are a file of their own, /data/reports-ko.json, so a page in English never loads them.
+// in English and says so. Its titles and texts are files of their own (/data/reports-ko.json, /data/reports-ko/<id>.json), so a page
+// in English never loads them.
 // Both texts have the same headings (build_reports.py --check), so a change of the language keeps the reader's place. An address may
 // end in /en or /ko (#reports/<id>/ko): this one report in that language, whatever the site's; links of comments use it.
 // Deep links: #reports · #reports/<id>, the id being the folder name (#reports/2026-03-09_cooling-rod) · #reports/runs…, see runs.
@@ -10,7 +13,7 @@
 // (theory.css). reports.css adds the line under the title and the print styles.
 import { t, LANG, day, state } from "./report-strings.js";
 import { renderReport, fitWide, placeNow, goPlace, scrollToEl, textPlaces } from "./chapter.js";
-import { fileOf, notLoaded, waiting } from "./load.js";
+import { fileOf, textsOf, meanwhile, notLoaded, waiting } from "./load.js";
 import { copyLink } from "./link.js";
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -22,7 +25,7 @@ export const reportUrl = (id) => "#reports/" + encodeURIComponent(id);
  *  the graph). runs: a second page of the tab at #reports/runs, { show(rest), hide(), ready() } (ready: is there anything to show). */
 export function createReports({ place = () => null, more = () => [], runs = null } = {}) {
   let data = null;
-  let ko = null; // Korean texts by report id, null until they are asked for
+  let ko = null; // Korean titles by report id, null until they are asked for
   let only = ""; // "en" or "ko" when the address asks for one language
   let cur = null; // id of the report on screen
   let drawn = "";
@@ -31,7 +34,8 @@ export function createReports({ place = () => null, more = () => [], runs = null
   let unfit = null; // stops fitWide for the report drawn before
 
   const file = fileOf("/data/reports.json", (d) => Array.isArray(d.reports)), fileKo = fileOf("/data/reports-ko.json");
-  /** The reports, and in Korean their Korean texts; false: one of the two did not come. Call it early (when the pointer is on the
+  const texts = { en: textsOf("reports"), ko: textsOf("reports-ko") };
+  /** The list, and in Korean the Korean titles; false: one of the two did not come. Call it early (when the pointer is on the
    *  tab, or once the first tab is drawn) and the press shows the report at once. */
   async function ensure() {
     data = await file();
@@ -61,7 +65,7 @@ export function createReports({ place = () => null, more = () => [], runs = null
   // the reading line: a quarter of the way down the part of the window under the site header and the sub-tabs
   const line = () => { const bar = $(".bar"), sub = $("#rp-tabs"); const top = (bar ? bar.getBoundingClientRect().bottom : 0) + (sub ? sub.offsetHeight : 0); return top + (innerHeight - top) / 4; };
   // a report opened again starts where it was left, the first time at its top (text-place.js)
-  const start = textPlaces({ text: () => $("#rp-body .th-doc"), key: () => (drawn && drawn !== "-" ? "report/" + cur : ""), line });
+  const start = textPlaces({ text: () => $("#rp-body .th-doc"), key: () => (drawn && drawn !== "-" ? "report/" + drawn.slice(0, drawn.lastIndexOf("/")) : ""), line }); // drawn, not cur: while the next text is on its way the old one is still read
 
   async function render(force, stay) {
     const R = data.reports, en = R.find((x) => x.id === cur) || R[0], r = en && inLang(en, only || LANG);
@@ -71,8 +75,11 @@ export function createReports({ place = () => null, more = () => [], runs = null
     let toc = "", body = `<p class="th-empty">${esc(t("rp.empty"))}</p>`;
     if (r) {
       cur = r.id;
-      const { html, outline } = await renderReport(r, { repo: data.repo, branch: data.branch, base: data.base, place: here });
+      const md = await meanwhile($("#rp-body"), texts[r.lang](r.id));
       if (my !== seq) return false; // a newer render started while this one waited
+      if (md === null) { gone(r.id); return false; }
+      const { html, outline } = await renderReport({ ...r, md }, { repo: data.repo, branch: data.branch, base: data.base, place: here, sources: true });
+      if (my !== seq) return false;
       const secs = sections(outline);
       toc = (R.length > 1 ? `<b>${esc(t("rp.list"))}</b><div class="rp-list">${list(en)}</div>` : "") + (secs ? `<b>${esc(t("rp.contents"))}</b>${secs}` : "");
       const pages = { en: `report/${esc(r.id)}`, ko: `report/${esc(r.id)}/ko` }; // where the comments of each text live
@@ -111,6 +118,7 @@ export function createReports({ place = () => null, more = () => [], runs = null
     }
     only = sub === "en" || sub === "ko" ? sub : "";
     waiting($("#rp-body"));
+    if (id) texts[only || LANG](id); // the text together with the list: the address names it already
     // whether there is the row "Reports · Runs" is known before the report is drawn, or it would push the text down; an answer
     // that takes longer than a second is not waited for
     const [ok] = await Promise.all([ensure(), runs && Promise.race([runs.ready(), new Promise((go) => setTimeout(go, 1000))])]);
@@ -119,7 +127,11 @@ export function createReports({ place = () => null, more = () => [], runs = null
     if ((await render()) || from || scrollY < 1) start("report/" + cur);
   }
 
-  // links inside the report (sections, #eq-3, #fig-1) scroll there and leave the tab's address alone
+  // links inside the report (sections, #eq-3, #fig-1, #ref-2) scroll there and leave the tab's address alone
+  let cited = null; // the "[2]" that was pressed. The arrow at its source leads back to it; reports.css draws the arrow, so the words
+  // of the text stay the ones that comments hang on
+  const back = Object.assign(document.createElement("a"), { className: "src-back" });
+  back.setAttribute("href", "#cited");
   $("#pane-reports").addEventListener("click", (e) => {
     if (e.target.closest(".rp-print")) { window.print(); return; }
     const a = e.target.closest('a[href^="#"]');
@@ -128,9 +140,16 @@ export function createReports({ place = () => null, more = () => [], runs = null
     try { id = decodeURIComponent(id); } catch (err) { /* keep as is */ }
     const fold = a.closest("details.th-mtoc"), text = $("#rp-body .th-doc");
     if (fold) fold.open = false;
-    const el = id && text && !/^[a-z]+\//.test(id) ? text.querySelector(`[id="${CSS.escape(id)}"]`) : null;
+    const el = a === back ? cited : id && text && !/^[a-z]+\//.test(id) ? text.querySelector(`[id="${CSS.escape(id)}"]`) : null;
     if (!el) return;
     e.preventDefault();
+    if (a.matches(".src")) {
+      cited = a;
+      back.setAttribute("aria-label", t("rp.back"));
+      (el.querySelector(":scope>p:last-of-type") || el).append(back);
+      back.hidden = false;
+    }
+    if (a === back) back.hidden = true;
     scrollToEl(el);
     if (a.matches("[data-sec]")) return;
     el.classList.remove("hit");

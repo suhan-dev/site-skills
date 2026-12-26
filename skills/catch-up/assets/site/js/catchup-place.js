@@ -5,6 +5,9 @@
 // section, and how far into the block. Not as pixels: a language, a font size, a window or a picture that arrives late moves
 // every line, and the same place is found again all the same. In the same window it is the same pixel.
 
+import { placeKey } from "./catchup-dot.js";
+import { ALL } from "./catchup-data.js";
+
 /** blocks: [{ y, head }] of a text from top to bottom, end: its lower edge, line: the height that is asked for.
     → the place, or null above the text (that is its beginning). */
 export function placeOf(blocks, end, line) {
@@ -29,14 +32,16 @@ export function heightOf(blocks, end, p) {
 }
 
 /**
- * Where the reader is: the item the guide stands at, its line, and the lines of the other texts that were open last. Kept in
- * this browser for each member, so a reload changes nothing. The server gets the item and the heading (ticks.js move()).
- *   trail.item, trail.open       the item, and whether the guide is there
- *   trail.go(id, from)           the guide goes to an item: opened by hand, or "Read, next". from: a line to begin at
- *   trail.route(hash, id)        another address is shown; id: the item whose own text it is, or "" for a report, a link, a page
+ * Where the reader is: the item, or the section "in detail", the guide stands at, its line, and the lines of the other texts that were open last.
+ * Kept in this browser for each member, so a reload changes nothing. The server gets the item, the row and the heading (ticks.js move()).
+ *   trail.item, trail.open       the item or section, and whether the guide is there
+ *   trail.row, trail.order       the row it was opened in, and the order that was chosen (catchup-data.js rowOf)
+ *   trail.go(id, from, row)      the guide goes there: opened by hand, or "Read, next". from: a line to begin at · row: left out, as it was
+ *   trail.route(hash, id)        another address is shown; id: the item or section whose own text it is, or "" for a link, a page
  *   trail.at(place, head)        the reader has come to this line of what is shown, under this heading
- *   trail.take(id, head)         another device has read on: from here on it is that item, at that heading, the line unknown
+ *   trail.take(id, head, row)    another device has read on: from here on it is that item, at that heading, the line unknown
  *   trail.line                   the line at which what is shown now opens, or null for its beginning
+ *   trail.left(id)               the line at which the guide left an item for another one, or null
  *   trail.away                   the item's text has been left: the guide's main button is the way back
  *   trail.forget(hash)           a link was pressed: that text opens at its beginning, or at the heading the link names. Without
  *                                it (the browser's own Back) it opens where it was left
@@ -44,30 +49,38 @@ export function heightOf(blocks, end, p) {
  */
 const OTHERS = 6;
 export function createTrail({ member, storage = globalThis.localStorage }) {
-  const KEY = `catchup_place:${member}`;
-  let r = { item: "", open: false, place: null, head: "", others: [] }; // others: [[hash, place]], the last one last
+  const KEY = placeKey(member);
+  // others: [[hash, place]], lines: [[id, place]], the last one last
+  let r = { item: "", open: false, place: null, head: "", row: "", order: "", others: [], lines: [] };
   let here = "", own = false;
   try { r = { ...r, ...JSON.parse(storage.getItem(KEY)) }; } catch (e) { /* the first time, or no storage */ }
+  if (r.order !== ALL) r.order = ""; // an order that nobody knows is the path
   const save = (x) => { r = { ...r, ...x }; try { storage.setItem(KEY, JSON.stringify(r)); } catch (e) { /* for this visit only */ } };
   const but = (hash) => r.others.filter((x) => x[0] !== hash);
+  const left = (id) => (r.lines.find((x) => x[0] === id) || [])[1] || null;
+  const leave = (id) => (id !== r.item && r.item && r.place ? { lines: [...r.lines.filter((x) => x[0] !== r.item), [r.item, r.place]].slice(-OTHERS) } : {});
   return {
     get item() { return r.item; },
     get open() { return r.open; },
     get place() { return r.place; },
     get head() { return r.head; },
+    get row() { return r.row; },
+    get order() { return r.order; },
+    set order(o) { save({ order: o === ALL ? ALL : "" }); },
     get away() { return !own; },
     get line() { return own ? r.place : (r.others.find((x) => x[0] === here) || [])[1] || null; },
-    go(id, from) { save({ item: id, open: true, ...(id === r.item && (from === undefined || from === r.place) ? {} : { place: from || null, head: "" }) }); },
+    left,
+    go(id, from, row = r.row) { save({ ...leave(id), item: id, open: true, row, ...(id === r.item && (from === undefined || from === r.place) ? {} : { place: from || null, head: "" }) }); },
     route(hash, id = "") {
       here = hash;
       own = !!id && (id === r.item || r.open);
-      if (own && id !== r.item) save({ item: id, place: null, head: "" });
+      if (own && id !== r.item) save({ ...leave(id), item: id, place: left(id), head: "" }); // the browser's own Back, above all
     },
     at(place, head = "") {
       if (own) save({ place, head });
       else save({ others: [...but(here), [here, place]].slice(-OTHERS) });
     },
-    take(id, head) { save({ item: id, place: head ? { head } : null, head }); },
+    take(id, head, row = r.row) { save({ ...leave(id), item: id, place: head ? { head } : null, head, row }); },
     forget(hash) { save({ others: but(hash) }); },
     close() { save({ open: false }); },
   };

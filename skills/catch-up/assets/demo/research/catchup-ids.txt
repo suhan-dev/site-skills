@@ -17,3 +17,6 @@ way-refs-list  #refs/papers
 way-refs-note  references/notes/2014-quill-filling-the-gap.md
 way-records-last  #records
 way-records-search  #records
+first-run--measured  research/reports/2027-01-08-first-profile.md
+first-run--limits  research/reports/2027-01-08-first-profile.md
+first-run--first-sag  references/notes/2009-oster-rods-that-sag.md

@@ -14,8 +14,9 @@ globalThis.fetch = async () => { if (down) throw new Error("offline"); return { 
 Object.defineProperty(globalThis, "navigator", { value: {}, configurable: true });
 globalThis.document = Object.assign(new EventTarget(), { visibilityState: "visible", documentElement: { matches: () => false }, querySelector: () => (open ? {} : null), querySelectorAll: () => fields });
 Date.now = () => now;
-const { keepFresh, busy } = await import(src.href);
+const { keepFresh, busy, renew } = await import(src.href);
 let reloads = 0;
+eq([await renew(), reloads], [false, 0], "before the page knows its own version nothing starts again");
 await keepFresh({ reload: () => reloads++ });
 const back = async (min) => { now += min * 60e3; document.dispatchEvent(new Event("visibilitychange")); await new Promise((r) => setTimeout(r, 5)); return reloads; };
 
@@ -40,5 +41,17 @@ document.visibilityState = "visible";
 eq(await back(5), 2, "the next version: one more reload");
 fields = [{ value: "a filled-in default", defaultValue: "a filled-in default" }, { textContent: "" }];
 eq(busy(), false, "a field with its own text is not half written");
+// a script that did not come (fast-first-screen, later.js)
+fields = [];
+eq([await renew(), reloads], [false, 2], "a part did not come, the same version is live: no reload");
+down = true;
+eq([await renew(), reloads], [false, 2], "no network: no reload");
+down = false;
+build = { commit: "d4", time: "2026-12-25 09:00" };
+fields = [{ value: "half a sentence", defaultValue: "" }];
+eq([await renew(), reloads], [false, 2], "another version, but something is half written: no reload");
+fields = [];
+eq([await renew(), reloads], [true, 3], "another version is live: the page starts again with it");
+eq([await renew(), reloads], [false, 3], "once for one version");
 console.log(failed ? `✗ ${failed} failed, ${pass} passed` : `✓ all ${pass} tests of fresh.js passed`);
 process.exit(failed ? 1 : 0);

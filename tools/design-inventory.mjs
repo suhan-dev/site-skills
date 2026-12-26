@@ -692,7 +692,7 @@ const VOCAB = [
   ["Calendar day cell on hover", [["calendar.css", ".day"]]],
   ["Small fades: switch track, guide layer, an hour label under the now label", [
     ["components.css", ".sw"], ["guide.css", ".guide"], ["calendar.css", ".wv-hours span"]]],
-  ["Disclosure chevrons turning", [["theory.css", ".th-mtoc summary::after"], ["records.css", ".wk-table summary::after"], ["push.css", ".push-ios summary::after"], ["reader.css", ".rd-bar-btn svg"], ["catchup.css", ".cu-fold summary::after"]]],
+  ["Disclosure chevrons turning", [["theory.css", ".th-mtoc summary::after"], ["records.css", ".wk-table summary::after"], ["push.css", ".push-ios summary::after"], ["reader.css", ".rd-bar-btn svg"], ["catchup.css", ".cu-fold summary::after"], ["catchup.css", ".cu-q>summary::after"]]],
   ["Switch knob sliding 20 px", [["components.css", ".sw::after"]]],
   ["Dialog rising into place (wider than a phone)", [["components.css", ".dlg[open]", "dlg-in"]]],
   ["Chat panel sliding in (the text beside it makes room at once)", [["chat.css", ".chat"]]],
@@ -811,6 +811,9 @@ const JS_MOTION = [
   ["skills/run-records/assets/site/js/runs.js", 'b.textContent = t("rn.copy"); }, 1600);', /}, (\d+)\)/, (m) => showMs(m[1]), "\u201cCopied\u201d stands on the button this long."],
   ["skills/ai-log/assets/site/js/verify.js", 'b.textContent = t("vf.copy"); }, 2000);', /}, (\d+)\)/, (m) => showMs(m[1]), "\u201cCopied\u201d stands on the button this long."],
   [DS + "link.js", "b.classList.remove(\"done\"), 1800);", /, (\d+)\)/, (m) => showMs(m[1]), "The link button shows the tick this long after a copy."],
+  ["skills/fast-first-screen/assets/site/js/later.js", "setTimeout(ok, 5000); });", /ok, (\d+)\)/, (m) => `${showMs(m[1])} at most`, "A tab that is opened waits for its own style sheets, but no longer than this."],
+  ["skills/fast-first-screen/assets/site/js/later.js", "{ timeout: 800 }", /timeout: (\d+)/, (m) => `${showMs(m[1])} at most`, "What follows the first screen (chat, bell, guide) comes in a moment in which the browser has nothing else to do, or after this long."],
+  ["skills/fast-first-screen/assets/site/js/later.js", "setTimeout(ok, most)", /most\)/, () => "2500 ms at most", "What follows waits for the open page this long; then it comes although the page is not there."],
   [DS + "load.js", "new Promise((r) => setTimeout(r, 400))", /r, (\d+)\)/, (m) => `${showMs(m[1])} at least`, "\u201cTry again\u201d stays pressed this long, so it can be seen that it was asked again."],
   ["skills/team-reports/assets/site/js/reports.js", "new Promise((go) => setTimeout(go, 1000))", /go, (\d+)\)/, (m) => `${showMs(m[1])} at most`, "A report waits this long to know whether the row \u201cReports · Runs\u201d stands over it, because the row would push the text down."],
   [POLLS, "setTimeout(() => f.title.focus(), 30)", /, (\d+)\)/, (m) => showMs(m[1]), "New poll: the cursor goes into the title field this long after the form is drawn, with a mouse only."],
@@ -878,6 +881,7 @@ const JS_QUIET = [
   ["skills/shared-google-calendar/assets/demo/fake-api.js", "await wait(+(q.get(\"slow\") || 120));", "Demo only: the fake API answers after 120 ms, or after `?slow=` ms."],
   ["skills/group-poll/assets/demo/fake-polls.js", "setTimeout(r, 120)", "Demo only: the fake API of the polls answers after 120 ms."],
   ["skills/group-poll/assets/demo/fake-polls.js", "setTimeout(() => { polls[0] = {", "Demo only: `?other=ends` ends the first poll after 10 s, as another member would."],
+  ["skills/fast-first-screen/assets/demo/serve.mjs", "setTimeout(r, S.slow)", "Demo only: `--slow` makes the small server answer the API this much later."],
   ["skills/catch-up/assets/demo/fake-api.js", "setTimeout(r, 60)", "Demo only: the fake API of Catch up answers after 60 ms."],
 ];
 // lines that use a value explained above (through a constant or a helper) instead of holding it

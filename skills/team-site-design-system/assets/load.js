@@ -7,7 +7,12 @@
 //   const data = await file();
 //   if (!data) { notLoaded(host, () => show()); return; }                         // "Couldn't load this." · Try again
 //
-// Styles: .loading and .no-load in components.css. Words: here, in both languages.
+// Long texts are files of their own, one each, and the list names them only: opening one does not wait for all of them.
+//
+//   const text = textsOf("reports");                                             // /data/reports/<id>.json: { "md": "…" }
+//   const md = await meanwhile(host, text(id));                                  // the text before stands there, paler, until this one is here
+//
+// Styles: .loading, .no-load and .meanwhile in components.css. Words: here, in both languages.
 import { D, t } from "./i18n.js";
 
 Object.assign(D.en, { "co.loading": "Loading", "co.fail": "Couldn't load this.", "co.again": "Try again" });
@@ -23,6 +28,25 @@ export const getData = (url, is = () => true) => fetch(url, { cache: "no-cache" 
 export function fileOf(url, is) {
   let d = null, going = null;
   return () => (d ? Promise.resolve(d) : going || (going = getData(url, is).then((x) => { going = null; return (d = x); })));
+}
+
+/** The texts under /data/<folder>/, one file each: (id) => its Markdown, or null when it did not come this time. An id may have parts
+ *  ("heat/h1-rod"). Each is asked for once; ask as soon as the address names it, and the text comes together with the list. */
+export function textsOf(folder) {
+  const all = new Map();
+  return (id) => {
+    if (!all.has(id)) all.set(id, fileOf(`/data/${folder}/${String(id).split("/").map(encodeURIComponent).join("/")}.json`, (d) => typeof d.md === "string"));
+    return all.get(id)().then((d) => d && d.md);
+  };
+}
+
+/** What `el` holds steps back while the next text is on its way (after a third of a second), so that a press is seen to work on a slow
+ *  line. job: a promise; its answer is given on. */
+export async function meanwhile(el, job) {
+  if (el.querySelector(":scope>.loading")) return job; // nothing is there yet, and it says so already
+  el.classList.add("meanwhile");
+  el.setAttribute("aria-busy", "true");
+  try { return await job; } finally { el.removeAttribute("aria-busy"); }
 }
 
 /** While `el` holds nothing yet: "Loading", in the place of what comes. It shows after half a second (components.css), so a quick

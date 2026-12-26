@@ -15,9 +15,14 @@ our reading of the change; the others are in the commit message, the code or the
 | On phones a fold called "Contents" | "14 reports · Contents", and Previous / Next at the end | What one looks for comes first, and codes have names. | `27ecdfb` |
 | The state "draft" also on a Korean page | 초안, 최종본 | The page's words are in one language. | `2f3c229` |
 | No way to pass on a report from the installed app | **Copy link** | It has no address bar. | `2f3c229` |
+| `reports.json` held every text, 2 MB in Korean, although one report is read | The list holds titles only (4 KB), each text is a file of its own, asked for together with the list when the address names it | A long report opened by its address stood after 1.8 s instead of 2.8 s on a phone line; see [fast-first-screen](../../fast-first-screen/references/method.md#one-text-one-file) | `697ad41` |
+| A press on another report showed nothing until its text was there | The text before stays and turns paler after 0.3 s | A press must be seen to work, on a slow line too | `697ad41` |
+| "[2]" was plain text, and its source stood pages further down | A link to the report's own References with the source as its title, and an arrow back to the sentence | A reader looks a source up in the middle of a sentence. The words of the text stay the same, because comments hang on them *(inferred)* | `697ad41` |
 
 ## Found while this skill was made
 
+- While the next text is on its way, the old one can still be scrolled. In the source its place was then kept under the name of the new
+  report. Here the key is that of the report that is drawn.
 - `\ref{fig:rod}` found no figure in a Korean text with `figures/rod.ko.svg`, because the key is made from the file name. `chapter.js`
   now takes the `.ko` out; the browser test covers it.
 - In the source the date on a Korean page has no year. Here it has one in both languages: after a new year "3월 9일" is not clear.

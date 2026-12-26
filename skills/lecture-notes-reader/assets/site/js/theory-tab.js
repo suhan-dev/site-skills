@@ -1,6 +1,6 @@
 // Theory tab: sub-tabs from theory/sections.json, each with chapters from theory/<section>/<label>-slug.md (h1-….md).
-// Data comes from /data/theory.json, written by build_theory.py. The chapter text is Markdown with KaTeX,
-// numbered by chapter.js (sections, equations, figures). Each chapter also opens alone in the reader (reader.html).
+// The list is /data/theory.json, written by build_theory.py; each text is a file of its own, /data/theory/<section>/<chapter>.json,
+// asked for when the chapter is opened. The chapter text is Markdown with KaTeX, numbered by chapter.js (sections, equations, figures). Each chapter also opens alone in the reader (reader.html).
 // Deep links: #theory · #theory/<section> · #theory/<section>/<chapter>, e.g. #theory/heat/h1-heat-flow-in-a-rod.
 // The page provides #pane-theory holding #th-tabs, #th-layout > (#th-toc, #th-body), and a sticky header .bar.
 // "Open in reader" opens the reader at the section on screen; scrolled back to the top, at the place where reading
@@ -9,13 +9,13 @@
 // (the reader's back link returns here).
 // The words follow the header's EN | KO button in place (theory-strings.js word()): nothing is drawn again, nothing moves.
 // Korean text: a chapter with a .ko.md shows its translated sections in Korean and the others in English, under the same anchors,
-// and names the Korean ones under its title. These texts are a file of their own (/data/theory-ko.json), which a page in English
-// never loads; then the chapter is drawn again, at the same passage (text-place.js). /ko or /en at the end of an address asks for
+// and names the Korean ones under its title. Their titles and texts are files of their own (/data/theory-ko.json, /data/theory-ko/),
+// which a page in English never loads; then the chapter is drawn again, at the same passage (text-place.js). /ko or /en at the end of an address asks for
 // this one chapter in that language, whatever the site's (links of comments).
 import { LANG } from "./i18n.js";
 import { t, word } from "./theory-strings.js";
 import { renderChapter, readerUrl, labelOf, fitWide, sectionAt, keepPlace, placeNow, goPlace, scrollToEl } from "./chapter.js";
-import { fileOf, notLoaded, waiting } from "./load.js";
+import { fileOf, textsOf, meanwhile, notLoaded, waiting } from "./load.js";
 import { copyLink } from "./link.js";
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -54,8 +54,9 @@ export function createTheory({ place } = {}) {
   let unfit = null; // stops fitWide for the chapter drawn before
 
   const file = fileOf("/data/theory.json", (d) => Array.isArray(d.sections)), fileKo = fileOf("/data/theory-ko.json");
+  const texts = textsOf("theory"), textsKo = textsOf("theory-ko");
   const anyKo = () => data.sections.some((s) => s.chapters.some((c) => c.ko)); // no Korean text at all: never asked for
-  /** The chapters, and in Korean their Korean texts; false: one of the two did not come. */
+  /** The list, and in Korean the Korean titles; false: one of the two did not come. */
   async function ensure() {
     data = await file();
     if (data && (LANG === "ko" || only === "ko") && anyKo()) ko = await fileKo(); else ko = ko || {};
@@ -95,8 +96,11 @@ export function createTheory({ place } = {}) {
       const i = s.chapters.indexOf(c);
       const prev = s.chapters[i - 1], next = s.chapters[i + 1];
       const pn = (x, cls, k) => (x ? `<a class="${cls}" href="${link(s.id, x.id)}"><small>${word(k)}</small><span>${esc(labelOf(x))} · ${esc(titleOf(s, x))}</span></a>` : "");
-      const { html: md, outline } = await renderChapter(data, s, c, { mode: "tab", ko: k, place });
+      const [en, koMd] = await meanwhile($("#th-body"), Promise.all([texts(key), k ? textsKo(key) : ""])); // in Korean both: the anchors are those of the English headings
       if (my !== seq) return false; // a newer render started while this one waited
+      if (en === null || koMd === null) { gone(s.id, c.id); return false; }
+      const { html: md, outline } = await renderChapter(data, s, { ...c, md: en }, { mode: "tab", ko: k && { ...k, md: koMd }, place });
+      if (my !== seq) return false;
       const title = titleOf(s, c, lang), page = `theory/${esc(s.id)}/${esc(c.id)}`;
       const some = k && k.ko.length <= outline.length ? k.list : []; // the whole chapter in Korean needs no list
       toc = `<b>${word("th.chapters")}</b>${chapterList(s, c)}<a class="th-open th-open-side" href="${readerUrl(s.id, c.id)}" target="_blank" rel="noopener">${word("th.reader")}<span class="ext" aria-hidden="true">↗</span></a>`;
@@ -129,6 +133,7 @@ export function createTheory({ place } = {}) {
   async function show(sectionId, chapterId, lang) {
     only = lang === "en" || lang === "ko" ? lang : "";
     waiting($("#th-body"));
+    if (sectionId && chapterId) texts(`${sectionId}/${chapterId}`); // the text together with the list: the address names it already
     if (!(await ensure())) { gone(sectionId, chapterId); return; }
     const before = drawn;
     if (sectionId && data.sections.some((x) => x.id === sectionId)) sec = sectionId;

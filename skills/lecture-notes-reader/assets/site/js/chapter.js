@@ -253,6 +253,51 @@ function resolveRefs(root, { eqs, figs, data, s, label, mode }) {
   }
 }
 
+// "[2]" in a report leads to number 2 of its own References and names it when the pointer rests on it: every report counts its
+// sources anew. "1. …" and "- [1] …" are both read as that list, "[1, 3]" and "[2–4]" as several of them. The words of the text stay
+// as they are, comments hang on them.
+const SOURCES = /(References|Sources|참고문헌)$/; // the heading of that list, the last one of this name
+const CITE = /\[(\d+(?:\s?[,–-]\s?\d+)*)\]/g;
+function linkSources(root) {
+  const doc = root.ownerDocument;
+  const head = [...root.querySelectorAll("h2")].filter((h) => SOURCES.test(h.textContent.trim())).pop();
+  if (!head) return;
+  const refs = new Map(); // number → its source in one line
+  for (let n = head.nextElementSibling; n && n.tagName !== "H2"; n = n.nextElementSibling) {
+    if (n.tagName !== "OL" && n.tagName !== "UL") continue;
+    let i = (+n.getAttribute("start") || 1) - 1;
+    for (const li of n.children) {
+      i++;
+      const text = li.textContent.replace(/\s+/g, " ").trim(), own = text.match(/^\[(\d+)\] ?/), num = own ? +own[1] : n.tagName === "OL" ? i : 0;
+      if (!num || refs.has(num)) continue;
+      li.id = "ref-" + num;
+      const s = own ? text.slice(own[0].length) : text;
+      refs.set(num, `${num}. ${s.length > 220 ? s.slice(0, 219) + "…" : s}`);
+    }
+  }
+  if (!refs.size) return;
+  const walk = doc.createTreeWalker(root, 4 /* text */), found = [];
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    const el = n.parentElement;
+    if (/\[\d/.test(n.data) && !(el && el.closest("a,code,pre,.katex,h2,h3,[id^=ref-]"))) found.push(n);
+  }
+  for (const n of found) {
+    const s = n.data, out = [];
+    let from = 0;
+    for (const m of s.matchAll(CITE)) {
+      if (!m[1].split(/\D+/).every((x) => refs.has(+x))) continue; // [0, 1] is an interval
+      for (const d of m[1].matchAll(/\d+/g)) {
+        const one = d[0] === m[1], a = m.index + d.index + (one ? 0 : 1), b = a + d[0].length + (one ? 2 : 0); // one number: with its brackets
+        const link = Object.assign(doc.createElement("a"), { className: "src", title: refs.get(+d[0]), textContent: s.slice(a, b) });
+        link.setAttribute("href", "#ref-" + d[0]);
+        out.push(s.slice(from, a), link);
+        from = b;
+      }
+    }
+    if (out.length) n.replaceWith(...out, s.slice(from));
+  }
+}
+
 // Long chapters: the text is cut into <section class="cs"> at every h2 and h3 (the text before the first heading is one
 // too; a section that starts at an h3 also gets "cs3"). reader.css and theory.css give each one content-visibility:auto,
 // so the browser lays out only the sections near the screen. Until a section is laid out it takes an estimated height
@@ -310,12 +355,13 @@ export async function renderChapter(data, s, c, { mode = "tab", ko = null, place
 }
 
 // A text that stands alone: r = { md, dir (its folder in the repository) }. No label in its numbers. place(path) as above.
-export function renderReport(r, { repo = "", branch = "main", base = "/repo/", place = () => null } = {}) {
-  return renderDoc(r.md, { label: "", dir: r.dir, base, repo, branch, link: (path, hash) => place(path, hash), mode: "tab" });
+// sources: the numbers in brackets lead to its list of sources.
+export function renderReport(r, { repo = "", branch = "main", base = "/repo/", place = () => null, sources = false } = {}) {
+  return renderDoc(r.md, { label: "", dir: r.dir, base, repo, branch, link: (path, hash) => place(path, hash), mode: "tab", sources });
 }
 
 // langs(n): the language of section n, 0 the text before the first heading, 1 the first heading's, …
-async function renderDoc(src, { label, dir, base, repo, branch, link, data, s, mode, given, langs }) {
+async function renderDoc(src, { label, dir, base, repo, branch, link, data, s, mode, given, langs, sources }) {
   const { md, eqs } = prep(src, label);
   const tpl = document.createElement("template"); // inert: nothing loads before the HTML is placed in the page
   tpl.innerHTML = await renderMd(md, { dir, repo, branch, link, base });
@@ -332,6 +378,7 @@ async function renderDoc(src, { label, dir, base, repo, branch, link, data, s, m
   numberEquations(root);
   const figs = numberFigures(root, label, dir, base);
   resolveRefs(root, { eqs, figs, data, s, label, mode });
+  if (sources) linkSources(root);
   sectionize(root);
   if (langs) {
     let n = 0;

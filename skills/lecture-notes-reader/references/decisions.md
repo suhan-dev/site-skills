@@ -65,6 +65,12 @@ Mined from the source site's git history (November and December 2026) and its sp
     this." with "Try again", and "Loading" only after half a second (c7ce987).
 13. **The place in a chapter (Dec 23).** `placeNow` counted the hidden copy of an equation number (`.eq-n`) as a block, so the
     place could end on something without a position → blocks that are not shown are passed over (bb299c1).
+14. **One file per chapter (Dec 26).** The list carried the text of every chapter, 2 MB in the second language, for the one that is
+    read → the list has titles, sections and sizes, and each text is a file that is asked for when it is opened. While it comes
+    the old text stays and turns paler after 0.3 s, so a press is seen to work. The place is kept under the chapter that is
+    drawn, not the one that is awaited (697ad41; the last part was found here and is not in that commit).
+15. **`[2]` leads to its source, in reports (Dec 26).** `chapter.js` also draws the reports. With `sources: true` a number in brackets
+    becomes a link to that entry of the text's own References; chapters don't ask for it (697ad41).
 
 ## Rules that came from use
 

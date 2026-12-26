@@ -4,7 +4,8 @@
 //                  changes the later one stays. rev: the version of the item that was read. A tick taken back stays as done = 0,
 //                  so that an older tick of another device does not bring it back
 //   progress_last  one row for each member. at: a number that goes up with every change of theirs, across all members, so "what is
-//                  new since N?" is answered from these few rows. place: the item and the heading they are at; placed: since when
+//                  new since N?" is answered from these few rows. place: the item or section they are at, and one word with its row and
+//                  the heading (catchup-data.js packPlace); placed: since when
 // The items are those of /data/catchup-ids.json, which build_catchup.py writes.
 // store.js, api.js and site.js come from the skill cloudflare-free-plan and lie beside this file.
 import { store } from "./store.js";

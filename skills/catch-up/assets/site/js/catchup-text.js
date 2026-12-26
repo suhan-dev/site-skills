@@ -1,4 +1,4 @@
-// One text of Catch up on the page: an item, a report "in detail", or whatever a link in them leads to. The Markdown file is
+// One text of Catch up on the page: an item, a section "in detail", or whatever a link in them leads to. The Markdown file is
 // fetched in the language of the site (X.ko.md beside X.md), rendered by the site's own md.js, and gets
 //   headings   ids like GitHub's, so that a link can name one
 //   Context    its seven lines in two columns, label and sentence (references/writing.md)

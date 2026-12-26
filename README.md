@@ -100,7 +100,7 @@ detail), `assets/` (code to copy, a demo with placeholder data) and `screenshots
 </tr>
 <tr>
 <td>14</td>
-<td><a href="skills/catch-up/SKILL.md"><b>Catch up</b></a><br><code>catch-up</code><br>The team's whole research in an order somebody can follow, each paper with the context of its researchers, with How to read for the other tabs, ticked off by member, on every device and offline.</td>
+<td><a href="skills/catch-up/SKILL.md"><b>Catch up</b></a><br><code>catch-up</code><br>The team's whole research in an order somebody can follow: the essentials or everything, questions to check under each text, each paper with the context of its researchers. Ticked off by member, on every device and offline.</td>
 <td><img src="skills/catch-up/screenshots/list-1440-light.png" width="260" alt="Catch up"></td>
 </tr>
 <tr>
@@ -142,6 +142,11 @@ detail), `assets/` (code to copy, a demo with placeholder data) and `screenshots
 <td>22</td>
 <td><a href="skills/scroll-3d-intro/SKILL.md"><b>3D scroll intro</b></a><br><code>scroll-3d-intro</code><br>A three.js scene driven by scrolling, with a quality bar checked on every frame. Optional and the largest.</td>
 <td><img src="skills/scroll-3d-intro/screenshots/chip-1440-dark.png" width="260" alt="3D scroll intro"></td>
+</tr>
+<tr>
+<td>23</td>
+<td><a href="skills/fast-first-screen/SKILL.md"><b>The first screen first</b></a><br><code>fast-first-screen</code><br>A site that has grown opens fast again: the open tab first, the other tabs' code when they are opened, chat and bell after it, the grid before any answer, files that stay in the browser until they change. Measured before and after.</td>
+<td><img src="skills/fast-first-screen/screenshots/grid-1440-light.png" width="260" alt="The first screen first"></td>
 </tr>
 </table>
 

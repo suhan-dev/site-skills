@@ -1,0 +1,31 @@
+<!-- In <head> of index.html. The first script right after <title>, before the one that sets theme and language: still.js, which follows
+     that one, is a file, and nothing after a file runs before the file is there. The rest where it stands in the page already.
+     1. A head start: what every opening asks for first is asked for now, while the scripts are still on their way: who is signed in and,
+        when the calendar is what opens, its events and its status. api(path, { boot: true }) in cal-util.js takes the answer over, once;
+        a question that nobody asked here, one that failed or one older than 15 s is asked as usual.
+        The addresses must be the same to the letter: 45 and 125 are BACK and AHEAD of calendar.js. -->
+<script>
+(function(w){if(!w.fetch)return;var B={},go=function(u){return fetch(u,{credentials:"same-origin"})},
+now=new Intl.DateTimeFormat("en-CA",{timeZone:"{{TIMEZONE}}"}).format(new Date()),
+day=function(n){var x=new Date(now+"T00:00:00Z");x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+["/api/me"].concat(/^(#(calendar.*)?)?$/.test(location.hash)?["/api/events?from="+day(-45)+"&to="+day(125),"/api/status"]:[]).forEach(function(u){
+var p=go(u);p.catch(function(){});B[u]={p:p,at:Date.now()}});
+w.siteEarly=function(u){var e=B[u];delete B[u];return e&&Date.now()-e.at<15e3?e.p.catch(function(){return go(u)}):go(u)}})(window)
+</script>
+
+<!-- 2. The styles. First those of the first screen, as before. Then those of the other tabs: media="not all" lets the browser fetch
+        them last, and later.js switches them on. Keep all of them in one order: the later one still wins, whenever it comes.
+        The font's style sheet from another server never holds the first screen up. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/components.css">
+<link rel="stylesheet" href="/css/calendar.css">
+<link rel="stylesheet" href="/css/papers.css" media="not all">
+
+<!-- 3. The code of the first screen, all of it at once instead of file after file. `python3 tools/loading.py dist --list` writes this list;
+        tools/test-loading.mjs says when it is no longer right. -->
+<link rel="modulepreload" href="/js/app.js">
+
+<!-- 4. In <body>, before app.js: what the page carries itself. build.py fills both (tools/loading.py in_page). -->
+<script type="application/json" id="team">null</script>
+<script type="application/json" id="build">null</script>

@@ -53,7 +53,7 @@ More: [dark week](screenshots/week-1440-dark.png) · [month](screenshots/month-1
 | `tools/test-calendar.mjs` | 137 offline checks (Node 22.13+): the Functions against the mock, in `Asia/Seoul` and `America/New_York` (DST), the official schedule with and without D1, the layout code, the rules of `evrules.js`, and the words of both languages. |
 | `.dev.vars.example` | The variable names, empty. |
 | `demo/` | The calendar with an in-page fake `/api`: 14 placeholder events in the week around "now" (timed, overlapping, all-day, multi-day, a late night), more in the weeks beside it, three to-dos, and an official schedule that goes in by itself. `?logs=1&now=2027-01-21T10:00:00%2B09:00` takes the to-dos of `weekly-research-log`'s demo instead, with its card in the right column. |
-| `demo/test-page.mjs` | 48 checks of the demo in a browser (Playwright with Chromium): saving, refusing, drafts, links, the end that follows, to-dos, the next event, the kept answer, languages. |
+| `demo/test-page.mjs` | 51 checks of the demo in a browser (Playwright with Chromium): saving, refusing, drafts, links, the end that follows, to-dos, the next event, the kept answer, languages. |
 
 ## Steps
 
@@ -102,7 +102,7 @@ More: [dark week](screenshots/week-1440-dark.png) · [month](screenshots/month-1
 9. Run the tests in the skill's own folder, where the placeholders are not filled: `node assets/tools/test-calendar.mjs`
    (Node 22.13+). It must end with `✓ all 137 calendar tests passed`. In the site itself the run in the second zone fails,
    because the zone is filled in. Then, in this library, `node assets/demo/test-page.mjs` (needs Playwright with Chromium):
-   `✓ all 48 checks of the page passed`.
+   `✓ all 51 checks of the page passed`.
 10. Run it locally against the mock: `node tools/mock-google.mjs 8790 .dev.vars`, then
     `npx wrangler pages dev dist --binding DEV_MEMBER=alex`. Add, edit and delete an event. Check `/api/status`.
 11. Give the user the console steps in [references/setup.md](references/setup.md) (calendar, service account, key,
@@ -122,6 +122,10 @@ More: [dark week](screenshots/week-1440-dark.png) · [month](screenshots/month-1
 - **The last answer is kept in this browser** and drawn first at the next opening, read only and marked "As of 09:12", until
   the new one is there. It holds the team's events, so it goes on sign-out (`forgetKept()`) and when the sign-in has expired. After 14
   days it is not drawn any more.
+- **Not known is not empty.** Until the first answer has come, Upcoming keeps its room with empty lines and says nothing, and on a
+  phone the line over the grid keeps its height; "Nothing scheduled" is said only when it is known. `api(path, { boot: true })`
+  takes over an answer that the page asked for before the scripts were there ([fast-first-screen](../fast-first-screen/SKILL.md));
+  without that skill it asks as usual.
 - **Every word follows the header's EN | KO button.** What members wrote stays as it is. A new word goes into both
   tables of `cal-strings.js`; the tests compare them.
 - **Secrets only in Cloudflare.** `GOOGLE_SA_JSON` is a Secret variable; `GOOGLE_CALENDAR_ID` is Text. Neither is ever
@@ -185,7 +189,7 @@ More: [dark week](screenshots/week-1440-dark.png) · [month](screenshots/month-1
 ## Self-check before shipping
 
 - [ ] `node assets/tools/test-calendar.mjs` in the skill's folder → `✓ all 137 calendar tests passed`, and
-      `node assets/demo/test-page.mjs` → `✓ all 48 checks of the page passed`.
+      `node assets/demo/test-page.mjs` → `✓ all 51 checks of the page passed`.
 - [ ] Widths 320, 375, 390, 768, 1024, 1440: no sideways page scroll; the head row fits; the week fits; month bars on
       phones.
 - [ ] 1440 × 900 and 1280 × 720: the page itself does not scroll in week or month view; the month's rows are equally tall

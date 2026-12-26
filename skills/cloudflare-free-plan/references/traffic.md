@@ -70,6 +70,8 @@ Private answers say `Cache-Control: no-store`.
 browser only asks whether it is still the same (Pages says `max-age=0, must-revalidate`). So:
 
 - load a tab's scripts when the tab is first opened (`import()`), not all at the start;
+- let scripts and styles stay in the browser under a mark of their content: a later opening then asks for the page and the data, one
+  file instead of 45 in the demo of [fast-first-screen](../../fast-first-screen/SKILL.md), which has the code for both;
 - put what holds nothing private (libraries, fonts, icons) under `exclude` in `dist/_routes.json`, where it costs nothing:
 
   ```json
@@ -99,5 +101,5 @@ Each merge to `main` is a build. With 500 a month for the account, two busy site
 - start the message of a merge that changes nothing on the site with `[CF-Pages-Skip]`;
 - preview branches off (Pages → Settings → Build → Branch control → None): each push would be a build.
 
-A deploy also starts every isolate again and makes every open page ask for all files. A page that has been open for days
+A deploy also starts every isolate again and makes every open page ask for all files (with marks: only for those that changed). A page that has been open for days
 notices the new version by itself (`fresh.js` in `team-site-setup`) and never reloads while something is typed.

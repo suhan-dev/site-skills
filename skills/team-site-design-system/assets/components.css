@@ -85,6 +85,9 @@
 .no-load{padding:4px 0 40px;color:var(--ink3);font-size:14px}
 .no-load p{margin:0 0 12px}
 .loading{margin:0;padding:4px 0 40px;color:var(--ink3);font-size:14px;animation:loading .01s .5s both}
+/* the open text while the next one is on its way (load.js meanwhile): it stays, paler, once that has taken a moment */
+.meanwhile{transition:opacity .2s}
+.meanwhile[aria-busy=true]{opacity:.4;transition-delay:.3s}
 @keyframes loading{from{opacity:0}to{opacity:1}}
 /* "Copy link" (link.js): "Copied" lies in the same place, so the line keeps its width */
 .copy-link{display:inline-grid;color:var(--accent);font-size:inherit;font-weight:inherit;text-align:left}

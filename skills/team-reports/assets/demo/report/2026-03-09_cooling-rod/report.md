@@ -8,7 +8,7 @@
 
 ## The model
 
-Heat flows along the rod only, and the ends stay at the temperature of the room. The temperature $T(x,t)$ then follows
+Heat flows along the rod only, and the ends stay at the temperature of the room. The temperature $T(x,t)$ then follows [1]
 
 $$\frac{\partial T}{\partial t} = \alpha\,\frac{\partial^2 T}{\partial x^2}, \qquad \alpha = \frac{k}{\rho c} \label{eq:heat}$$
 
@@ -16,7 +16,7 @@ For aluminium $\alpha = 9.8\times10^{-5}$ m²/s. The loss to the air along the r
 
 ### What decays
 
-The slowest part of the solution of \eqref{eq:heat} is a half sine wave between the ends. It decays with the time constant
+The slowest part of the solution of \eqref{eq:heat} is a half sine wave between the ends [1, 2]. It decays with the time constant
 
 $$\tau = \frac{L^2}{\pi^2 \alpha} \label{eq:tau}$$
 
@@ -42,3 +42,8 @@ With $L = 0.5$ m, \eqref{eq:tau} gives 258 s. Figure \ref{fig:rod} shows the pro
 ## Next
 
 Measure one rod and compare. Whether one sensor is enough is the question of [Two sensors or one](../2026-03-16_two-sensors/report.md).
+
+## References
+
+1. J. Fourier, *Théorie analytique de la chaleur*, Firmin Didot, Paris, 1822.
+2. H. S. Carslaw and J. C. Jaeger, *Conduction of Heat in Solids*, 2nd ed., Oxford University Press, 1959.

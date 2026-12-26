@@ -1,6 +1,6 @@
 // Browser tests for the page of Catch up, on the demo. Uses the Playwright that is already installed; nothing is downloaded.
 //   node assets/demo/test-page.mjs
-// It serves the skills folder on a free port and checks "How to read", the addresses, the members' table on phones, what stands there
+// It serves the skills folder on a free port and checks the two orders, sections and questions, "How to read", the addresses, the members' table on phones, what stands there
 // when a file did not come, the reader's line, and what References takes from here.
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
@@ -33,7 +33,7 @@ const browser = await chromium.launch(), errors = [];
 /** A page of the demo. fail: what does not come ("off": no connection, a number: that answer, "html": the sign-in page) · hold: waits for go() */
 async function open(hash = "", { w = 1440, h = 900, lang = "en", fail = {}, hold = [], search = "?fresh=1" } = {}) {
   const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: w <= 760, hasTouch: w <= 760 });
-  await c.addInitScript((l) => { if (!localStorage.getItem("site_lang")) localStorage.setItem("site_lang", l); }, lang);
+  await c.addInitScript((l) => { if (location.protocol !== "about:" && !localStorage.getItem("site_lang")) localStorage.setItem("site_lang", l); }, lang);
   const p = await c.newPage();
   p.setDefaultTimeout(4000);
   p.on("pageerror", (e) => errors.push(e.message));
@@ -90,6 +90,73 @@ section("The list, and “How to read” beside it");
   await p.context().close();
 }
 
+section("Two orders: Essentials and Everything");
+{
+  const p = await open("#catchup"), stagesOf = () => texts(p, ".cu-ord .cu-no"), chosen = () => p.$$eval("[data-order]", (l) => l.filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.textContent));
+  const at = async () => [await p.evaluate(() => location.hash), (await texts(p, ".cu-guide h2"))[0]];
+  eq([await chosen(), await stagesOf(), await texts(p, ".cu-left")], [["Essentials"], ["1", "2", "3"], ["2 left, about 2 min"]], "it begins with Essentials; a stage with nothing on the path is not shown");
+  ok(await p.evaluate(() => { const [a, b] = [".cu-order", ".cu-go"].map((x) => document.querySelector(x).getBoundingClientRect()); return Math.abs(a.top + a.height / 2 - b.top - b.height / 2) <= 1 && a.right <= b.left; }), "the choice stands beside the main button");
+  const table = await texts(p, ".cu-prog table"), head = await top(p, ".cu-ord");
+  await press(p, '[data-order="*"]'); await p.waitForTimeout(150);
+  eq([await chosen(), await stagesOf(), await texts(p, ".cu-left"), await texts(p, ".cu-ord>h2")], [["Everything"], ["1", "+", "2", "3"], ["7 left, about 9 min"], ["Everything, in order"]], "Everything: the stage off the path has a plus, and what is left counts its texts and the sections");
+  eq([await texts(p, ".cu-prog table"), await top(p, ".cu-ord")], [table, head], "the table of the members stays with the path, and nothing above the list moves");
+  eq(await p.evaluate(() => document.activeElement.dataset.order), "*", "the keyboard stays on the choice");
+  eq((await texts(p, '.cu-ord [data-g="bench"]>ul>.cu-row>.cu-main .cu-t')).map((x) => x.replace(/New|Updated/, "")), ["Our rod", "The calendar of the bench", "The first profile", "Grease or foil", "The foam sleeve"], "a stage has its texts off the path, in the order they are read");
+  await press(p, '[data-g="bench"]>summary'); await press(p, '[data-id="first-run"]>.cu-main'); await p.waitForTimeout(350);
+  const walk = [];
+  for (let i = 0; i < 4; i++) { walk.push((await at())[0]); await press(p, ".cu-side button:last-child"); await p.waitForTimeout(300); }
+  eq(walk, ["#catchup/first-run", "#catchup/first-run/1", "#catchup/first-run/2", "#catchup/grease-or-foil"], "Next and Skip lead through the text, its sections and the texts off the path; the optional section is not in the row");
+  await goto(p, "#catchup"); await press(p, ".cu-go"); await p.waitForTimeout(300);
+  await p.goto(BASE + "#catchup", { waitUntil: "networkidle" }); await p.waitForTimeout(150);
+  eq(await chosen(), ["Everything"], "a reload keeps the choice");
+  await press(p, '[data-g="bench"]>summary'); await press(p, '[data-g="in:first-run"]>summary'); await press(p, '[data-id="first-run--limits"] .cu-main'); await p.waitForTimeout(300);
+  await p.evaluate(() => { dispatchEvent(new Event("pagehide")); }); await p.waitForTimeout(2600);
+  await p.evaluate(() => { localStorage.removeItem("catchup_place:alex"); localStorage.removeItem("site_ticks_alex"); });
+  await p.goto("about:blank"); await p.goto(BASE + "#catchup", { waitUntil: "networkidle" }); await p.waitForTimeout(300);
+  eq([await chosen(), await p.$eval(".cu-go", (a) => a.getAttribute("href"))], [["Everything"], "#catchup/first-run/2"], "a browser that knows nothing gets the choice with the place");
+  ok(await p.$eval('[data-g="in:first-run"]', (d) => d.open), "and the fold with the section one is in is open");
+  await press(p, '[data-order=""]'); await p.waitForTimeout(150);
+  eq([await p.$eval(".cu-go", (a) => a.getAttribute("href")), await stagesOf()], ["#catchup/ends-or-side", ["1", "2", "3"]], "Essentials again: the text of that section is read, so it goes on along the path");
+  await p.context().close();
+  const q = await open("#catchup", { lang: "ko", w: 390, h: 844 });
+  eq([await texts(q, "[data-order]"), await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth)], [["필수만 읽기", "전부 읽기"], true], "in Korean on a phone, and it fits");
+  await q.context().close();
+}
+
+section("Inside a study: sections, questions, longer texts");
+{
+  const p = await open("#catchup", { search: "?fresh=1&member=casey", h: 600 });
+  const li = '[data-id="first-run"]';
+  await press(p, '[data-g="in:first-run"]>summary');
+  eq(await texts(p, li + " .cu-deep .cu-t"), ["How it was measured", "What it does not say", "Who saw the sag firstOptional"], "under the text its further sections, the optional one marked");
+  await press(p, '[data-id="first-run--first-sag"] .cu-tick');
+  eq(await texts(p, li + " .cu-deep>summary small"), ["0 / 2"], "a section has a tick of its own; the optional one does not count");
+  await press(p, li + " .cu-q>summary");
+  eq((await texts(p, li + " .cu-q p"))[0], "54 %: the heater puts in 4.0 W, and 1.9 W arrive at the cold end. Source", "a question opens its answer, with the way to its source");
+  await press(p, li + ">.cu-main"); await p.waitForTimeout(350);
+  await p.mouse.move(400, 300); await p.mouse.wheel(0, 260); await p.waitForTimeout(400);
+  const y = await p.evaluate(() => scrollY);
+  await press(p, '.cu-guide [data-item="first-run--measured"]'); await p.waitForTimeout(350);
+  eq([await p.evaluate(() => location.hash), await texts(p, ".cu-guide h2"), await texts(p, ".cu-where span"), await texts(p, ".cu-guide .btn.primary")], ["#catchup/first-run/1", ["How it was measured"], ["In detail 1 / 2 · The first profile"], ["Read, back"]], "a section opened in the middle of its text: the guide goes along, and its button leads back");
+  await press(p, ".cu-guide .btn.primary"); await p.waitForTimeout(350);
+  eq([await p.evaluate(() => [location.hash, scrollY]), await p.$eval('.cu-guide [data-item="first-run--measured"] .cu-dot', (d) => d.classList.contains("on"))], [["#catchup/first-run", y], true], "the section is ticked, and the text stands at the line it was left at");
+  await press(p, ".cu-guide .cu-q>summary"); await press(p, '.cu-guide [data-part="0"]'); await p.waitForTimeout(300);
+  ok(await p.$eval(".cu-guide .cu-q", (d) => d.open), "an answer that was opened stays open while the guide is drawn anew");
+  await press(p, ".cu-guide .cu-q p a"); await p.waitForTimeout(400);
+  eq([await p.evaluate(() => location.hash), await p.evaluate(() => { const h = [...document.querySelectorAll(".cu-doc h2")].find((x) => x.textContent === "What came out"), y = h.getBoundingClientRect().top; return y > 40 && y < 200; })], ["#catchup/first-run", true], "Source, when it is in the text on the page: to its heading");
+  await goto(p, "#catchup/first-run/9", 400);
+  eq(await p.evaluate(() => location.hash), "#catchup", "the address of a section that is not there leads to the list");
+  await p.context().close();
+  const q = await open("#catchup", { lang: "ko" });
+  await press(q, '[data-g="in:ends-or-side"]>summary'); await press(q, '[data-id="ends-or-side"] .cu-deeper a'); await q.waitForTimeout(400);
+  const at = await q.evaluate(() => { const h = [...document.querySelectorAll(".cu-doc h2")].find((x) => x.textContent === "나온 결과"); return h ? Math.round(h.getBoundingClientRect().top) : null; });
+  ok(at !== null && at > 40 && at < 700, "a longer text opens at its heading, in Korean at the Korean one", at);
+  await goto(q, "#catchup"); await press(q, ".cu-go"); await q.waitForTimeout(300);
+  await press(q, ".cu-guide .cu-deeper a"); await q.waitForTimeout(400);
+  eq([(await q.evaluate(() => location.hash)).split("#")[1], await texts(q, ".cu-guide h2"), await texts(q, ".cu-guide .btn.primary")], ["doc/research/reports/2027-01-13-grease-or-foil.md", ["끝인가 옆면인가"], ["연구 따라잡기로 돌아가기"]], "from the guide, too: it stays at its text, and its button is the way back");
+  await q.context().close();
+}
+
 section("The papers of a topic are the notes of References");
 {
   const p = await open("#catchup/contact");
@@ -106,7 +173,7 @@ section("The papers of a topic are the notes of References");
   await p.context().close();
 }
 
-section("Phones: a line for each member");
+section("Phones: a line for each member, everything big enough for a finger");
 {
   const p = await open("#catchup", { w: 390, h: 844 });
   eq(await texts(p, ".cu-lines span"), ["Alex5 / 7", "Blair6 / 7", "Casey2 / 7"], "name and how much of the path");
@@ -115,6 +182,8 @@ section("Phones: a line for each member");
   ok(y < 422, "so the path begins in the upper half of the first screen", y);
   await press(p, ".cu-lines"); await p.waitForTimeout(100);
   ok(await shown(p, ".cu-prog table") && await p.$eval(".cu-lines", (b) => b.getAttribute("aria-expanded")) === "true", "a press unfolds it");
+  const low = await p.$$eval(".cu-order button,.cu-deep>summary", (l) => l.filter((b) => { const r = b.getBoundingClientRect(), a = parseFloat(getComputedStyle(b, "::after").height) || 0; return r.height && Math.max(r.height, b.tagName === "BUTTON" ? a : 0) < 44; }).length);
+  eq(low, 0, "the choice and the folds inside a study are 44 px high to the finger");
   await press(p, '[data-id="ends-or-side"] .cu-tick'); await p.waitForTimeout(100);
   eq([(await texts(p, ".cu-lines span"))[0], await shown(p, ".cu-prog table")], ["Alex6 / 7", true], "a tick changes the number, not the fold");
   await press(p, ".cu-lines"); await p.waitForTimeout(100);

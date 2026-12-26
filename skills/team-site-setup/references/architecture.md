@@ -50,16 +50,18 @@ the Pages project: on **Fail open** it serves the files of `dist/` without runni
 |---|---|---|
 | `data/records.json` | `logs/weekNN_MMDD/*.md` | `weekly-research-log` |
 | `data/refs.json` | `references/papers.csv`, `references/README.md` | `references-library` |
-| `data/theory.json` | `theory/sections.json`, `theory/<part>/*.md` | `lecture-notes-reader` |
+| `data/theory.json` (titles), `data/theory/<part>/<chapter>.json` (one text each) | `theory/sections.json`, `theory/<part>/*.md` | `lecture-notes-reader` |
+| `data/reports.json` (titles), `data/reports/<id>.json` (one text each) | `report/<folder>/report.md` | `team-reports` |
 | `data/catchup.json`, `data/catchup-ids.json` | `research/`: the list, the notes, the reports and stories | `catch-up` |
 | `data/build.json` | git commit, time | this skill |
-| `repo/<path>` | images next to the Markdown, and the texts of Catch up | the four skills above |
+| `repo/<path>` | images next to the Markdown, and the texts of Catch up | the skills above |
 
 The page fetches these JSON files once; there is no client-side Markdown fetching from GitHub.
 
 `data/build.json` also tells an open page that there is a newer version. `keepFresh()` (`site/js/fresh.js`) asks for it when
 the page comes back to the front, at most once a minute, and reloads once. It waits while a dialog, the guide, the chat
-or the intro is open or a field is half written, and it does nothing offline.
+or the intro is open or a field is half written, and it does nothing offline. `renew()` in the same file is for a page that is
+older than the site: a tab's script that no longer comes makes it look which version is live and start again with it, once.
 
 ## Costs and limits
 
