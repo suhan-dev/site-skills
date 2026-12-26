@@ -122,4 +122,7 @@ around it.
 - [references/claude-sessions.md](references/claude-sessions.md): running several AI sessions on one project, and how the plan keeps them apart.
 - [references/checklist.md](references/checklist.md): day-one and weekly checklists.
 
+Related: `checked-research` has two rules of the same form for `rules/research.md` (a mark before the run; no number without its row), and `study-with-an-assistant`
+the guide for an assistant that answers a member and changes nothing.
+
 Origin: the NAND Capstone 2026 Winter team site.

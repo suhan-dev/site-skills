@@ -1,0 +1,84 @@
+{
+  "limit": 15,
+  "path": [
+    {
+      "id": "question",
+      "en": {"title": "The question", "goal": "What a rod can tell about a metal"},
+      "ko": {"title": "질문", "goal": "막대가 금속에 대해 말해 주는 것"},
+      "items": [
+        {
+          "id": "why-a-rod",
+          "to": "research/path/01-why-a-rod.md",
+          "en": {"title": "Why a rod", "text": "What we ask, and why the answer is not one division"},
+          "ko": {"title": "왜 막대인가", "text": "묻는 것, 그리고 나눗셈 한 번으로 끝나지 않는 까닭"},
+          "check": [
+            {
+              "en": "Why is one division not enough?",
+              "ko": "나눗셈 한 번으로 왜 안 되는가?",
+              "answer": {"en": "Temperature is lost before the rod begins, and heat leaves at the side.", "ko": "막대가 시작되기 전에 온도가 떨어지고, 열이 옆면으로 빠져나갑니다."},
+              "to": "research/path/01-why-a-rod.md",
+              "part": ["Why it is hard"]
+            }
+          ]
+        },
+        {"as": "chapter-rod"}
+      ]
+    },
+    {
+      "id": "bench",
+      "en": {"title": "On the bench", "goal": "The size of both faults, and what helped"},
+      "ko": {"title": "실험대에서", "goal": "두 결함의 크기, 그리고 효과가 있었던 것"},
+      "items": [
+        {
+          "id": "first-run",
+          "to": "report/2027-01-12_first-run/report.md",
+          "part": ["Result"],
+          "en": {"title": "The first run", "text": "Both faults at their full size"},
+          "ko": {"title": "첫 측정", "text": "본래 크기로 드러난 두 결함"}
+        },
+        {
+          "id": "sleeve",
+          "to": "report/2027-01-19_foam-sleeve/report.md",
+          "part": ["How the loss is found", "Result"],
+          "en": {"title": "The foam sleeve", "text": "Most of the loss at the side is gone"},
+          "ko": {"title": "폼 슬리브", "text": "옆면의 손실이 대부분 사라졌습니다"},
+          "detail": [
+            {
+              "id": "limits",
+              "to": "report/2027-01-19_foam-sleeve/report.md",
+              "part": ["What it does not say"],
+              "en": "What it does not say",
+              "ko": "이 측정이 말하지 않는 것"
+            }
+          ],
+          "check": [
+            {
+              "en": "What does the sleeve change in the length of the sag?",
+              "ko": "처짐의 길이에서 슬리브가 바꾸는 것은 무엇인가?",
+              "answer": {"en": "Only the loss coefficient h. It gets smaller, so the length gets longer and the profile straighter.", "ko": "손실 계수 h뿐입니다. h가 작아지면 길이가 길어지고 곡선이 곧아집니다."},
+              "to": "report/2027-01-19_foam-sleeve/report.md",
+              "part": ["The curve"]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "topics": [
+    {
+      "id": "side",
+      "en": {"title": "Loss at the side"},
+      "ko": {"title": "옆면의 손실"},
+      "items": [
+        {
+          "id": "chapter-rod",
+          "to": "#theory/heat/h1-heat-flow-in-a-rod",
+          "minutes": 5,
+          "en": {"title": "Heat flow in a rod", "text": "The two equations behind every profile"},
+          "ko": {"title": "막대 속의 열 흐름", "text": "모든 온도 곡선 뒤에 있는 두 식"}
+        }
+      ]
+    }
+  ],
+  "ways": []
+}

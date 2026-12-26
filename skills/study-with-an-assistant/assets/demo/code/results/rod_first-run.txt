@@ -1,0 +1,5 @@
+rod: copper, 200 mm, 10 mm; heater 4.00 W; room 21.4 C; no grease, no sleeve
+thermometers at 10 55 100 145 190 mm: 61.92 52.31 44.87 39.40 35.76 C
+step at the hot end 7.2836 K
+heat at the cold end 1.8552 W, lost on the way 53.62 %
+seed of the resampling 11, 2000 draws: lost on the way 51.9 to 55.4 %

@@ -37,6 +37,7 @@ The name of the page is **Catch up** / **연구 따라잡기**, everywhere. It i
 - Not a course with grades: there is no score, no percent, no deadline and no ranking, on purpose.
 - Not for a handful of documents. A list of links does that.
 - Not for public sites: progress is visible to every signed-in member.
+- Members who study here ask an assistant about what they read: **`study-with-an-assistant`** reads the same list and lets it answer right.
 
 ## What you get
 

@@ -1,0 +1,4 @@
+mark,asked,verdict,found,file,key,plan
+S1,"sleeve of 20 mm, 4 W, grease at both ends: at most 15 % of the heat leaves at the side",met,13.0 %,code/results/rod_foam-sleeve.txt,mark S1,report/2027-01-19_foam-sleeve/report.md
+S2,"the same run: the middle of the rod is at least 5 K warmer than with grease alone",missed,4.6 K,code/results/rod_foam-sleeve.txt,mark S2,report/2027-01-19_foam-sleeve/report.md
+S3,"rod of twice the length, sleeve of 20 mm: at most 30 % of the heat leaves at the side",open,,,,report/2027-01-19_foam-sleeve/report.md

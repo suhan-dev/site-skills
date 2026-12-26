@@ -10,7 +10,7 @@ For an AI assistant (or a person) who has just been handed this repository. Foll
 | 2 | Members: shown name, a permanent lowercase id, a colour (1–11) | file names, calendar colours, who-did-what | Alex `alex` 7, Blair `blair` 10, Casey `casey` 6 |
 | 3 | Team time zone, meeting weekday, first and last date | weeks, the 07:00 day, the record lock | `Asia/Seoul`, Tuesday, 2026-12-22 → 2027-02-23 |
 | 4 | Languages: English only, or English + one more | the EN/KO toggle | English + Korean |
-| 5 | Which features (default: all but the 3D intro; the research graph, AI log and run records only where the team has papers, AI use or simulations to show) | scope | calendar, polls, log, references, reader, reports, catch up, graph, sign-in, app + notifications, chat, AI log, runs, guide |
+| 5 | Which features (default: all but the 3D intro; the research graph, AI log and run records only where the team has papers, AI use or simulations to show; checked research and the guide for assistants only where it writes up results of its own) | scope | calendar, polls, log, references, reader, reports, catch up, graph, sign-in, app + notifications, chat, AI log, runs, guide |
 | 6 | Who signs in: one Google Workspace domain, or any Google accounts on a list | sign-in client audience | only `example.edu` |
 | 7 | GitHub repo (owner/name), Cloudflare account ready, a personal Gmail for the calendar | setup | `example-org/example-lab` |
 | 8 | Who is the site owner (edits site code) and who gets the onboarding tour | ownership, tour | Alex owns; Blair and Casey get the tour |
@@ -45,6 +45,8 @@ user's hand.
 | 21 | `kakao-link-preview` | og tags, picture, version | clears the Kakao cache | the link card is sharp and current |
 | 22 | `scroll-3d-intro` | intro scene (optional, largest) | judges stills | frames pass the quality bar |
 | 23 | `fast-first-screen` | from the third or fourth tab on: tabs that load when they are opened, the head start, the marks, `loading.py` before and after | opens the site on a phone, twice | `loading.py` finds the first screen's scripts in one round; a second visit asks for no script and no style sheet |
+| 24 | `checked-research` | for a team that hands in numbers: the ledger, the marks, the citation check, their tests in `pr-checks`, the way of working in `research/` | says what a mark is worth; starts the session that checks | a number changed in a report alone fails the check; a wrong DOI is named; a mark written after its result is named |
+| 25 | `study-with-an-assistant` | `where.py` set to the folders, the guide filled in, the comparison with the page, a trial of thirty questions | reads some of the answers; tells the members the first sentence | a fresh assistant finds "equation (2)" of a report, contradicts a wrong statement, and says so when the repository has no answer |
 
 The full console walkthrough is `skills/team-site-setup/references/end-to-end.md`.
 

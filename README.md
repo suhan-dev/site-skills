@@ -148,6 +148,16 @@ detail), `assets/` (code to copy, a demo with placeholder data) and `screenshots
 <td><a href="skills/fast-first-screen/SKILL.md"><b>The first screen first</b></a><br><code>fast-first-screen</code><br>A site that has grown opens fast again: the open tab first, the other tabs' code when they are opened, chat and bell after it, the grid before any answer, files that stay in the browser until they change. Measured before and after.</td>
 <td><img src="skills/fast-first-screen/screenshots/grid-1440-light.png" width="260" alt="The first screen first"></td>
 </tr>
+<tr>
+<td>24</td>
+<td><a href="skills/checked-research/SKILL.md"><b>Checked research</b></a><br><code>checked-research</code><br>Every number of a report as a row with its source, searched again on each pull request; every citation against Crossref and DataCite; marks written down before the run, with the order proven by git; and a second session that checks the first. Runs without a site.</td>
+<td></td>
+</tr>
+<tr>
+<td>25</td>
+<td><a href="skills/study-with-an-assistant/SKILL.md"><b>Study with an assistant</b></a><br><code>study-with-an-assistant</code><br>Members ask Claude, Codex or Gemini about what is on their screen: a guide for the assistant that answers, a program that finds the line behind "equation (3)", and a trial with assistants that know nothing. Runs without a site.</td>
+<td></td>
+</tr>
 </table>
 
 Every screenshot on one page: [docs/gallery.md](docs/gallery.md). Design, UI and UX across all skills (tokens with
