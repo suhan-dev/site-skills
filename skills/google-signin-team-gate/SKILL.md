@@ -67,6 +67,8 @@ Do not use it when:
    - ios-webapp-push: `import { tickAllowed } from "../lib/push.js"` and add
      `"/api/push/tick": { header: "X-Push-Tick", allowed: tickAllowed }` to `MACHINE` (the manifest, `sw.js` and
      `/icons/*.png` are already public);
+   - fast-first-screen: `import { markedFile } from "../lib/marked.js"` and add `markedFile` to `REWRITES`; scripts and styles stay
+     behind the sign-in, and in the browser under a mark of their content;
    - kakao-link-preview: `import { ogTags } from "../lib/og-tags.js"` and set `HEAD_EXTRA` as the comment shows.
    The team chat, the shared calendar and `/api/me` need nothing: they read `context.data.user`.
    What the site keeps in the browser for a member goes in `FORGET` (the calendar's `cal_kept*`, the polls'

@@ -39,7 +39,7 @@ def text(title, *heads, words=60, ctx=""):
 
 
 def tree(d):
-    """A list of one stage and one topic: two texts, a story, a report, four notes: an item, a paper written into the list by hand, and two that
+    """A list of one stage and one topic, whose two items the stage names for "Everything": two texts, a story, a report, four notes: an item, a paper written into the list by hand, and two that
     come by their topic in notes.csv, one of them that item. → the root"""
     root = pathlib.Path(d)
     files = {
@@ -53,8 +53,10 @@ def tree(d):
         "notes/2021-hart-side.md": text("The side of a rod", "More", ctx="Ines Quill, Tolo Venn, Rana Hollis · Rods 3 · 2021 · [DOI 10.0000/r.3](https://doi.org/10.0000/r.3)\n\n**One line.**\n\n" + context("en")),
         "notes.csv": "file,topic,evidence,read,org\nn.md,Ends;Sides,model,full text,\n2021-hart-side.md,Ends,model,full text,\np.md,Sides,model,full text,\n",
         "catchup.json": json.dumps({"path": [{"id": "st", "en": {"title": "S", "goal": "G"}, "ko": {"title": "에스", "goal": "목표"}, "items": [
-            {"id": "one", "to": "research/path/one.md", "part": ["Beta"], "detail": [{"to": "research/reports/r.md", "part": ["Result"], "en": "All", "ko": "전체"}], "en": {"title": "One", "text": "t"}, "ko": {"title": "하나", "text": "ㅌ"}},
-            {"id": "cal", "to": "#calendar", "do": "open", "minutes": 2, "en": {"title": "Calendar", "text": "t"}, "ko": {"title": "캘린더", "text": "ㅌ"}}]}],
+            {"id": "one", "to": "research/path/one.md", "part": ["Beta"], "detail": [
+                {"id": "all", "to": "research/reports/r.md", "part": ["Result"], "why": {"en": "The numbers", "ko": "수치"}, "en": "All", "ko": "전체"}], "en": {"title": "One", "text": "t"}, "ko": {"title": "하나", "text": "ㅌ"}},
+            {"id": "cal", "to": "#calendar", "do": "open", "minutes": 2, "en": {"title": "Calendar", "text": "t"}, "ko": {"title": "캘린더", "text": "ㅌ"}},
+            {"as": "story"}, {"as": "note"}]}],
             "ways": [{"id": "way-refs", "en": {"title": "Notes", "goal": "G"}, "ko": {"title": "노트", "goal": "목표"}, "items": [
                 {"id": "way-refs-list", "to": "#refs/papers", "do": "open", "minutes": 2, "en": {"title": "List", "text": "t"}, "ko": {"title": "목록", "text": "ㅌ"}},
                 {"id": "way-refs-how", "to": "research/path/one.md", "en": {"title": "How", "text": "t"}, "ko": {"title": "방법", "text": "ㅌ"}}]}],
@@ -63,7 +65,7 @@ def tree(d):
                 {"id": "note", "to": "references/notes/n.md", "added": "2027-01-31", "rev": 2, "en": {"title": "Note", "text": "t"}, "ko": {"title": "노트", "text": "ㅌ"}}],
                 "papers": [{"id": "quill-2014", "to": "references/notes/p.md", "title": "Filling the gap", "by": "Quill et al.", "venue": "Rods", "year": 2014},
                            {"as": "one", "title": "Rods that sag", "by": "Oster", "year": 2009}]}]}),
-        "catchup-ids.txt": "# ids\none  research/path/one.md\ncal  #calendar\nstory  research/stories/s.md\nnote  references/notes/n.md\nquill-2014  references/notes/p.md\nnote-2021-hart-side  references/notes/2021-hart-side.md\n"
+        "catchup-ids.txt": "# ids\none  research/path/one.md\none--all  research/reports/r.md\ncal  #calendar\nstory  research/stories/s.md\nnote  references/notes/n.md\nquill-2014  references/notes/p.md\nnote-2021-hart-side  references/notes/2021-hart-side.md\n"
             "way-refs-list  #refs/papers\nway-refs-how  research/path/one.md\n- gone  references/notes/gone.md\n",
     }
     for name, body in files.items():
@@ -99,12 +101,15 @@ with tempfile.TemporaryDirectory() as d:
     root = tree(d)
     ok(B.check_catchup(root) == [], "a sound list has no problem", B.check_catchup(root))
     data = B.catchup(root)
-    one, cal = data["path"][0]["items"]
+    one, cal, *named = data["path"][0]["items"]
     story, note = data["topics"][0]["items"]
     ok(one["part"] == [{"n": 2, "en": "Beta", "ko": "베타"}], "a part is the n-th heading, named in both languages", one["part"])
     ok(one["minutes"] == 1 and story["minutes"] == 4 and one["detail"][0]["minutes"] == 4 and cal["minutes"] == 2, "minutes are counted from the words, of the part when there is one",
        (one["minutes"], story["minutes"], one["detail"][0]["minutes"], cal["minutes"]))
     ok(one["rev"] == 1 and note["rev"] == 2 and note["added"] == "2027-01-31" and story["story"] is True and cal["do"] == "open" and "do" not in one, "rev, added, story and do go along")
+    ok(named == [{"as": "story"}, {"as": "note"}], "a stage names what is not on the path, and the item itself stands in its topic", named)
+    ok(one["detail"] == [{"id": "all", "to": "research/reports/r.md", "part": [{"n": 2, "en": "Result", "ko": "결과"}], "minutes": 4, "en": "All", "ko": "전체", "why": {"en": "The numbers", "ko": "수치"}}],
+       "a section in detail has an id, its part, its minutes and one line why", one["detail"])
     papers = data["topics"][0]["papers"]
     ok(papers[0] == {"as": "one", "title": "Rods that sag", "by": "Oster", "year": 2009} and
        papers[1] == {"id": "quill-2014", "to": "references/notes/p.md", "minutes": 1, "title": "Filling the gap", "by": "Quill et al.", "venue": "Rods", "year": 2014, "rev": 1},
@@ -116,8 +121,9 @@ with tempfile.TemporaryDirectory() as d:
     way = data["ways"][0]
     ok(way["id"] == "way-refs" and way["en"]["goal"] == "G" and [(x["id"], x["minutes"], x.get("do")) for x in way["items"]] == [("way-refs-list", 2, "open"), ("way-refs-how", 1, None)],
        "“How to read”: a part for a tab, its places, minutes counted where a text is read", way)
-    ok(B.catchup_ids(root) == ["one", "cal", "story", "note", "quill-2014", "note-2021-hart-side", "way-refs-list", "way-refs-how"],
+    ok(B.catchup_ids(root) == ["one", "cal", "story", "note", "one--all", "quill-2014", "note-2021-hart-side", "way-refs-list", "way-refs-how"],
        "the ids for the server: all that can be ticked, each once, without the retired ones", B.catchup_ids(root))
+    ok(B.catchup_new(root) == [{"id": "note", "rev": 2, "added": "2027-01-31"}], "the small file for the dot: only what has a day or a second version", B.catchup_new(root))
     notes = B.mark_ticks([{"id": "n"}, {"id": "p"}, {"id": "2021-hart-side"}], root)
     ok(notes == [{"id": "n", "tick": "note"}, {"id": "p", "tick": "quill-2014"}, {"id": "2021-hart-side"}], "the note list of References learns the ticks that have another name than note-<id>", notes)
     n = B.copy_texts(root / "out", root)
@@ -156,9 +162,15 @@ broken("a line of Context is missing", "references/notes/n.md: “Context” lac
 broken("a Korean line is missing", "research/reports/r.ko.md: “맥락” lacks the line “우리 연구에서”", lambda r: edit(r / "reports/r.ko.md", "- **우리 연구에서:** Something that was read.\n", ""))
 broken("lines in another order", "has its lines in another order", lambda r: (edit(r / "../references/notes/n.md", "**Who and where:**", "**X:**"), edit(r / "../references/notes/n.md", "**The problem then:**", "**Who and where:**"), edit(r / "../references/notes/n.md", "**X:**", "**The problem then:**")))
 broken("an empty line", "the line “What came out” is empty", lambda r: edit(r / "../references/notes/n.md", "- **What came out:** Something that was read.", "- **What came out:**"))
-broken("an id that is gone", "Item “note” is gone", lambda r: listed(r, lambda d: d["topics"][0]["items"].pop()), 2)
-broken("retired, it may go; its note is a paper of the topic then, under a new id", "Item “note-n” is new", lambda r: (listed(r, lambda d: d["topics"][0]["items"].pop()), edit(r / "catchup-ids.txt", "note  ", "- note  ")))
-broken("a retired id used again", "Item “gone”: this id was retired", lambda r: (listed(r, lambda d: d["topics"][0]["items"][1].update(id="gone")), edit(r / "catchup-ids.txt", "note  ", "- note  ")))
+def drop(d):
+    """The last item of the topic goes, and its name in the stage."""
+    d["topics"][0]["items"].pop()
+    d["path"][0]["items"].pop()
+
+
+broken("an id that is gone", "Item “note” is gone", lambda r: listed(r, drop), 2)
+broken("retired, it may go; its note is a paper of the topic then, under a new id", "Item “note-n” is new", lambda r: (listed(r, drop), edit(r / "catchup-ids.txt", "note  ", "- note  ")))
+broken("a retired id used again", "Item “gone”: this id was retired", lambda r: (listed(r, lambda d: (d["topics"][0]["items"][1].update(id="gone"), d["path"][0]["items"][3].update({"as": "gone"}))), edit(r / "catchup-ids.txt", "note  ", "- note  ")))
 broken("an id that means another text", "Item “note” opened references/notes/old.md and now opens references/notes/n.md", lambda r: edit(r / "catchup-ids.txt", "note  references/notes/n.md", "note  references/notes/old.md"))
 broken("a new id", "Item “fresh” is new: run python3 build_catchup.py --ids", lambda r: listed(r, lambda d: d["path"][0]["items"].append({**d["path"][0]["items"][1], "id": "fresh"})))
 broken("one id twice", "The id “cal” stands at two items", lambda r: listed(r, lambda d: d["path"][0]["items"].append(d["path"][0]["items"][1])))
@@ -169,7 +181,34 @@ broken("a heading that is not there", "has no heading “Gamma”", lambda r: li
 broken("a missing translation in the list", "Item “cal”: “text” is missing in Korean", lambda r: listed(r, lambda d: d["path"][0]["items"][1]["ko"].pop("text")))
 broken("minutes that are guessed", "“minutes” are counted", lambda r: listed(r, lambda d: d["topics"][0]["items"][1].update(minutes=3)))
 broken("a place without minutes", "“minutes” have to be given", lambda r: listed(r, lambda d: d["path"][0]["items"][1].pop("minutes")))
-broken("four reports in detail", "at most three reports in detail", lambda r: listed(r, lambda d: d["path"][0]["items"][0].update(detail=d["path"][0]["items"][0]["detail"] * 4)))
+
+
+def inside(r, **change):
+    """Gives the first item these fields: its sections, its questions, its longer texts."""
+    listed(r, lambda d: d["path"][0]["items"][0].update(change))
+
+
+ALL = {"id": "all", "to": "research/reports/r.md", "en": "All", "ko": "전체"}
+ASK = {"en": "Why?", "ko": "왜?", "answer": {"en": "So.", "ko": "그래서."}, "to": "research/path/one.md", "part": ["Beta"]}
+MORE = {"en": "The note", "ko": "노트", "why": {"en": "The numbers behind it", "ko": "그 수치"}, "to": "references/notes/n.md"}
+broken("a text that no stage names", "Item “note” has no place in “Everything”: name it in the stage where it is read, {\"as\": \"note\"}", lambda r: listed(r, lambda d: d["path"][0]["items"].pop()))
+broken("a stage that names nobody", "there is no item “nobody” in a topic", lambda r: listed(r, lambda d: d["path"][0]["items"].append({"as": "nobody"})))
+broken("a stage that names a text of the path", "there is no item “one” in a topic", lambda r: listed(r, lambda d: d["path"][0]["items"].append({"as": "one"})))
+broken("a name with more than a name", "names the item “note” of a topic, and has no other field", lambda r: listed(r, lambda d: d["path"][0]["items"][3].update(minutes=2)))
+broken("one text in two stages", "The item “note” is named twice", lambda r: listed(r, lambda d: d["path"][0]["items"].append({"as": "note"})))
+broken("a section without an id", "every section in detail has an “id”", lambda r: (inside(r, detail=[{k: v for k, v in ALL.items() if k != "id"}]), edit(r / "catchup-ids.txt", "one--all", "one--None")), 3)
+broken("a section that is new", "Item “one--more” is new", lambda r: inside(r, detail=[ALL, {**ALL, "id": "more"}]))
+broken("a section that is gone", "Item “one--all” is gone", lambda r: inside(r, detail=[{**ALL, "id": "all-2"}]), 2)
+broken("two sections with one name", "two sections are called “all”", lambda r: inside(r, detail=[ALL, ALL]), 2)
+broken("a section with a field of an item", "section “all”: there is no field “rev”", lambda r: inside(r, detail=[{**ALL, "rev": 2}]))
+broken("a section without its Korean line", "section “all”: “why” is missing in Korean", lambda r: inside(r, detail=[{**ALL, "why": {"en": "The numbers"}}]))
+broken("an id that looks like a section", "two hyphens in a row stand between an item and its section", lambda r: (listed(r, lambda d: d["path"][0]["items"][1].update(id="one--cal")), edit(r / "catchup-ids.txt", "cal  #", "one--cal  #")))
+broken("a question in one language", "question 1: the question is missing in Korean", lambda r: inside(r, check=[{"en": "Why?"}]))
+broken("an answer without its source", "question 2: an answer stands with its source", lambda r: inside(r, check=[ASK, {k: v for k, v in ASK.items() if k not in ("to", "part")}]))
+broken("a source that has lost its heading", "Item “one”, question 1: research/path/one.md has no heading “Gamma”", lambda r: inside(r, check=[{**ASK, "part": ["Gamma"]}]))
+broken("a longer text that is not there", "Item “one”, longer text 1: there is no file references/notes/old.md", lambda r: inside(r, more=[{**MORE, "to": "references/notes/old.md"}]))
+broken("a longer text that the site does not have", "references/HOW.md is not under research/ or references/notes/", lambda r: ((r / "../references/HOW.md").write_text("# How\n", "utf-8"), inside(r, more=[{**MORE, "to": "references/HOW.md"}])))
+broken("a longer text with an answer", "longer text 1: there is no field “answer”", lambda r: inside(r, more=[{**MORE, "answer": {"en": "x", "ko": "x"}}]))
 broken("a topic without its story", "Topic “tp”: its first item is its story", lambda r: listed(r, lambda d: d["topics"][0]["items"].reverse()))
 broken("a story that is too short", "a story has about 600 to 900 words", lambda r: (r / "stories/s.md").write_text(text("Story", "First", "Then", words=20), "utf-8"))
 def paper(r, **change):
@@ -200,6 +239,12 @@ with tempfile.TemporaryDirectory() as d:
     root = tree(d)
     listed(root / "research", lambda x: x["path"][0]["items"].append({**x["path"][0]["items"][1], "id": "fresh"}))
     ok(B.add_ids(root) == ["fresh"] and B.check_catchup(root) == [], "--ids writes the new id down")
+    inside(root / "research", check=[ASK, {"en": "And now?", "ko": "이제는?"}], more=[MORE, {**MORE, "to": "https://example.org/rods", "part": []}], detail=[ALL, *({**ALL, "id": f"n-{i}", "optional": True} for i in range(5))])
+    x = B.catchup(root)["path"][0]["items"][0]
+    ok(x["check"] == [{"en": "Why?", "ko": "왜?", "answer": {"en": "So.", "ko": "그래서."}, "to": "research/path/one.md", "sec": {"en": "beta", "ko": "베타"}}, {"en": "And now?", "ko": "이제는?"}],
+       "a question has its answer, and its source by the address of the heading in each language; a plain one is only a question", x["check"])
+    ok(x["more"] == [{"en": "The note", "ko": "노트", "why": MORE["why"], "to": "references/notes/n.md"}, {"en": "The note", "ko": "노트", "why": MORE["why"], "to": "https://example.org/rods"}], "where it goes deeper: a name, a line why, a place", x["more"])
+    ok([d.get("optional") for d in x["detail"]] == [None] + [True] * 5 and B.add_ids(root) == [f"one--n-{i}" for i in range(5)] and B.check_catchup(root) == [], "any number of sections, optional ones among them, each with an id of its own", B.check_catchup(root))
     listed(root / "research", lambda d: d.update(paperPart=["More"]))
     ok(B.catchup(root)["topics"][0]["papers"][1]["part"] == [{"n": 2, "en": "More", "ko": "더"}], "paperPart: the headings that every paper is read in, unless it names its own", B.catchup(root)["topics"][0]["papers"][1])
     ok(B.words("one two-three `four` [five](http://x.y/z) ![no](a.png)\n```\ncode here\n```\n$$a+b$$ 3.5 K") == 7, "words: links by their text, no code, no pictures",
@@ -222,7 +267,8 @@ for where in (UP / "demo", UP):  # the skill's demo; the repository this was cop
         ok(B.check_catchup(where) == [], f"{where.name}/research is sound", B.check_catchup(where))
         built = where / "data" / "catchup.json"
         if built.exists():
-            ok(json.loads(built.read_text("utf-8")) == B.catchup(where) and json.loads(built.with_name("catchup-ids.json").read_text("utf-8")) == B.catchup_ids(where),
+            ok(json.loads(built.read_text("utf-8")) == B.catchup(where) and json.loads(built.with_name("catchup-ids.json").read_text("utf-8")) == B.catchup_ids(where)
+               and json.loads(built.with_name("catchup-new.json").read_text("utf-8")) == B.catchup_new(where),
                "demo/data is up to date (python3 build_catchup.py --root demo --out demo --no-texts)")
 
 print(f"{'✗' if failed else '✓'} {passed} passed, {failed} failed")

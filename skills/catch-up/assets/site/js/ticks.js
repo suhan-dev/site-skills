@@ -11,15 +11,10 @@
 //                unless somebody ticked something. No answer: again after 5 s, 30 s, then every 5 min, and at once when the connection is back
 // A row is [ms, version]; version 0 = not read after all (kept, so that an older tick of another device does not win).
 // Nothing is drawn here. tools/test-catchup.mjs runs several of these at once, each with a made-up browser, clock and connection.
-const PREFIX = "site_ticks_"; // one key in localStorage for each member; two sites on one address need two words
+import { keyFor, ticksWait } from "./catchup-dot.js"; // the header needs them before the rest of Catch up is there
+export { keyFor, ticksWait };
 const WAIT = 2000, AGAIN = [5e3, 3e4, 3e5], MOST = 200, API = "/api/catchup";
 export const EVERY = 30_000, BACK = 2_000; // a return tells of itself in up to three ways: one question is enough
-export const keyFor = (account) => PREFIX + account;
-
-/** Does this browser hold ticks that the server does not have? For a site that loads Catch up only when it is opened. */
-export function ticksWait(account) {
-  try { const v = JSON.parse(localStorage.getItem(keyFor(account)) || "null"); return !!(v && v.q && Object.keys(v.q).length); } catch (e) { return false; }
-}
 
 // inView: is Catch up on the screen? onChange: somebody's ticks or place changed. onState: status() is another
 export function createTicks({ account, inView = () => true, onChange = () => {}, onState = () => {} }) {
@@ -160,7 +155,7 @@ export function createTicks({ account, inView = () => true, onChange = () => {},
       store();
       later(WAIT);
     },
-    /** Where I am: the item and the heading in it. Goes along with the next ticks, or when the page is left. */
+    /** Where I am: the item, and a word with the row and the heading in it (catchup-data.js packPlace). Goes along with the next ticks, or when the page is left. */
     move(item, head = "") {
       load();
       if (s.at && s.at[0] === item && s.at[1] === head) return;

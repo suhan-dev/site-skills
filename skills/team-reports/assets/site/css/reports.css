@@ -7,6 +7,11 @@
 @media (hover:hover){.rp-meta button:hover{text-decoration:underline;text-underline-offset:2px}}
 .rp-list{display:grid;gap:1px;margin-bottom:18px}
 .rp-list small{display:block;font-size:12px;font-weight:400;color:var(--ink4)}
+/* a source by its number, and the way back from it: the arrow is drawn here, so it is no part of the text */
+.th-doc .src{white-space:nowrap}
+.src-back{display:inline-block;padding:0 8px;text-decoration:none}
+.src-back[hidden]{display:none}
+.src-back::before{content:"\21A9\FE0E"}
 /* a report is wider than a chapter: its tables compare many columns */
 #pane-reports .th-body{max-width:76ch}
 /* with the row "Reports · Runs" above it, the column of contents and every place one jumps to stand lower */
@@ -31,7 +36,7 @@
   :root:has(#pane-reports:not([hidden])){--paper:#fff;--ink:#000;--ink2:#000;--ink3:#333;--ink4:#666;--sep:#bbb;--sep2:#999;--accent:#000;--fill:transparent;color-scheme:light}
   :root:has(#pane-reports:not([hidden])) body{background:#fff}
   :root:has(#pane-reports:not([hidden])) :is(.bar,.foot){display:none}
-  #pane-reports :is(.stick,.th-toc,.th-mtoc,.th-pn,.rp-meta button,.rp-meta a){display:none}
+  #pane-reports :is(.stick,.th-toc,.th-mtoc,.th-pn,.rp-meta button,.rp-meta a,.src-back){display:none}
   #pane-reports .th-layout{display:block}
   #pane-reports .th-body{max-width:none}
   .main:has(>#pane-reports:not([hidden])){max-width:none;padding:0}

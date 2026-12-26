@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Reports → reports.json for the Reports tab. Standard library only.
 
-    python3 build_reports.py --src report --out dist --repo {{REPO}}     # dist/data/reports.json, reports-ko.json, figures in dist/repo/report/…
+    python3 build_reports.py --src report --out dist --repo {{REPO}}     # dist/data/reports.json, dist/data/reports/, the Korean ones, figures in dist/repo/report/…
     python3 build_reports.py --src report --out dist --check             # and fail on a broken report folder
     python3 build_reports.py --src assets/demo/report --out assets/demo --base / --no-images      # the demo
 
@@ -17,9 +17,10 @@ Folder shape (references/writing.md):
     - Status: draft                          draft or final
     - Authors: Alex, Blair
 
-reports.json: {"root", "base", "repo", "branch", "reports": [{"id", "dir", "title", "date", "status", "authors", "md", "ko": true}]},
+reports.json: {"root", "base", "repo", "branch", "reports": [{"id", "dir", "title", "date", "status", "authors", "ko": true}]},
 the texts to begin with first (--first), then the final report, then the newest.
-reports-ko.json, a file of its own, which a page in English never loads: {"<id>": {"title", "status", "authors", "md"}}.
+reports/<id>.json: {"md": the text}. One file for each report: opening one does not wait for all of them.
+reports-ko.json and reports-ko/<id>.json, the same in Korean, which a page in English never loads: {"<id>": {"title", "status", "authors"}}.
 
 --hide-tab dist/index.html leaves the tab out of the header until the first report is there. --new-since 7 prints the reports of
 the last seven days as JSON, for a list of what is new.
@@ -157,6 +158,21 @@ def hide_tab(page):
     page.write_text(html.replace(mark, mark + " hidden", 1), "utf-8")
 
 
+def put_texts(folder, texts):
+    """One file for each text, <folder>/<id>.json: {"md": …}, so that opening one does not wait for all of them (load.js textsOf).
+    What was written there before goes first: a text that was taken out must not stay on the site."""
+    for old in folder.rglob("*.json"):
+        old.unlink()
+    for k, md in texts.items():
+        f = folder / f"{k}.json"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps({"md": md}, ensure_ascii=False, separators=(",", ":")), "utf-8")
+
+
+def bare(x):
+    return {k: v for k, v in x.items() if k != "md"}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--src", default="report", help="the folder with the reports")
@@ -180,8 +196,10 @@ def main():
     rows, ko = reports(src, root, a.first), reports_ko(src)
     (out / "data").mkdir(parents=True, exist_ok=True)
     put = lambda name, d: (out / "data" / name).write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), "utf-8")
-    put("reports.json", {"root": root, "base": base, "repo": a.repo, "branch": a.branch, "reports": rows})
-    put("reports-ko.json", ko)
+    put("reports.json", {"root": root, "base": base, "repo": a.repo, "branch": a.branch, "reports": [bare(r) for r in rows]})
+    put("reports-ko.json", {k: bare(x) for k, x in ko.items()})
+    put_texts(out / "data" / "reports", {r["id"]: r["md"] for r in rows})
+    put_texts(out / "data" / "reports-ko", {k: x["md"] for k, x in ko.items()})
     imgs = 0 if a.no_images else copy_images(src, out / base.strip("/") / root)
     if a.hide_tab and not rows:
         hide_tab(pathlib.Path(a.hide_tab))

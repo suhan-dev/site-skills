@@ -9,10 +9,11 @@ and connections.
 | Key in `localStorage` | Holds |
 |---|---|
 | `site_ticks_<member>` | everything about ticks, one object: `read` (everybody's rows, as the server last said), `q` (the queue: what the server does not have yet), `since` (the number of that answer), `issued` (when that answer had been asked for), `own` (one's own number in it), `asked` (when it came), `skew` (the server's clock less this one), `places` (where everybody is), `at` and `moved` (one's own place, and that the server does not have it yet) |
-| `catchup_place:<member>` | the item in the guide, whether the guide is open, the line in the item's text and in the last six other texts |
+| `catchup_place:<member>` | the item or section in the guide, whether the guide is open, the order that was chosen (`order`), the row it was opened in (`row`), the line in its text, in the items that were left for a section, and in the last six other texts |
 | `catchup_seen:<member>` | which items the list has shown, for New |
 
-A row is `[ms, version]`; version 0 means: not read after all. `PREFIX` in `ticks.js` is the word before the member.
+A row is `[ms, version]`; version 0 means: not read after all. `PREFIX` in `catchup-dot.js` is the word before the member. The names of all three keys
+stand there, because the header reads them before the rest of Catch up is loaded.
 
 A tick goes into the queue and shows at once. The queue is sent
 
@@ -84,10 +85,28 @@ member's rows again for nothing.
 
 ## The place
 
-`[item, heading, ms]`: the item in the guide and the heading over the line that is being read, by its English words in both
-languages. It goes along with the next ticks, or when the page is left. The browser keeps the line itself; another
+`[item, word, ms]`: the item or the section in the guide, and one word with the row and the heading over the line that is being read,
+`<row>|<heading>`: `*|What a run is`. The heading is kept by its English words in both languages. The row is `""` for Essentials, `*` for Everything, or the id of the topic, the papers or
+the part of How to read it was opened in. The place goes along with the next ticks, or when the page is left. The browser keeps the line itself; another
 device knows the heading and opens the text there. The later place counts, and a text that is open beside the guide is
 never taken away: the other device's place is taken over on the list.
+
+**The order goes along with the place.** A device that takes the place over has the same order chosen then. A row of a topic leaves the choice as it is. A word without
+a `|` was written before there were two orders; it, a row that is gone and an order that nobody knows change nothing here, and the item goes on where it stands. Neither the server
+nor its table knows about orders.
+
+## Where the button leads
+
+`resume()` in `catchup-data.js`, for the reader and for "Reading next" in the table:
+
+1. Nothing was begun, or the item that was left is read: the first open one of the order chosen.
+2. A stage **before** the one that was left has got something new since: there first, because the later stages build on it. The day of an item
+   (`added`) has no hour and no time zone, so it counts until it is over everywhere (noon UTC of the next day).
+3. Else the place that was left, also in a topic, also an optional section.
+4. It was left in Everything, and Essentials is chosen now: a section stands for its item, and an item off the path for nothing.
+
+`nextOpen()`, after **Read, next** and **Skip**: the next open one of the row, and when the row is through, the first that was skipped. After a section that was opened
+by hand while its item was not read, the item. `null` when nothing is left.
 
 ## Tables
 
@@ -96,7 +115,7 @@ progress      (member, item, done, at, rev)             PRIMARY KEY (member, ite
 progress_last (member, at, place, placed)               PRIMARY KEY (member) WITHOUT ROWID
 ```
 
-Both are made on first use (`store.js` of `cloudflare-free-plan`). `place` is a JSON list, item and heading.
+Both are made on first use (`store.js` of `cloudflare-free-plan`). `place` is a JSON list, the item and the word above.
 
 A site that has kept its ticks in another table takes them over once, in the D1 console, right after the new page was
 opened for the first time (that makes the tables):
@@ -108,11 +127,25 @@ INSERT OR IGNORE INTO progress_last (member, at) SELECT member, max(ts) FROM old
 
 ## Which items there are
 
-The build writes `data/catchup-ids.json`, every id that can be ticked today: the items, the papers and the places of "How to
+The build writes `data/catchup-ids.json`, every id that can be ticked today: the items, their sections (`<item>--<section>`), the papers and the places of "How to
 read". The server takes no
 other name, so the table can't fill up with anything else. An item that is refused leaves the browser's queue for good;
 otherwise it would be sent for ever. Retired ids are not in the list, because nobody can open them any more. While the
 list can't be read the server refuses nothing for good: it answers 503, and the ticks wait.
+
+## The dot, before the rest is loaded
+
+A site that loads a tab's code when the tab is opened has the book icon on every page all the same. `catchup-dot.js` answers what the header needs, without the
+other files and without the list:
+
+| | |
+|---|---|
+| `catchupNew(member)` | is there something New or Updated that this member has not been shown? From `data/catchup-new.json` (id, version and day of what can be marked at all) and from what the browser keeps. No answer: `false` |
+| `catchupBusy(member)` | does the guide stand beside a text here, or do ticks wait to be sent? Then load Catch up at once and call `start()` |
+| `ticksWait(member)` | the second half of that alone |
+
+A tick that was made on another device is not known before Catch up has asked the server. Until then the dot may stand for something that was read
+there; `start()` corrects it.
 
 ## What a day costs
 
@@ -149,8 +182,8 @@ run 50 queries for one request, and this takes ten at most.
 
 | Request | Answer |
 |---|---|
-| `GET /api/catchup`, `GET /api/catchup?since=N` | `{ me, now, since, read: { member: { item: [ms, rev] } }, at: { member: number }, places: { member: [item, heading, ms] } }` |
-| `POST /api/catchup` with `{ member, since, ticks: [[item, ms, rev]], place: [item, heading, ms] }`, one of the two may be missing | the same, and `got: { item: [ms, rev] }`, what the table now holds for these items, and `refused: [item]` |
+| `GET /api/catchup`, `GET /api/catchup?since=N` | `{ me, now, since, read: { member: { item: [ms, rev] } }, at: { member: number }, places: { member: [item, word, ms] } }` |
+| `POST /api/catchup` with `{ member, since, ticks: [[item, ms, rev]], place: [item, word, ms] }`, one of the two may be missing | the same, and `got: { item: [ms, rev] }`, what the table now holds for these items, and `refused: [item]` |
 | no signed-in member | 401 `auth` |
 | `member` in the body is not the signed-in member | 409 `member`: the ticks stay in the browser for their owner |
 | no change at all, or more than 200 | 400 `ticks` |

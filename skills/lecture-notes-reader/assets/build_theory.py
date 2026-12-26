@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Chapters → theory.json for the Theory tab and the lecture-notes reader. Standard library only.
 
-    python3 build_theory.py --src theory --out dist                 # dist/data/theory.json + figures in dist/repo/theory/…
+    python3 build_theory.py --src theory --out dist                 # dist/data/theory.json, dist/data/theory/, figures in dist/repo/theory/…
     python3 build_theory.py --src theory --out dist --check         # and fail on a broken chapter folder
     python3 build_theory.py --src assets/demo/theory --out assets/demo --base / --no-images   # the demo
 
@@ -13,11 +13,13 @@ Folder shape (see references/authoring.md):
 
 theory.json:
     {"root": "theory", "base": "/repo/", "repo": "owner/name", "branch": "main",
-     "sections": [{"id", "title", "short", "chapters": [{"id", "label", "no", "title", "md", "ko": true if translated}]}]}
+     "sections": [{"id", "title", "short", "chapters": [{"id", "label", "no", "title", "ko": true if translated}]}]}
+theory/<part>/<chapter>.json: {"md": the text}. One file for each chapter: opening one does not wait for all of them.
 
 theory-ko.json, a file of its own, which a page in English never loads:
-    {"<part>/<chapter>": {"title", "md": the English chapter with the translated sections in their place, "ko": [their numbers],
+    {"<part>/<chapter>": {"title", "ko": [numbers of the translated sections],
                           "list": [[section number or translated heading, heading number], …]}}
+theory-ko/<part>/<chapter>.json: {"md": the English chapter with the translated sections in their place}
 
 A folder with .ko.md files needs pairs.py (skill bilingual-texts) beside this script.
 """
@@ -171,6 +173,21 @@ def copy_images(src, dest):
     return n
 
 
+def put_texts(folder, texts):
+    """One file for each text, <folder>/<id>.json: {"md": …}, so that opening one does not wait for all of them (load.js textsOf).
+    What was written there before goes first: a text that was taken out must not stay on the site."""
+    for old in folder.rglob("*.json"):
+        old.unlink()
+    for k, md in texts.items():
+        f = folder / f"{k}.json"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps({"md": md}, ensure_ascii=False, separators=(",", ":")), "utf-8")
+
+
+def bare(x):
+    return {k: v for k, v in x.items() if k != "md"}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--src", default="theory", help="the chapters folder (holds sections.json)")
@@ -185,11 +202,14 @@ def main():
     src, out = pathlib.Path(a.src), pathlib.Path(a.out)
     root = (a.root or src.name).strip("/")
     base = "/" + a.base.strip("/") + "/" if a.base.strip("/") else "/"
-    data = {"root": root, "base": base, "repo": a.repo, "branch": a.branch, "sections": theory(src)}
+    sections, ko = theory(src), theory_ko(src)
     (out / "data").mkdir(parents=True, exist_ok=True)
+    put_texts(out / "data" / "theory", {f"{s['id']}/{c['id']}": c["md"] for s in sections for c in s["chapters"]})
+    put_texts(out / "data" / "theory-ko", {k: x["md"] for k, x in ko.items()})
+    data = {"root": root, "base": base, "repo": a.repo, "branch": a.branch,
+            "sections": [{**s, "chapters": [bare(c) for c in s["chapters"]]} for s in sections]}
     (out / "data" / "theory.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), "utf-8")
-    ko = theory_ko(src)
-    (out / "data" / "theory-ko.json").write_text(json.dumps(ko, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    (out / "data" / "theory-ko.json").write_text(json.dumps({k: bare(x) for k, x in ko.items()}, ensure_ascii=False, separators=(",", ":")), "utf-8")
     imgs = 0 if a.no_images else copy_images(src, out / base.strip("/") / root)
     n = sum(len(s["chapters"]) for s in data["sections"])
     print(f"theory.json: {len(data['sections'])} parts, {n} chapters, {len(ko)} of them with Korean sections, {imgs} figures copied")

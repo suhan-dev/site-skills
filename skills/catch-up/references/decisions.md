@@ -97,6 +97,41 @@ source repository. Then the choices that the skill was built on. A reason that t
 - **Before:** a text was painted at its top and then moved to the line that was left.
 - **After:** it is put at its line before the first frame is painted.
 
+### Whoever wanted to read everything had no order (2c26642)
+
+- **Before:** one path for everybody. What was not on it stood in its topic, in an order of its own, and the further sections of a report were links without a
+  tick. Somebody who wanted to read all of it had to go through the topics by hand, and could not see what was left.
+- **After:** a second order over the same stages and the same ticks, chosen beside the main button and changed at any time. "Everything" has every text at its
+  place in the line, and after each one its further sections. The button, the guide and what is left follow the choice; it is kept in the browser and goes to the other devices with the
+  place.
+- **Why:** the ticks say what is read, not why it was read. So one can begin with the essentials, go on with everything, and nothing is read twice *(inferred)*.
+- **In this skill** a stage names a text that is not on the path by the id it has in its topic (`"as"`), a field that papers had already. The source has all items in
+  the stages, with `must` on those of the path. The build here refuses a text of a topic that no stage names.
+
+### What came into an earlier stage was found last (36e03ab)
+
+- **Before:** the main button led to the place that was left. A stage that was added before it was reached only at the end of the list, after all that builds on it. And
+  a stage without a text on the path stood in the essentials as an empty fold.
+- **After:** what came into an earlier stage after one was last here goes first. A stage with nothing on the path is not shown in the essentials, and not in the table.
+- **In this skill** a day counts until it is over everywhere, since the list has no hour and the browsers may stand in several time zones. And only
+  a stage before the place goes first: somebody in the middle of a paper of a topic is not called away.
+
+### Each text was in order, the way from one to the next was not (b432057, 944b99e)
+
+- **Before:** the items stood in stages, with a line under each that said what was in it. Why this one came after that one was written nowhere.
+- **After:** the line of thought was written down first, a table of question, answer and "then". Each item answers the question that the one before it leaves; the whole once
+  without derivations, then the theory, then our own work in the order of its results. Questions with an answer and its source stand under the items. What the line
+  does not need is optional and in neither order.
+- **Second readers** then read it from the first item to the last. What they stopped at was changed in the text at that place, and two items were added where a step was missing.
+- **In this skill** the rules are in [writing.md](writing.md#one-line-of-thought); the reasons for them there are ours *(inferred)*.
+
+### The dot on the icon needed the whole of Catch up (e20b4a0)
+
+- **Before:** the icon's dot was worked out in the page of Catch up. When the tabs' code came to be loaded only when it is opened, the dot would have loaded it on every visit.
+- **After:** a small function beside the site's own settings answers it from what the browser keeps.
+- **In this skill** it is a file of its own, `catchup-dot.js`, with a small file of the build (`catchup-new.json`). Both sides take the rule for New and the names of the kept things from
+  it, so that they can't come to say different things.
+
 ### Two folders of notes for one team (this library)
 
 - **Before:** `catch-up` had its notes in `research/notes/`, `references-library` in `references/notes/`, and the papers of a topic were typed once
@@ -117,14 +152,19 @@ source repository. Then the choices that the skill was built on. A reason that t
 | One page holds every piece of research, on a short path, in a topic or among its papers | A reading list for beginners only | A list of selected texts leaves the rest unread and is out of date after the next report. With a place for everything, the build can refuse what has none. |
 | Seven fixed lines of context in every note and report | A free summary | Fixed lines can be checked, compared and skimmed; a missing reason shows as "not stated" instead of being guessed. |
 | The papers of a topic in a fold of their own, by year, counted apart | Papers between the reports, in the minutes that are left | A hundred papers would make every topic look endless. Whoever wants them finds all of them, in the order in which they came. |
-| What is left counts the path only | The topics and "How to read" too | The path is what everybody reads. "All caught up" has to be within reach. |
+| What is left counts the order that was chosen; the members' table counts the path in both | The topics and "How to read" too; a table that follows the choice | "All caught up" has to be within reach, and whoever chose everything wants to see that. In the table two numbers have to mean the same. |
+| The choice stands beside the main button | A setting, or a third tab | It changes what that button does. Whoever does not need it reads past two words *(inferred)*. |
+| Two orders | Levels, roles or a list that everybody makes | Two words say what one gets. Everything in between is Skip, which costs nothing: what was skipped comes again at the end *(inferred)*. |
+| A stage that is off the path has a `+`, no number | A number that is missing in the essentials | "Stage 3" has to be the same stage for two people who talk about it, and the one who reads the essentials must not look for a stage 2 that is not there. |
+| A question shows its answer on a press, and the answer names its source | A quiz with a score; a question alone | One checks oneself, and what stays open leads back to the place that explains it. Nobody else learns of it. |
+| "Where this goes deeper" are links, sections have ticks | Ticks on both | A tick says that a part of this study is read. The same later text would be counted under every item that points to it. |
 | "Done, next" where nothing is read | "Read, next" everywhere | A video or a set-up is not read, and a button that says so is not believed. |
 | A story for each topic, told in order of time | A table of papers | People follow a question better than a list. It also shows where our own work enters. |
 | Reading on the site, with a guide that stays | A checklist that links away | Every link away is a place where somebody stops. The guide knows the way back. |
 | The way back goes to the line, kept as heading, block and fraction | A scroll position in pixels | Pixels are wrong after a change of language, of the window or when a picture arrives late. In the same window the fraction gives the same pixel. |
 | Another device gets the item and the heading, by its English words | The line itself, or the number of the heading | A line means nothing on another screen, and a number is wrong as soon as a section is added. |
 | A link in a text never moves the guide; an item's own address does | The guide follows whatever is open | Following a reference is a detour, and one wants to come back from it. |
-| A report opened "in detail" keeps the item's guide and turns its main button into the way back | A back link at the top of the report | One is at the end of a long report when one needs it, and the button is where it always is. |
+| A section "in detail" has a tick, and the guide goes along to it; its button says "Read, back" while the item is not read, and leads to the line that was left | The guide stays at the item and shows only the way back (so it was before the two orders) | In "Everything" the sections are steps like the others, so they need a place and a tick. One is at the end of a section when one needs the way back, and the button is where it always is. |
 | Ticks stand in the browser first and are sent later, together | A request for each tick, with an error when it fails | Reading happens on trains. A tick that shows at once and is never lost needs no error message, only a quiet line. |
 | The later change stays, by the server's clock, and a tick that is taken back is kept as a row | The last request to arrive stays; the row is deleted | A phone that comes back online after hours must not undo what was changed on the laptop since. |
 | A number for each member that grows with every change, across all members | Asking for ticks later than a time | A tick made offline at 9:00 that arrives at 11:00 would never reach the pages that had already asked at 10:00. |

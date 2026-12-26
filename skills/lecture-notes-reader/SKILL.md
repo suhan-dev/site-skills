@@ -50,7 +50,7 @@ Do not use it when:
 | `assets/site/css/reader.css` | The reader: layout at three widths, contents, title, text, equations, figures, phone bar and sheet, print. |
 | `assets/site/css/theory.css` | The Theory tab. |
 | `assets/lib/reader-route.js` | For the Pages middleware: `/theory/<a>/<b>` → `reader.html` (via `env.ASSETS`, as `/reader`). |
-| `assets/build_theory.py` | Chapters folder → `data/theory.json`, `data/theory-ko.json` (+ figure copies). `--check` enforces the naming rules and that a Korean section matches its English one. Standard library only; with `.ko.md` files it needs `pairs.py` of [bilingual-texts](../bilingual-texts/SKILL.md) beside it. |
+| `assets/build_theory.py` | Chapters folder → the lists `data/theory.json` and `data/theory-ko.json`, one file for each text (`data/theory/…`, `data/theory-ko/…`), figure copies. `--check` enforces the naming rules and that a Korean section matches its English one. Standard library only; with `.ko.md` files it needs `pairs.py` of [bilingual-texts](../bilingual-texts/SKILL.md) beside it. |
 | `assets/check_chapters.mjs` | Lints chapters with the pinned KaTeX: parse errors, stray `$`, numbering, unresolved references, captions, images. |
 | `assets/fetch-vendor.sh` | Downloads marked 15.0.12 and KaTeX 0.16.22 (MIT) from npm into `vendor/`. Not committed. |
 | `assets/demo/` | Three sample chapters in two parts, one of them half in Korean and one whole, a Theory tab host page, `serve.mjs` (static server with the reader rewrite), `test-reader.mjs` (77 browser checks), `test-words.mjs` (7 checks of the words, no browser), `shoot-print.mjs`. |
@@ -62,7 +62,8 @@ Do not use it when:
    reader needs both stylesheets and all six scripts: words, the page held behind the contents sheet, nothing that springs at
    an end, what stands there when the chapters did not come, Copy link.
 2. **Copy the code.** `assets/site/js/*` → `site/js/`, `assets/site/css/*` → `site/css/`, `assets/site/reader.html`
-   → `site/reader.html`. Replace `{{SITE_NAME}}` in `reader.html`.
+   → `site/reader.html`. Replace `{{SITE_NAME}}` in `reader.html`. A site with `references-library` or `weekly-research-log`
+   has an `md.js` already: keep the one of `references-library`, which serves all three. The one here lacks what the log imports.
 3. **Get the libraries.** `bash assets/fetch-vendor.sh site` puts `vendor/marked/marked.esm.js` and `vendor/katex/`
    under `site/`. Check the two files exist; `md.js` imports `/vendor/marked/marked.esm.js` and loads
    `/vendor/katex/katex.min.js` on first use.
@@ -70,7 +71,7 @@ Do not use it when:
    `assets/demo/theory/` and read [references/authoring.md](references/authoring.md).
 5. **Build the data.** In the site build (Cloudflare Pages build command), run
    `python3 build_theory.py --src theory --out dist --repo <owner>/<repo> --check` after copying `site/` to `dist/`.
-   Check `dist/data/theory.json` exists and `dist/repo/theory/<part>/figures/` holds the figures.
+   Check `dist/data/theory.json` and `dist/data/theory/<part>/<chapter>.json` exist and `dist/repo/theory/<part>/figures/` holds the figures.
 6. **Route the reader.** Put `assets/lib/reader-route.js` in `lib/` (not `functions/`, where it would become a route).
    With no other middleware: `functions/_middleware.js` = `export { onRequest } from "../lib/reader-route.js";`. Behind
    the sign-in gate (`google-signin-team-gate`), add `readerRewrite` to the gate's `REWRITES`, so it runs for signed-in
@@ -138,7 +139,7 @@ bash assets/fetch-vendor.sh                                       # once
 python3 assets/build_theory.py --src assets/demo/theory --out assets/demo --base / --no-images --check
 node assets/check_chapters.mjs assets/demo/theory                 # 3 chapters and 2 Korean versions, 0 issues
 node assets/demo/test-words.mjs                                   # 7 passed, 0 failed
-node assets/demo/test-reader.mjs                                  # 77 checks passed (needs Playwright, about 20 s)
+node assets/demo/test-reader.mjs                                  # 82 checks passed (needs Playwright, about 20 s)
 node assets/demo/serve.mjs 8123                                   # then open the two addresses below
 ```
 

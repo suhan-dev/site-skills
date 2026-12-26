@@ -43,7 +43,8 @@ Contents
 | `#reports/<folder>/ko`, `/en` | this text in one language, whatever the site's; a press on EN \| KO takes it out |
 | `#reports/runs…` | the second page of the tab, if the site has one |
 
-A press on a section, an equation or a figure scrolls there and leaves the address alone.
+A press on a section, an equation, a figure or a source `[2]` scrolls there and leaves the address alone. At the source stands an arrow
+(↩, drawn by the CSS, 8 px of room on both sides) that leads back to the sentence and then goes away.
 
 ## States
 
@@ -51,6 +52,7 @@ A press on a section, an equation or a figure scrolls there and leaves the addre
 |---|---|
 | Loading | "Loading" after half a second |
 | Not loaded | "Couldn't load this." and **Try again**; asks again by itself when the connection is back |
+| The next report takes longer | the one before stays; after 0.3 s it fades to 40 % within 0.2 s, and comes back full with the new text |
 | No report | "No reports yet."; on a built site the tab is not there at all |
 | No Korean version | the English text with `lang="en"`, and "Korean version to come" in the line under the title |
 

@@ -3,7 +3,8 @@
 Somebody who opens Catch up wants to follow the research as somebody's work: who had which problem, what they knew,
 what they tried and why, what came out, what the next ones did with it, and where our own work stands in that line.
 Three kinds of text carry this: the **Context** of every note and report, the **story** of each topic, and the short
-texts of the **path**. A fourth, **How to read**, is a few sentences on where to begin in the other tabs.
+texts of the **path**. A fourth, **How to read**, is a few sentences on where to begin in the other tabs. What joins them is the
+[order](#3-the-path-and-the-order-of-everything): one line of thought from the first question to what is open.
 
 Everything below is invented: the field, the people, the papers and the numbers. The whole invented project is in
 `assets/demo/`, in English and Korean: the paper notes in `references/notes/`, everything else in `research/`.
@@ -126,11 +127,49 @@ that, and the ends looked perfect: they had been polished until one could see on
 열을 얼마나 잘 나르는지 쟀다. 두 값은 최대 30 %나 달랐다. 금속으로는 설명할 수 없었고, 끝면은 완벽해 보였다. 얼굴이 비칠 만큼 연마한 면이었다.
 ```
 
-## 3. The path
+## 3. The path, and the order of everything
 
-A few short texts that everybody reads, in stages. A stage has a goal in one line: what one can say after it. The path
+The path is a few short texts that everybody reads, in stages. A stage has a goal in one line: what one can say after it. The path
 stays under an hour (`"limit"` in the list, in minutes). Something new for everybody takes the place of something
 else.
+
+The same stages carry a second order. The reader chooses beside the main button, and the ticks are the same in both:
+
+| Order | What stands in it |
+|---|---|
+| **Essentials** / 필수만 읽기 | the items that are written in the stages |
+| **Everything** / 전부 읽기 | these, and at their place the items of the topics that a stage names (`{"as": "grease-or-foil"}`); after each item its sections in detail that are not optional |
+
+A stage may hold nothing but names: it is there for whoever reads everything, has a `+` in place of a number, and is not shown in Essentials.
+The build refuses an item of a topic that no stage names, because "Everything" would leave it out without a word. A topic
+that rests is in no order, and the papers of a topic neither: they are looked up, not read through.
+
+### One line of thought
+
+An order is good when nobody asks "why this now?". So write the line before the list, as a table (`research/_chain.md`; the page does not
+show it). The demo has its own: `assets/demo/research/_chain.md`.
+
+| Item | Question | Answer | Then |
+|---|---|---|---|
+| `straight-or-sagging` | Which shape does each fault have? | A step at the end is the contact, a sag in the middle the side | What does our own rod show? |
+| `first-run` | How large are the two? | A step of 7.3 K, and 54 % of the heat gone | One change at a time: first the ends |
+
+1. **Every item is a question that follows from the answer before it.** When the column "Then" can't be written, the item stands in the wrong
+   place, or one is missing.
+2. **The whole once, short, before the grounds.** The first stage says what is asked, what is known today and what is open, without derivations. Whoever
+   stops after it knows where the project stands.
+3. **Theory before our own work.** Where a rule comes from stands before the first report that uses it, and what others found before what we did with it.
+4. **Our work in the order in which the results were found**, not by topic and not by author: each report was the answer to the one before.
+5. **A word, a symbol and a unit are explained where they are used first**, in the text that everybody has read. When an item moves, these places move too.
+6. **The path holds without the rest.** An item of the path never leans on one that only "Everything" has, nor on a section in detail.
+7. **Optional is what the line does not need**: the same numbers once more, an older version, a side way. It has `"optional": true`, stands in neither order,
+   and is opened by hand.
+
+**A second reader.** Before an order is given to the team, one or two people (or assistants) who did not write it read it from the first item to the last,
+once in each order, and write down every place where they stopped: a word used before it was explained, a number without its
+condition, a step from one item to the next that they could not make, a question whose source does not answer it. Each of these is **mended in the
+text, at the place where they stopped**. A footnote, a glossary or one more item in front only moves the stop. Then the line of
+thought is read once more, since the mended text may answer the next question already.
 
 ## 4. An item of the list
 
@@ -139,27 +178,66 @@ topic has its items, the story first and then the reports of our own, and its pa
 
 ```json
 {"id": "first-run", "to": "research/reports/2027-01-08-first-profile.md", "part": ["What came out", "What it decided"], "rev": 2,
- "detail": [{"to": "research/reports/2027-01-08-first-profile.md", "en": "The whole report", "ko": "보고서 전체"}],
- "check": [{"en": "How much of the heat is lost on the way?", "ko": "열의 얼마가 도중에 새는가?"}],
+ "detail": [{"id": "measured", "to": "research/reports/2027-01-08-first-profile.md", "part": ["How it was measured"],
+             "en": "How it was measured", "ko": "측정 방법", "why": {"en": "What every later run has to keep the same", "ko": "이후 측정이 똑같이 지켜야 할 조건"}},
+            {"id": "first-sag", "to": "references/notes/2009-oster-rods-that-sag.md", "part": ["Context"], "optional": true,
+             "en": "Who saw the sag first", "ko": "처짐을 처음 본 사람"}],
+ "check": [{"en": "Why were the ends treated before the side?", "ko": "왜 옆면보다 끝을 먼저 다루었는가?",
+            "answer": {"en": "Grease takes ten minutes, and only one thing is changed at a time.", "ko": "그리스는 10분이면 되고, 한 번에 하나만 바꾸기 때문입니다."},
+            "to": "research/reports/2027-01-08-first-profile.md", "part": ["What it decided"]}],
  "en": {"title": "The first profile", "text": "Both faults at their full size: 7.3 K and 54 %"},
  "ko": {"title": "첫 온도 분포", "text": "본래 크기로 드러난 두 결함: 7.3 K와 54 %"}}
 ```
 
 | Field | |
 |---|---|
-| `id` | small letters, digits, hyphens. The ticks hang on it: it never changes and is never used again. `research/catchup-ids.txt` keeps all that were ever given out |
+| `id` | small letters, digits, single hyphens. The ticks hang on it: it never changes and is never used again. `research/catchup-ids.txt` keeps all that were ever given out |
 | `to` | a Markdown file of the repository, a page of the site (`#theory/…`) or an address (`https://…`) |
 | `do` | left out where something is read. `watch` (a video), `open` (a place on the site to look around), `try` (a set-up): the button says `Done, next` / `완료, 다음`, and the word stands before the minutes |
 | `part` | headings of the English file, when only a part is to be read. The Korean ones are found by their place in the row, so both files have the same headings in the same order |
-| `en`, `ko` | `title`, and `text`: one line that says what it is, a noun phrase. No urging ("read this first"), no promise |
-| `detail` | up to three longer reports for those who want more: `to`, `part`, and their name in both languages |
-| `check` | questions whose answer stands in the text (optional) |
+| `en`, `ko` | `title`, and `text`: one line that says what it is, a noun phrase, or the question of the line of thought that it answers; one of the two through the whole list. No urging ("read this first"), no promise |
+| `detail` | the further sections of the same study, in the order in which they are read ([below](#in-detail)) |
+| `check` | questions to check oneself, with answer and source ([below](#questions-to-check)) |
+| `more` | where this goes deeper: longer texts behind the item ([below](#where-this-goes-deeper)) |
 | `minutes` | only for a page of the site or an address. For a text they are counted from its words |
 | `added` | the day it came. Left out for what was there when Catch up began: those items are never "New" |
 | `rev` | 1 when it is left out. Goes up when the content really changed (another number, another conclusion), not for a comma: everybody who has read it sees "Updated" |
 | `story` | `true` for the first item of a topic |
 
-A topic with `"rest": true` stands last, in grey.
+A topic with `"rest": true` stands last, in grey, and in neither order.
+
+### In detail
+
+What everybody needs of a long report goes into `part`. The rest of it, and what else belongs to the same study, are sections:
+
+| Field | |
+|---|---|
+| `id` | its name under the item. The tick is kept as `<item>--<id>`, so it never changes either; `--ids` writes it down |
+| `to`, `part`, `minutes` | as for an item |
+| `en`, `ko` | its name |
+| `why` | one line on what one gets from it. Left out when the name says it |
+| `optional` | `true`: in neither order, marked **Optional** / 선택, opened by hand |
+
+Any number is allowed. The address of the n-th is `#catchup/<item>/<n>`; it changes with the order, the tick does not.
+
+### Questions to check
+
+Two to four for an item that carries an argument, none for one that is only looked at.
+
+- **The answer stands in a text that the reader has read by then**, and `to` with the first heading of `part` leads to it: the same text, or an earlier one. The
+  build checks that the heading is there.
+- The answer is one or two sentences, with its number. Korean: 합니다.
+- Ask for a reason or a comparison ("Why were the ends treated before the side?"), not for a word or a date.
+- A question whose answer stands nowhere shows a gap in the text. Mend the text.
+- A question for the discussion has no answer in a text. It stands without `answer` and `to`, and the page shows it as it is.
+
+Nothing is scored, and an opened answer is told to nobody.
+
+### Where this goes deeper
+
+`more` names the places that carry the grounds of an item, above all from the first stage to the later ones: `to`, the heading in `part`, a name in both languages, and
+`why`, one line on what stands there. They are links like any other: they have no tick, count nowhere, and the guide stays where it is. What
+belongs to the study itself is a section, not a link.
 
 **The papers of a topic** need no list. The topic names topics of `references/notes.csv`, and every note whose first topic is
 one of them stands in it, under the id `note-<file name>`:
@@ -229,7 +307,9 @@ read" does, with a part for each tab that the path does not teach, and two to si
 ## 6. New research
 
 A new note or report comes with its place in the same pull request, and with its Context: a paper by its line in
-`references/notes.csv`, a report as an item, or a line in the `detail` of one. Then:
+`references/notes.csv`, a report as an item of its topic that a stage names, or as sections in the `detail` of one. Its line in `research/_chain.md` comes
+first: which question does it answer, and does the next item still follow? When a stage that somebody has passed gets something new, the main button leads there
+first ([progress.md](progress.md#where-the-button-leads)). Then:
 
 ```bash
 python3 build_catchup.py --ids      # writes the new id into research/catchup-ids.txt

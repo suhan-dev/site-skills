@@ -1,5 +1,5 @@
 // Browser checks of the calendar on the demo page: what shows at once and is taken back, what was typed and not saved, an event that
-// is only read, the end that follows the start, to-dos on their day, the next event on a phone, the kept answer.
+// is only read, the end that follows the start, to-dos on their day, the next event on a phone, the kept answer, the first opening.
 //   node assets/demo/test-page.mjs        (Playwright; serves the library's root itself, on a free port)
 // The rules without a page (evrules.js), the server and the words: tools/test-calendar.mjs, which needs no browser.
 import assert from "node:assert/strict";
@@ -237,6 +237,19 @@ try {
   await p.waitForFunction(() => window.demoCal.state.mode === "error");
   eq([await blocks(p, "Office hours"), /^As of /.test(await text(p, "#sync")), await seen(p, "#cal-banner")], [1, true, true], "without a connection the events stay, with their time and the reason");
   await ctx.close();
+
+  section("The very first opening");
+  p = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  p.on("pageerror", (e) => errors.push(e.message));
+  await p.goto(BASE + "&slow=1200");
+  await p.waitForFunction(() => document.querySelector("#cal-grid [data-wcol]"));
+  const line = () => p.evaluate(() => { const b = document.querySelector("#next-line"); return [b.disabled, Math.round(b.getBoundingClientRect().height)]; });
+  const [off, high] = await line();
+  eq([await p.$$eval("#up-list .up-wait", (l) => l.length), await p.$$eval("#up-list .up-empty", (l) => l.length), await p.$$eval("#cal-grid [data-ev]", (l) => l.length)], [4, 0, 0], "the grid stands before the server answers, and Upcoming keeps its room and does not say that nothing is planned");
+  eq([off, high > 30], [true, true], "the line for the next event keeps its place on a phone");
+  await p.waitForFunction(() => window.demoCal.state.mode === "live");
+  eq([await line(), await p.$$eval("#up-list .up-wait", (l) => l.length)], [[false, high], 0], "and has the same height with the event in it");
+  await p.close();
 
   section("One screen");
   for (const [w, h] of [[1440, 900], [1280, 720]]) for (const v of ["week", "month"]) {

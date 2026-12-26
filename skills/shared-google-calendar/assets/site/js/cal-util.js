@@ -55,9 +55,10 @@ function signedOut() {
   location.reload();
 }
 
-// fetch JSON from our own API. A 401 {error:"auth"} means the sign-in expired.
-export async function api(path, opts = {}) {
-  const r = await fetch(path, { credentials: "same-origin", ...opts, headers: { "Content-Type": "application/json", ...(opts.headers || {}) } })
+// fetch JSON from our own API. A 401 {error:"auth"} means the sign-in expired. boot: a question that the page may have asked
+// already, while the scripts were still on their way (fast-first-screen, head-start.html): then its answer is taken, once.
+export async function api(path, { boot = false, ...opts } = {}) {
+  const r = await ((boot && window.siteEarly && window.siteEarly(path)) || fetch(path, { credentials: "same-origin", ...opts, headers: { "Content-Type": "application/json", ...(opts.headers || {}) } }))
     .catch((e) => { throw Object.assign(new Error((e && e.message) || "Offline."), { code: "offline", name: (e && e.name) || "Error" }); }); // no answer at all
   let d = null;
   try { d = await r.json(); } catch (e) { /* no body */ }

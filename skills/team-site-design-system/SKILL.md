@@ -86,6 +86,9 @@ longer than the window, and a header that stays one row on desktop and two rows 
     }
     ```
 
+    Long texts are files of their own: `const text = textsOf("reports")`, then `await meanwhile(host, text(id))`. The one before stays,
+    paler, until the next is there.
+
 12. Run the self-check below at every width before merging.
 
 ## Rules

@@ -62,6 +62,19 @@ class Reports(unittest.TestCase):
         self.assertTrue((self.root / "dist/repo/report/final/figures/rod.svg").exists())
         self.assertEqual(json.loads((self.root / "dist/data/reports-ko.json").read_text("utf-8")), {})
 
+    def test_each_text_is_a_file_of_its_own(self):
+        self.put("final", TEXT.format(title="최종", date="2026-03-20").replace("Words.", "글."), "report.ko.md")
+        self.run_it()
+        get = lambda f: json.loads((self.root / "dist/data" / f).read_text("utf-8"))
+        self.assertFalse(any("md" in r for r in get("reports.json")["reports"]) or "md" in get("reports-ko.json")["final"], "the lists hold no text")
+        self.assertEqual(sorted(p.stem for p in (self.root / "dist/data/reports").iterdir()), sorted(r["id"] for r in get("reports.json")["reports"]))
+        self.assertTrue(get("reports/final.json")["md"].startswith("Words."))
+        self.assertTrue(get("reports-ko/final.json")["md"].startswith("글."))
+        (self.src / "final" / "report.md").unlink()
+        (self.src / "final" / "report.ko.md").unlink()
+        self.run_it()
+        self.assertFalse((self.root / "dist/data/reports/final.json").exists(), "a report that was taken out leaves nothing behind")
+
     def test_korean(self):
         self.put("final", TEXT.format(title="최종", date="2026-03-20").replace("## One", "## 하나"), "report.ko.md")
         self.assertEqual(B.reports_ko(self.src)["final"]["title"], "최종")

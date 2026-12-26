@@ -5,7 +5,7 @@
 import { Marked } from "/vendor/marked/marked.esm.js";
 
 let katexP = null;
-function ensureKatex() {
+export function ensureKatex() {
   if (window.katex) return Promise.resolve(window.katex);
   if (!katexP) {
     katexP = new Promise((res) => {

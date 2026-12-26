@@ -31,7 +31,7 @@ import { MAX_LANES, DAY0, off, calToday, place, layoutWeek, packDay, monthLanes,
 import { PREF_PREFIX } from "./cal-config.js";
 
 const POLL_MS = 60_000; // read Google again every minute while the tab is visible
-const BACK = 45, AHEAD = 125, UP_DAYS = 120; // days: the window around today, and how far "Upcoming" looks
+const BACK = 45, AHEAD = 125, UP_DAYS = 120; // days: the window around today (also in the page's head-start script, fast-first-screen), and how far "Upcoming" looks
 const KEPT_V = 1, KEPT_MAX = 400_000, KEPT_DAYS = 14; // the kept answer: its shape, the most characters, how old it may be
 function readKept() {
   try {
@@ -91,7 +91,7 @@ export function createCalendar(ctx) {
 
   async function loadStatus() {
     try {
-      S.status = await api("/api/status");
+      S.status = await api("/api/status", { boot: true });
     } catch (e) {
       S.status = { configured: false, error: e.message, noApi: true };
     }
@@ -119,7 +119,7 @@ export function createCalendar(ctx) {
     const base = { from: addDays(today, -BACK), to: addDays(today, AHEAD) };
     const near = g.start >= base.from && gTo <= base.to;
     const [b, a] = await Promise.all([
-      api(`/api/events?from=${base.from}&to=${base.to}`),
+      api(`/api/events?from=${base.from}&to=${base.to}`, { boot: true }),
       near ? null : api(`/api/events?from=${g.start}&to=${gTo}`),
     ]);
     return { asked, pool: { ...base, at: Date.now(), events: b.events }, far: a ? { from: g.start, to: gTo, events: a.events } : null };
@@ -549,11 +549,16 @@ export function createCalendar(ctx) {
       .slice(0, 7);
     // the open polls come first (group-poll), at most three, so the list keeps its length and the column its height
     const asks = (polls() ? polls().lines() : []).slice(0, 3);
-    $("#up-list").innerHTML = asks.join("") + (up.length ? listItems(up.slice(0, 7 - asks.length)) : asks.length ? "" : `<li class="up-empty">${esc(t("side.none"))}</li>`);
+    const waits = S.mode === "loading" && !S.pool; // nothing is known yet, which is not "nothing is scheduled"
+    $("#up-list").innerHTML = asks.join("") + (up.length ? listItems(up.slice(0, 7 - asks.length)) : asks.length ? "" : waits ? '<li class="up-wait" aria-hidden="true"></li>'.repeat(4) : `<li class="up-empty">${esc(t("side.none"))}</li>`);
 
     // phones: the next event in a line over the calendar, because the list is a screen further down. Drawn from the kept copy too
     const line = $("#next-line"), next = line && nextOf(S.upcoming.filter(visible), today, nowHM());
-    if (line) line.hidden = !next;
+    if (line) {
+      line.hidden = !next && !waits; // while nothing is known it keeps its room: the grid under it stays where it is
+      line.disabled = !next;
+      if (!next) line.innerHTML = "<b>&nbsp;</b>";
+    }
     if (next) {
       line.dataset.ev = next.id;
       line.dataset.st = next.start;

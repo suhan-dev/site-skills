@@ -5,7 +5,8 @@ Code: [`assets/site/js/`](../assets/site/js/).
 
 ## 1. Data
 
-`build_theory.py` reads the chapters folder and writes one file, `data/theory.json`:
+`build_theory.py` reads the chapters folder and writes a list, `data/theory.json`, and every text as a file of its own,
+`data/theory/<part>/<chapter>.json`:
 
 ```json
 {
@@ -13,9 +14,13 @@ Code: [`assets/site/js/`](../assets/site/js/).
   "sections": [
     { "id": "heat", "title": "Heat and Diffusion", "short": "Heat",
       "chapters": [ { "id": "h1-heat-flow-in-a-rod", "label": "H1", "no": 1,
-                      "title": "Sample chapter: Heat flow in a rod", "md": "…Markdown without the # title line…" } ] }
+                      "title": "Sample chapter: Heat flow in a rod" } ] }
   ]
 }
+```
+
+```json
+{ "md": "…Markdown without the # title line…" }
 ```
 
 - `sections` are the parts, in the order of `sections.json`. A part's chapters are in natural file-name order (`h2` before `h10`).
@@ -23,12 +28,14 @@ Code: [`assets/site/js/`](../assets/site/js/).
 - `root` is the chapters folder's path in the repository. Relative links are resolved against `root/<part>`.
 - `base` is where the figures are served. The build copies every image under the folder to `<out><base><root>/…`.
 - `repo` / `branch` (optional) turn links to other repository files into GitHub links. Without them those links are `#`.
-- A chapter with a `.ko.md` beside it also has `"ko": true`. Its Korean text is in a second file, `data/theory-ko.json`:
-  `{"<part>/<chapter>": {"title", "md", "ko", "list"}}`. `md` is the English chapter with the translated sections put in their
-  place, `ko` the numbers of these sections (0 the introduction, 1 the first heading, …) and `list` the same for the reader:
-  `[section number or Korean heading, heading number]`, where a `##` whose `###` are all translated stands for all of them.
-- The whole chapter text ships in the JSON. For a few dozen chapters this is
-  one request with simple caching (`cache: "no-cache"`, so a deploy shows at once). Split it per part if it grows past a few MB.
+- A chapter with a `.ko.md` beside it also has `"ko": true`. Its Korean title is in a second list, `data/theory-ko.json`:
+  `{"<part>/<chapter>": {"title", "ko", "list"}}`. `ko` has the numbers of the translated sections (0 the introduction, 1 the first
+  heading, …) and `list` the same for the reader: `[section number or Korean heading, heading number]`, where a `##` whose `###` are all
+  translated stands for all of them. The text, `data/theory-ko/<part>/<chapter>.json`, is the English chapter with the translated
+  sections put in their place.
+- A page asks for the list and for the chapter that is opened, both at once when the address names it (`textsOf()` in `load.js`), each
+  once (`cache: "no-cache"`, so a deploy shows at once). In Korean it asks for both texts of the chapter: the ids are those of the
+  English headings. While the next chapter is on its way the one before stays, and after 0.3 s it turns paler (`meanwhile()`).
 
 ## 2. Numbering (chapter.js)
 
@@ -63,9 +70,10 @@ Code: [`assets/site/js/`](../assets/site/js/).
    `--t` (text length without KaTeX's hidden MathML), `--e` (display formulas), `--f` (figures) and `--r` (table rows)
    for the CSS height estimate.
 
-With `ko` (an entry of `theory-ko.json`) the merged text is rendered, and two things come from the English chapter: the ids of
+With `ko` (an entry of `theory-ko.json` and its text as `md`) the merged text is rendered, and two things come from the English chapter: the ids of
 the headings (it renders the English headings once, on their own, and hands the ids over in order) and `lang` on every section.
-A chapter label is optional: `renderReport(r)` calls the same steps without one, and the numbers read 1, 1.1, (1), Figure 1.
+A chapter label is optional: `renderReport(r)` calls the same steps without one, and the numbers read 1, 1.1, (1), Figure 1. With
+`sources: true` a number in brackets, `[2]`, becomes a link to number 2 of the text's own References (`team-reports`).
 
 `mode: "reader"` makes chapter links `/theory/<part>/<chapter>#anchor`; `mode: "tab"` makes them `#theory/<part>/<chapter>`
 (the tab drops the anchor: a chapter opens at its top there).
@@ -176,7 +184,7 @@ While it is open the page behind it is held (`lockPage()` of the design system's
 - What stays as it is written, in both languages: the names of the parts, "Figure H1.1." in front of a caption (the chapter's
   own sentences say "Figure" too), and every chapter without a Korean version.
 - A chapter **with** a Korean version is drawn again, in the other language, at the same passage (§7). The page asks for
-  `theory-ko.json` only then, once. Sections that are not translated stay English; each section says its language (`lang`), and the
+  `theory-ko.json` and the Korean text only then, once. Sections that are not translated stay English; each section says its language (`lang`), and the
   tab names the Korean ones in a line under the title ("In Korean 1.2 1.3"), unless all of it is in Korean.
 - One text in one language, whatever the site's: `#theory/<part>/<chapter>/ko` (or `/en`) in the tab, `?lang=ko` in the
   reader. Links of comments use it, so a comment opens the text it was made on. Pressing EN | KO ends it.

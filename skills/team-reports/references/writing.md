@@ -26,6 +26,8 @@ read by somebody who was not there, and trusted by somebody who wants to do it a
   to needs no label and gets no number.
 - **Pictures**: a paragraph with only `![What it shows](figures/x.svg)` becomes "Figure 1. What it shows". Refer to it as
   `Figure \ref{fig:x}`, by the file name. SVG in black on transparent: the page turns it light in the dark theme.
+- **Sources**: a last section `## References` (Korean `## 참고문헌`) with a numbered list, and the number in the text: `[2]`, `[1, 3]`,
+  `[2–4]`. The page links them both ways. Every report counts its sources anew.
 - **Links** between reports are plain file links (`../2026-03-16_two-sensors/report.md`). They work on GitHub and stay in the tab on
   the site.
 - **Korean**: `report.ko.md`, `figures/x.ko.svg` for a picture with words. See `bilingual-texts`.

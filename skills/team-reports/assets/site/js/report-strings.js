@@ -3,12 +3,12 @@
 import { D, LANG, t } from "./i18n.js";
 
 Object.assign(D.en, {
-  "tab.reports": "Reports", "rp.list": "Reports", "rp.contents": "Contents", "rp.fold": "{n} reports · Contents", "rp.print": "Print",
+  "tab.reports": "Reports", "rp.list": "Reports", "rp.contents": "Contents", "rp.fold": "{n} reports · Contents", "rp.back": "Back to the text", "rp.print": "Print",
   "rp.source": "GitHub folder", "rp.final": "Final report", "rp.noKo": "Korean version to come", "rp.empty": "No reports yet.",
   "rp.s.draft": "draft", "rp.s.final": "final", "rp.pn": "Previous and next report", "rp.prev": "Previous", "rp.next": "Next", "rp.runs": "Runs",
 });
 Object.assign(D.ko, {
-  "tab.reports": "보고서", "rp.list": "보고서", "rp.contents": "목차", "rp.fold": "보고서 {n}편 · 목차", "rp.print": "인쇄",
+  "tab.reports": "보고서", "rp.list": "보고서", "rp.contents": "목차", "rp.fold": "보고서 {n}편 · 목차", "rp.back": "본문으로 돌아가기", "rp.print": "인쇄",
   "rp.source": "GitHub 폴더", "rp.final": "최종 보고서", "rp.noKo": "한국어판 준비 중", "rp.empty": "아직 올라온 보고서가 없습니다.",
   "rp.s.draft": "초안", "rp.s.final": "최종본", "rp.pn": "이전 보고서와 다음 보고서", "rp.prev": "이전", "rp.next": "다음", "rp.runs": "실행 기록",
 });

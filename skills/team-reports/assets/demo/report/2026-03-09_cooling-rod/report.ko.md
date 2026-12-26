@@ -8,7 +8,7 @@
 
 ## 모델
 
-열은 막대를 따라서만 흐르고, 양 끝은 실온을 유지한다. 온도 $T(x,t)$는 다음 식을 따른다.
+열은 막대를 따라서만 흐르고, 양 끝은 실온을 유지한다. 온도 $T(x,t)$는 다음 식을 따른다 [1].
 
 $$\frac{\partial T}{\partial t} = \alpha\,\frac{\partial^2 T}{\partial x^2}, \qquad \alpha = \frac{k}{\rho c} \label{eq:heat}$$
 
@@ -16,7 +16,7 @@ $$\frac{\partial T}{\partial t} = \alpha\,\frac{\partial^2 T}{\partial x^2}, \qq
 
 ### 줄어드는 것
 
-식 \eqref{eq:heat}의 해에서 가장 느린 부분은 양 끝 사이의 사인 반파이다. 이 부분은 다음 시간 상수로 줄어든다.
+식 \eqref{eq:heat}의 해에서 가장 느린 부분은 양 끝 사이의 사인 반파이다 [1, 2]. 이 부분은 다음 시간 상수로 줄어든다.
 
 $$\tau = \frac{L^2}{\pi^2 \alpha} \label{eq:tau}$$
 
@@ -42,3 +42,8 @@ $L = 0.5$ m이면 식 \eqref{eq:tau}에서 258초를 얻는다. Figure \ref{fig:
 ## 다음 일
 
 막대 하나를 측정해 비교한다. 센서 하나로 충분한지는 [센서는 두 개인가 하나인가](../2026-03-16_two-sensors/report.md)에서 다룬다.
+
+## 참고문헌
+
+1. J. Fourier, *Théorie analytique de la chaleur*, Firmin Didot, Paris, 1822.
+2. H. S. Carslaw and J. C. Jaeger, *Conduction of Heat in Solids*, 2nd ed., Oxford University Press, 1959.

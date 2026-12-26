@@ -35,7 +35,7 @@ user's hand.
 | 11 | `lecture-notes-reader` | theory tab, reader, build step | writes chapters | a chapter opens at the section being read |
 | 12 | `bilingual-texts` | `pairs.json`, the check in `build.py`, the first translations | gives the words of the field, reads the first translation | a number changed in one language only makes `build.py --check` fail |
 | 13 | `team-reports` | the Reports tab, `build_reports.py`, tests | writes a report (or reviews yours) | a report opens at the section being read, changes language with the site, and prints on A4 without the site around it |
-| 14 | `catch-up` | the page, the guide, progress, `build_catchup.py`, tests | writes the list, How to read and the stories (or reviews yours); the notes are those of `references-library` | a tick on one device shows on another; a report leads back to the line that was left |
+| 14 | `catch-up` | the page with its two orders, the guide, progress, `build_catchup.py`, tests | writes the list, the line of thought, How to read and the stories (or reviews yours); the notes are those of `references-library` | a tick on one device shows on another; a report leads back to the line that was left |
 | 15 | `research-graph` | the graph, `build_graph.py`, the map scripts, `/api/prefs`, tests | gives the topics and the words never to show; writes or reviews the team's points and lines with their sources | every paper note has a point; a line's card shows its reason and source; Colour by Year on one device shows on another |
 | 16 | `ios-webapp-push` | manifest, icons, service worker, push API, tests | cron Worker with its D1 binding and trigger | a teammate's new event reaches an iPhone and an Android phone; the admin's test shows that each device accepted and showed it |
 | 17 | `team-chat` | chat panel and API | — | a message and a quoted comment show for everyone |
@@ -44,6 +44,7 @@ user's hand.
 | 20 | `first-visit-spotlight-guide` | the site guide: a chapter for every tab, the news, its API, `test-guide-text.mjs` | reads the chapters | a new member gets the list once; a feature with a new number shows itself once on a computer and once in the app |
 | 21 | `kakao-link-preview` | og tags, picture, version | clears the Kakao cache | the link card is sharp and current |
 | 22 | `scroll-3d-intro` | intro scene (optional, largest) | judges stills | frames pass the quality bar |
+| 23 | `fast-first-screen` | from the third or fourth tab on: tabs that load when they are opened, the head start, the marks, `loading.py` before and after | opens the site on a phone, twice | `loading.py` finds the first screen's scripts in one round; a second visit asks for no script and no style sheet |
 
 The full console walkthrough is `skills/team-site-setup/references/end-to-end.md`.
 

@@ -11,6 +11,7 @@ const ORDER = [
   "google-signin-team-gate", "shared-google-calendar", "group-poll", "weekly-research-log", "references-library",
   "lecture-notes-reader", "bilingual-texts", "team-reports", "catch-up", "research-graph", "ios-webapp-push",
   "team-chat", "ai-log", "run-records", "first-visit-spotlight-guide", "kakao-link-preview", "scroll-3d-intro",
+  "fast-first-screen",
 ];
 const all = fs.readdirSync(path.join(ROOT, "skills")).filter((n) => fs.existsSync(path.join(ROOT, "skills", n, "SKILL.md")));
 const names = [...ORDER.filter((n) => all.includes(n)), ...all.filter((n) => !ORDER.includes(n)).sort()];

@@ -64,10 +64,10 @@ These rules shape every screen. Each reason is the one the repository gives.
 | The schedule comes first | The calendar sits right under the header. Phones skip the 3D intro and open on the calendar. | The home band "pushed the calendar below the fold and repeated what the calendar shows." "On a phone the visitor wants the schedule now." | `team-site-design-system/references/decisions.md:13`; `scroll-3d-intro/references/decisions.md:20` |
 | One source of truth | Events live only in Google Calendar. Edits made in Google show on the site within a minute. | "A second store would have to be kept in sync and would drift." | `shared-google-calendar/references/decisions.md:11-15` |
 | The server knows who you are | No "Who are you?" picker. "Added by" comes from the sign-in session. | "A page-supplied name can be faked; the session cannot." | `team-site-design-system/references/decisions.md:83`; `shared-google-calendar/references/decisions.md:19-20` |
-| Few words | Labels are one to three words. No line that says what one sees, no helper text that repeats the label. Empty states say what to do, once. | Helper text "that only repeats the label" was rejected. | `team-site-design-system/SKILL.md:125-126`; `team-site-design-system/references/language.md:72-81`; `team-site-design-system/references/decisions.md:84` |
+| Few words | Labels are one to three words. No line that says what one sees, no helper text that repeats the label. Empty states say what to do, once. | Helper text "that only repeats the label" was rejected. | `team-site-design-system/SKILL.md:128-129`; `team-site-design-system/references/language.md:72-81`; `team-site-design-system/references/decisions.md:84` |
 | Phones are first-class | 44 px tap areas, bottom sheets, 16 px inputs, room for the home indicator, a page that never slides behind a sheet. | 44 px is "Apple's HIG minimum; teammates use phones." Centred dialogs: "The event editor was unusable on iPhone." The page sliding behind a sheet "felt broken." | `team-site-design-system/references/decisions.md:16`, `:17`, `:21` |
 | English first, Korean one press away | EN \| KO changes every word of the interface at once, without a reload, and nobody loses their place or what they typed. Only names, terms and the intro stay English; the sign-in page speaks the language this browser last used. | "One switch for the whole site." The rules "keep the two languages from drifting apart." | `team-site-design-system/references/language.md:3-4`; `team-site-design-system/references/decisions.md:67` |
-| Motion is short and optional | 150 ms colour, 220 ms dialog, 320 ms sheet. Reduced motion removes the larger ones. Nothing beside a tab, a segment or Week \| Month moves when it is pressed. | "The heavier weight made the word wider, so the row moved with every press." | `team-site-design-system/SKILL.md:131-133`; `team-site-design-system/references/decisions.md:53` |
+| Motion is short and optional | 150 ms colour, 220 ms dialog, 320 ms sheet. Reduced motion removes the larger ones. Nothing beside a tab, a segment or Week \| Month moves when it is pressed. | "The heavier weight made the word wider, so the row moved with every press." | `team-site-design-system/SKILL.md:134-136`; `team-site-design-system/references/decisions.md:53` |
 | The page stands still | Only what is longer than its box scrolls, and it stops dead at its ends. The page behind an open window does not move. Not yet confirmed on a real iPhone. | "What is all in view should not move." | `team-site-design-system/references/decisions.md:31`; `references/mobile.md:54` |
 | A window closes easily, not by accident | A press outside, Esc or × closes it; on phones a pull down too. While something in it is not saved, only × and Esc do. | "A drag that ended outside, or one tap beside the sheet, threw away what was written." | `team-site-design-system/references/decisions.md:34`; `references/mobile.md:179` |
 | Records are kept as written | A closed week stays readable. Its edit links go away. | "A lab notebook is trusted because it is not rewritten." Closed weeks "are the record; they stay readable." | `weekly-research-log/references/decisions.md:15`, `:83` |
@@ -135,17 +135,17 @@ after 8 s, its own sheet stands under it (`push.js:533`).
 
 | # | Sees | Site does | Where |
 |---|---|---|---|
-| 1 | Calendar tab, week view. Clicks **New event**, or clicks an empty hour slot or the all-day row. In month view a click on a day starts an event on that day. On a phone there is no New event button: a tap on a slot adds, and a tap on a day in the month view opens that day's week. A click on a day's header opens that day's list. | A slot opens the editor at that hour; the all-day row opens an all-day event. **New event** while another week or month is on the screen starts with its first day, else with today. | `cal/js/calendar.js:936-965`, `:981-985`; `cal/css/calendar.css:249` |
-| 2 | A dialog (a bottom sheet on phones) titled **New event**. Title has focus. Start 14:00, end 15:00, unless a slot gave the hour. The **Calendar** row is preset to their own calendar. | `openEditor()` fills the form and focuses Title after 30 ms. Pressed while the calendar still shows the kept answer, it opens when the new one is there. | `calendar.js:673-724`, `:190-199` |
-| 3 | Fields: Title ("e.g. Design review", 300 characters), Calendar, All day, Starts, Ends, each with its weekday, Location ("e.g. Room 101 · Zoom"), Notes ("Links, things to bring…"). | Time inputs step by 5 minutes. When the start moves the end moves along, so the event keeps its length, also over midnight; an end that was set by hand stays as long as it comes after the start. | `cal/calendar.html:64-75`; `calendar.js:623-635`; `cal/js/evrules.js:9-25` |
-| 4 | Clicks **Save** (or presses Enter in a one-line field). If something is wrong, one red line under the form: "Add a title." / "Pick a date." / "The end date is before the start." / "The end time is before the start." | Checks in that order. A missing title also puts focus back on Title. | `calendar.js:773-776`; `cal/js/cal-strings.js:28` |
-| 5 | The window closes at the press, the calendar goes to the new event's week, and the event is there. A moment later "Saved" stands at the bottom of the screen for about two seconds. | The change is drawn first and sent then (POST to `/api/events`, PATCH for an event that is there). The event as Google returned it takes its place, then the calendar is read again quietly. The server, not the page, records "Added by". | `calendar.js:778-796`, `:804-814`, `:824-836`; `shared-google-calendar/references/decisions.md` |
-| 5b | Save refused: the change goes from the calendar, the window comes back with what was typed, and says "Couldn't save: {reason}". The reason is in plain words, for example "The service account has no access to this calendar. Share the calendar with the service account email ("Make changes to events")." | The server's error code is mapped to a sentence. While another window is open only the message shows, for eight seconds; what was typed is there at the next opening. | `calendar.js:797-801`, `:815-823`; `cal-strings.js:29`, `:56-83` |
-| 6 | Teammates see the event within a minute, or as soon as they come back to the tab after 15 s away. Their phones get "New event". The author's own devices get nothing. | Polling (§7). The calendar's POST calls `notifyCreated()` right away. | `calendar.js:995-996`; `ios-webapp-push/references/server.md:91` |
-| 7 | Editing: clicks an event. The title reads **Edit event**. The links of its place and notes stand on top, one to a line. No field has the cursor: an event is mostly opened to be read, and a cursor would bring up a phone's keyboard. A grey note under the form: "Added by Alex · Edited by Blair", plus "Recurring event: changes apply to this one only." when it is part of a series. | Buttons: **Delete**, **Google Calendar ↗**, **Comment** (with the number of comments, "Comment 3"), **Cancel**, **Save**. The links are read when the window opens, so nothing moves while one types. | `calendar.js:596-617`, `:715-723`; `cal/calendar.html:78-85` |
-| 8 | **Delete** turns red and reads "Click again to delete". A second click deletes: the window closes, the event is gone at once, then "Deleted". | It stays armed until the dialog is opened again. Refused, the event is back and its window says "Couldn't delete: {reason}". Deleting an event that is already gone counts as success. | `calendar.js:838-858`; `shared-google-calendar/references/decisions.md` |
-| 9 | Closes with ×, **Cancel** or Esc, with a press outside the window, or (phone) with a pull down. Once something is typed, a press outside and a pull no longer close it. | Nothing typed is thrown away. The same window (a new event, or that event) opens the next time with it, and with the line "What you typed before. **Clear**". A slot that is pressed the next time gives its own date and hour. It is kept for as long as the tab is open, for this member only, and ends with Save, Clear or signing out. | `calendar.js:637-669`, `:695-704`, `:726-750`; `ds/sheet.js:76-89` |
-| 10 | Before Google Calendar is connected, **New event** shakes the banner that says why. A click on an empty slot or day opens that day's list instead. Preview events open as **Event**, read only: "Read only until Google Calendar is connected." | `flashBanner()` nudges the banner for 300 ms. Fields are disabled and Save is hidden. | `calendar.js:675-679`, `:710-711`, `:916-921`, `:945` |
+| 1 | Calendar tab, week view. Clicks **New event**, or clicks an empty hour slot or the all-day row. In month view a click on a day starts an event on that day. On a phone there is no New event button: a tap on a slot adds, and a tap on a day in the month view opens that day's week. A click on a day's header opens that day's list. | A slot opens the editor at that hour; the all-day row opens an all-day event. **New event** while another week or month is on the screen starts with its first day, else with today. | `cal/js/calendar.js:941-970`, `:986-990`; `cal/css/calendar.css:250` |
+| 2 | A dialog (a bottom sheet on phones) titled **New event**. Title has focus. Start 14:00, end 15:00, unless a slot gave the hour. The **Calendar** row is preset to their own calendar. | `openEditor()` fills the form and focuses Title after 30 ms. Pressed while the calendar still shows the kept answer, it opens when the new one is there. | `calendar.js:678-729`, `:190-199` |
+| 3 | Fields: Title ("e.g. Design review", 300 characters), Calendar, All day, Starts, Ends, each with its weekday, Location ("e.g. Room 101 · Zoom"), Notes ("Links, things to bring…"). | Time inputs step by 5 minutes. When the start moves the end moves along, so the event keeps its length, also over midnight; an end that was set by hand stays as long as it comes after the start. | `cal/calendar.html:64-75`; `calendar.js:628-640`; `cal/js/evrules.js:9-25` |
+| 4 | Clicks **Save** (or presses Enter in a one-line field). If something is wrong, one red line under the form: "Add a title." / "Pick a date." / "The end date is before the start." / "The end time is before the start." | Checks in that order. A missing title also puts focus back on Title. | `calendar.js:778-781`; `cal/js/cal-strings.js:28` |
+| 5 | The window closes at the press, the calendar goes to the new event's week, and the event is there. A moment later "Saved" stands at the bottom of the screen for about two seconds. | The change is drawn first and sent then (POST to `/api/events`, PATCH for an event that is there). The event as Google returned it takes its place, then the calendar is read again quietly. The server, not the page, records "Added by". | `calendar.js:783-801`, `:809-819`, `:829-841`; `shared-google-calendar/references/decisions.md` |
+| 5b | Save refused: the change goes from the calendar, the window comes back with what was typed, and says "Couldn't save: {reason}". The reason is in plain words, for example "The service account has no access to this calendar. Share the calendar with the service account email ("Make changes to events")." | The server's error code is mapped to a sentence. While another window is open only the message shows, for eight seconds; what was typed is there at the next opening. | `calendar.js:802-806`, `:820-828`; `cal-strings.js:29`, `:56-83` |
+| 6 | Teammates see the event within a minute, or as soon as they come back to the tab after 15 s away. Their phones get "New event". The author's own devices get nothing. | Polling (§7). The calendar's POST calls `notifyCreated()` right away. | `calendar.js:1000-1001`; `ios-webapp-push/references/server.md:91` |
+| 7 | Editing: clicks an event. The title reads **Edit event**. The links of its place and notes stand on top, one to a line. No field has the cursor: an event is mostly opened to be read, and a cursor would bring up a phone's keyboard. A grey note under the form: "Added by Alex · Edited by Blair", plus "Recurring event: changes apply to this one only." when it is part of a series. | Buttons: **Delete**, **Google Calendar ↗**, **Comment** (with the number of comments, "Comment 3"), **Cancel**, **Save**. The links are read when the window opens, so nothing moves while one types. | `calendar.js:601-622`, `:720-728`; `cal/calendar.html:78-85` |
+| 8 | **Delete** turns red and reads "Click again to delete". A second click deletes: the window closes, the event is gone at once, then "Deleted". | It stays armed until the dialog is opened again. Refused, the event is back and its window says "Couldn't delete: {reason}". Deleting an event that is already gone counts as success. | `calendar.js:843-863`; `shared-google-calendar/references/decisions.md` |
+| 9 | Closes with ×, **Cancel** or Esc, with a press outside the window, or (phone) with a pull down. Once something is typed, a press outside and a pull no longer close it. | Nothing typed is thrown away. The same window (a new event, or that event) opens the next time with it, and with the line "What you typed before. **Clear**". A slot that is pressed the next time gives its own date and hour. It is kept for as long as the tab is open, for this member only, and ends with Save, Clear or signing out. | `calendar.js:642-674`, `:700-709`, `:731-755`; `ds/sheet.js:76-89` |
+| 10 | Before Google Calendar is connected, **New event** shakes the banner that says why. A click on an empty slot or day opens that day's list instead. Preview events open as **Event**, read only: "Read only until Google Calendar is connected." | `flashBanner()` nudges the banner for 300 ms. Fields are disabled and Save is hidden. | `calendar.js:680-684`, `:715-716`, `:921-926`, `:950` |
 | 11 | Opens the site again: the calendar is there at once, with the events of the last visit. The sync note says how old they are ("As of 09:12"). | The last answer is kept in this browser (`cal_kept`, for 14 days) and drawn first, read only, until the new one is there, usually within a second or two. | `calendar.js:24`, `:36-41`, `:213-228`; `cal/js/cal-util.js:32` |
 | 12 | A line of the week's to-dos says "by Fri 12-25". On that day a small open square stands with the to-do's words; a press on it opens the member's log. | The date is read out of the words (`dueIn`): "12/26 (토)", "12월 26일", "Dec 26", "2026-12-26" count, "10-12 papers" does not. Google never sees them. | `calendar.js:201-210`, `:256`; `evrules.js:49-70` |
 
@@ -186,13 +186,13 @@ member writes them. Details: [references-library/references/design.md](../../ski
 
 | # | Sees | Site does | Where |
 |---|---|---|---|
-| 1 | Opens **Theory**, picks a sub-tab and a chapter. A new chapter starts at the top. | The Theory tab does not jump to a saved place when it opens a chapter. | `notes/js/theory-tab.js:129-137` |
-| 2 | Reads. | 700 ms after scrolling stops, the tab saves the section under the reading line (a quarter of the way down the window). | `theory-tab.js:172-182` |
-| 3 | Clicks **Open in reader ↗**. | Just before the link is followed, it is pointed at the section being read. On a desktop it opens a new tab; on a phone or in the installed app it opens in the same window. | `theory-tab.js:155-169` |
-| 4 | The reader opens at that section. Opened from a bookmark or by its address, it opens where this chapter was last read. | A `#section` in the address wins; otherwise the saved place. | `notes/js/reader.js:271-280` |
-| 5 | Reads on. The contents column marks the current section. | Saves the place 400 ms after scrolling stops, and when the page is hidden or left. Not in the first 600 ms (the jump at load is not reading). Back near the top (< 80 px), the saved place is removed. | `reader.js:280-290`; `lecture-notes-reader/references/decisions.md:78-80` |
-| 5b | Presses **EN \| KO** in the top line. | The words of the page change in place. A chapter with a Korean version is drawn again in it, and the passage at the reading line stays there (`placeNow()`, `goPlace()`: section, block and how far into it). Without a connection the text stays as it is, and a line at the foot says so for 4 s. | `notes/js/reader.js:259-266`; `notes/js/text-place.js:40-60` |
-| 6 | Clicks **‹ Theory**. | If the reader was opened from the main page in this same window, it goes back in history, to the very spot. Otherwise it opens `/#theory/<part>/<chapter>`. | `reader.js:208-215` |
+| 1 | Opens **Theory**, picks a sub-tab and a chapter. A new chapter starts at the top. | The Theory tab does not jump to a saved place when it opens a chapter. | `notes/js/theory-tab.js:133-142` |
+| 2 | Reads. | 700 ms after scrolling stops, the tab saves the section under the reading line (a quarter of the way down the window). | `theory-tab.js:177-187` |
+| 3 | Clicks **Open in reader ↗**. | Just before the link is followed, it is pointed at the section being read. On a desktop it opens a new tab; on a phone or in the installed app it opens in the same window. | `theory-tab.js:160-174` |
+| 4 | The reader opens at that section. Opened from a bookmark or by its address, it opens where this chapter was last read. | A `#section` in the address wins; otherwise the saved place. | `notes/js/reader.js:275-284` |
+| 5 | Reads on. The contents column marks the current section. | Saves the place 400 ms after scrolling stops, and when the page is hidden or left. Not in the first 600 ms (the jump at load is not reading). Back near the top (< 80 px), the saved place is removed. | `reader.js:284-294`; `lecture-notes-reader/references/decisions.md:84-86` |
+| 5b | Presses **EN \| KO** in the top line. | The words of the page change in place. A chapter with a Korean version is drawn again in it, and the passage at the reading line stays there (`placeNow()`, `goPlace()`: section, block and how far into it). Without a connection the text stays as it is, and a line at the foot says so for 4 s. | `notes/js/reader.js:263-270`; `notes/js/text-place.js:40-60` |
+| 6 | Clicks **‹ Theory**. | If the reader was opened from the main page in this same window, it goes back in history, to the very spot. Otherwise it opens `/#theory/<part>/<chapter>`. | `reader.js:212-219` |
 | 7 | Comes back days later. | Places are kept in `localStorage`, per browser: `rd_at` for the 60 most recent chapters, `site_text_at` for the 30 most recent reports and notes. A text read to its end has none. They are not shared between devices; what is ticked in Catch up is. | `notes/js/text-place.js:81-83` |
 
 ### 2.7 Commenting on a passage, and someone else finding it
@@ -214,7 +214,7 @@ Anything inside an element with `data-chat-page` can be commented on (`team-chat
 | 10 | Alex deletes a message: **Delete** → "Delete?" for 3 s → tap again. **Edit** changes one's own message; it then says "edited". **Reply** stands under every message. | On failure: "Couldn't delete.", "Couldn't save. Try again." A notification of the deleted message that still waits is taken back. | `chat.js:921-936` |
 
 Comments on an event: the event sheet's **Comment** button closes the sheet and opens the chat with the selected words
-(or the title), headed "Event · Tue, Dec 22" (`cal/js/calendar.js:863-869`;
+(or the title), headed "Event · Tue, Dec 22" (`cal/js/calendar.js:868-874`;
 `chat.js:1057-1066`).
 
 ### 2.8 Getting a notification and tapping it
@@ -226,7 +226,7 @@ Comments on an event: the event sheet's **Comment** button closes the sheet and 
 | 3 | 24 to 30.5 minutes before a timed event: **In 30 minutes**, "Tue 12/22 · 10:50 · Weekly sync" (**30분 뒤 시작**). | To everybody for an event of the whole team, for a member's own event to that member alone. Once per event, start time and device. Checked again just before sending; a moved event gets a new reminder, a deleted one gets none. | `push/lib/push.js:67`, `:16-20` |
 | 4 | Taps it, and the app is already open. | The service worker focuses the window and sends it `app:open`; the page jumps to that day and opens the event. No reload. | `push/site/sw.js:61-77`; `push/site/js/push.js:770` |
 | 5 | Taps it, and the app is closed. | Opens `/?event=<id>&date=<day>#calendar`. The hash and the deep link keep the intro off. | `push/lib/push.js:372`; `intro/intro-markup.html:18` |
-| 6 | The calendar shows that week with the event's sheet open. If the event was deleted, the day's list opens instead. | `focus(date, id)` waits for loads to finish. A recurring series is matched by `<id>_<date>`. | `cal/js/calendar.js:895-913` |
+| 6 | The calendar shows that week with the event's sheet open. If the event was deleted, the day's list opens instead. | `focus(date, id)` waits for loads to finish. A recurring series is matched by `<id>_<date>`. | `cal/js/calendar.js:900-918` |
 | 7 | A second notification for the same event replaces the first. | Same notification `tag`. | `push/site/sw.js:29` |
 | 8 | A new poll: **Find a time**, "Week 1 planning · Dec 28 – Jan 3" (**일정 투표**). Taps it: the poll opens. | Goes to everyone but the member who asked, and only where **Polls and team news** is on. The address is `/?poll=<id>#calendar`. Later news of a poll: §2.11. | `group-poll/assets/lib/polls.js:181-182`; `push/lib/push.js:548-563` |
 | 9 | A changed event: **Event changed**, "Wed 1/20 · 15:00–16:00 · Dry run" (**일정 변경**); a deleted one: **Event cancelled** (**일정 취소**). | Changes made on the site, to the title, day, time or place. A change is told five minutes after the first one, with the last state, and sooner when the event starts soon; a deleted event at once. It rings again although it takes the place of the one before. Whoever did it last gets nothing. | `push/lib/push.js:8-15`; `:69-70` |
@@ -250,11 +250,11 @@ Comments on an event: the event sheet's **Comment** button closes the sheet and 
 | # | Sees | Site does | Where |
 |---|---|---|---|
 | 1 | The bell → **Sign out**, at the foot of its sheet. | `onSignOut` runs first (1.5 s at most): the calendar's kept copy, the to-dos beside it, what was typed into the event window and the answers to polls that were not sent are cleared. Then `/__logout` deletes the session row and the cookie, leaves `site_out` for a minute and redirects to `/`, the sign-in page. That page clears what the site kept in this browser for a member (`FORGET`), after **Sign out** also what was not sent yet (`HOLD`). | `push/site/js/push.js:442-446`; `cal/js/cal-util.js:28-45`; `gate/functions/_middleware.js:272-277`, `:48-53` |
-| 2 | — | Other things kept in this browser stay: theme and language (`site_theme`, `site_lang`), calendar view and hidden calendars (`cal_view`, `cal_hidden`), reading places (`rd_at`, `site_text_at`), the place and the ticks of Catch up (`catchup_place:<member>`, `site_ticks_<member>`), the chat's read marks (`site_chat_seen`; they count only for the member in `site_chat_who`), the notification switches (`push_prefs`). A feature that keeps something a second member must not see adds its key to `FORGET`. | `_middleware.js:48-53`; `ds/theme.js:13-14`; `notes/js/text-place.js:81`; `cu/js/catchup-place.js:47`; `cu/js/ticks.js:14`; `chat/js/chat.js:39-42`; `push/site/js/push.js:66` |
+| 2 | — | Other things kept in this browser stay: theme and language (`site_theme`, `site_lang`), calendar view and hidden calendars (`cal_view`, `cal_hidden`), reading places (`rd_at`, `site_text_at`), the place and the ticks of Catch up (`catchup_place:<member>`, `site_ticks_<member>`), the chat's read marks (`site_chat_seen`; they count only for the member in `site_chat_who`), the notification switches (`push_prefs`). A feature that keeps something a second member must not see adds its key to `FORGET`. | `_middleware.js:48-53`; `ds/theme.js:13-14`; `notes/js/text-place.js:81`; `cu/js/catchup-dot.js:13-15`; `chat/js/chat.js:39-42`; `push/site/js/push.js:66` |
 | 3 | Notifications still arrive on this device. | Sign-out does not unsubscribe the device (**not handled**). A device is dropped only when its member leaves `ALLOWED_EMAILS`. | `push/lib/push.js:455-457`; `ios-webapp-push/references/server.md:85` |
 | 4 | The session ends: 180 days after sign-in, or on the next request after the member is removed from the list. Loading any page then shows the sign-in page with "You were signed out. Please sign in again." After signing in, the person is back at that page, at the same `#`. | Sessions are fixed at sign-in and never extended. The allow-list is read on every request. A database that gives no answer ends nobody's session: the API says 503, not 401. | `gate/lib/auth.js:186-187`, `:196-215`; `_middleware.js:62`, `:280-294`; `google-signin-team-gate/references/setup.md:168` |
-| 5 | A tab left open: the calendar, the polls or the chat reload it into the sign-in page. | Their API calls get `401 {error:"auth"}`, set `site_out` for the tab and call `location.reload()`; the calendar's call also clears its kept copy. What was not sent yet is kept for the same member: a message (`site_unsent`), marks and answers to a poll (`cal_unsent_polls`), what was typed into the event window (`cal_draft`, in this tab). The chat asks every 45 s while closed and the calendar every 60 s while visible, so this happens within about a minute. | `_middleware.js:264-265`; `cal/js/cal-util.js:47-64`; `chat/js/chat-util.js:16-20` |
-| 6 | Other parts of an open tab do not reload by themselves. | Data files get `401 "Sign in first."` as plain text. A tab opened for the first time after expiry then says "Couldn't load this." with **Try again**, and that button reloads the page into the sign-in page. A tick made in Catch up stays in the browser and is sent after the next sign-in. | `_middleware.js:293`; `ds/load.js:35-40`; `cu/js/ticks.js:118` |
+| 5 | A tab left open: the calendar, the polls or the chat reload it into the sign-in page. | Their API calls get `401 {error:"auth"}`, set `site_out` for the tab and call `location.reload()`; the calendar's call also clears its kept copy. What was not sent yet is kept for the same member: a message (`site_unsent`), marks and answers to a poll (`cal_unsent_polls`), what was typed into the event window (`cal_draft`, in this tab). The chat asks every 45 s while closed and the calendar every 60 s while visible, so this happens within about a minute. | `_middleware.js:264-265`; `cal/js/cal-util.js:47-65`; `chat/js/chat-util.js:16-20` |
+| 6 | Other parts of an open tab do not reload by themselves. | Data files get `401 "Sign in first."` as plain text. A tab opened for the first time after expiry then says "Couldn't load this." with **Try again**, and that button reloads the page into the sign-in page. A tick made in Catch up stays in the browser and is sent after the next sign-in. | `_middleware.js:293`; `ds/load.js:59-64`; `cu/js/ticks.js:113` |
 | 7 | A removed member signs in again: "This site is for the Example Lab team only." | — | `_middleware.js:59` |
 
 ### 2.11 Finding a time
@@ -283,16 +283,19 @@ One page with all of the project's research, in the order somebody can follow. D
 
 | # | Sees | Site does | Where |
 |---|---|---|---|
-| 1 | The book icon at the end of the header, with a dot when something new has not been seen. Clicks it: "2 left, about 2 min", one button (**Start reading**, later **Continue reading**), who has read how much, the stages for everybody, **How to read**, then the topics with their papers. | The stage in hand is open, the others are folded. **New** and **Updated** stand as they were when the list was opened. | `cu/js/catchup.js:69`, `:108-116`, `:169-183` |
-| 2 | Presses the button. The first open item is there as a text, and the guide beside it: a column at the right from 900 px, a low bar at the bottom below that. | A press on the words of the bar opens it upwards as a sheet; the page behind holds still. Esc, a press outside and a pull close it. | `cu/js/catchup-guide.js:1-2`, `:83`, `:124-127` |
-| 3 | Reads, and presses **Read, next** (**Done, next** where something is watched or set up). The item is ticked and the next open one is on the page. | The tick shows at once and is sent 2 s after the last one. The next title is said to a screen reader. | `catchup-guide.js:121-122`, `:97-102`, `:30`; `cu/js/ticks.js:4-5` |
-| 4 | Follows a link in the text, or a report under **In detail**. The main button now reads **Back to Catch up**. | It leads back to the same line of the item. A link never moves the guide. | `catchup-guide.js:55`, `:119`; `cu/js/catchup-place.js:4-6` |
-| 5 | Closes the page and comes back later. **Continue reading** opens the item at the line that was left. | The line is written down 0.2 s after scrolling stops, and before anything leads away. It is kept as heading, block and share of the block, so it is found again in the other language and at another size. | `catchup.js:246-260`; `catchup-place.js:4-6` |
-| 6 | Goes on on another device. The list and the ticks are the same, and the button leads to the same heading. | The later change of an item counts, whichever device it came from. The page asks for news every 30 s while it is in view, and on return. | `cu/js/ticks.js:6-11`, `:177-184`; `catchup.js:81-85` |
-| 7 | Without a connection: the tick stays. "Saved on this device only" beside the table, "Saved on this device. It will be sent to the server later." in the guide. | The queue is sent again after 5 s, 30 s and 5 min, then with the next tick, on return, or when the connection is back. | `cu/js/catchup-strings.js:16`; `ticks.js:15`, `:142-148` |
-| 8 | A press on a tick in the list takes it back, or ticks an item without opening it. | Nothing on the page moves by it: only words, colours and ticks change in their places. | `catchup.js:170`, `:131-133` |
-| 9 | **How to read**: a part for each other tab, with a few places worth beginning at and what may wait. A press opens the place itself, and the guide says there what to do. | It is a suggestion: its ticks count only in its own fold, not in what is left, in the members' table or in the day of the last tick. | `catchup.js:135`, `:143`; `catchup-guide.js:50`, `:80` |
-| 10 | The last item for everybody is read: "All caught up". The button goes, its room stays. | The guide closes and the list is shown. | `catchup.js:124-126`; `catchup-guide.js:99-100` |
+| 1 | The book icon at the end of the header, with a dot when something new has not been seen. Clicks it: "2 left, about 2 min", the choice **Essentials** or **Everything**, one button (**Start reading**, later **Continue reading**), who has read how much, the stages, a line above them on how they are read, **How to read**, then the topics with their papers. | The stage in hand is open, the others are folded. **New** and **Updated** stand as they were when the list was opened. | `cu/js/catchup.js:158-171`, `:232-237`, `:250`; the dot: `cu/js/catchup-dot.js:24-41` |
+| 2 | Chooses **Everything**. Between the items of the path stand the other texts of each stage, the stages with nothing on the path are there too (`+`), and what is left counts it all. | One set of ticks: what was read in one order is read in the other. The place that was left stays, and the choice goes along to the member's other devices. The table goes on counting the path, so that everybody is counted alike. | `catchup.js:107-117`, `:177`, `:184`; `cu/js/catchup-data.js:108` |
+| 3 | Presses the button. The first open item is there as a text, and the guide beside it: a column at the right from 900 px, a low bar at the bottom below that. | A press on the words of the bar opens it upwards as a sheet; the page behind holds still. Esc, a press outside and a pull close it. | `cu/js/catchup-guide.js:1-2`, `:97`, `:140-143` |
+| 4 | Reads, and presses **Read, next** (**Done, next** where something is watched or set up). The item is ticked and the next open one is on the page. | The tick shows at once and is sent 2 s after the last one. The next title is said to a screen reader. | `catchup-guide.js:137-138`, `:113-118`, `:33`; `cu/js/ticks.js:4-5` |
+| 5 | Unfolds **In detail** under an item, or reads it in the guide, and presses a section. | The guide goes along with the section: "In detail 1 / 2". **Read, next** ticks it and opens the next one; when the item itself is still open, the last one says **Read, back** and leads to the line that was left. With **Essentials** no section is asked for, with **Everything** they follow their item; those marked **Optional** are in neither order. | `catchup.js:133-142`; `catchup-guide.js:60-65`, `:82`, `:113-115` |
+| 6 | Reads a question to check and answers it alone; a press shows the answer. | **Source** behind the answer opens the place that says so. Nothing is ticked or counted by a question. | `catchup.js:140`; `catchup-guide.js:70`, `:83`, `:103-107` |
+| 7 | Follows a link in the text, a **Source**, or a text under **Where this goes deeper**. The main button now reads **Back to Catch up**. | It leads back to the same line of the item. A link never moves the guide. | `catchup-guide.js:62`, `:66`, `:124`, `:135`; `cu/js/catchup-place.js:4-6` |
+| 8 | Closes the page and comes back later. **Continue reading** opens the item at the line that was left. | The line is written down 0.2 s after scrolling stops, and before anything leads away. It is kept as heading, block and share of the block, so it is found again in the other language and at another size. | `catchup.js:300-314`; `catchup-place.js:4-6` |
+| 9 | Goes on on another device. The list and the ticks are the same, and the button leads to the same heading. | The later change of an item counts, whichever device it came from. The page asks for news every 30 s while it is in view, and on return. | `cu/js/ticks.js:6-11`, `:172-179`; `catchup.js:87-95` |
+| 10 | Without a connection: the tick stays. "Saved on this device only" beside the table, "Saved on this device. It will be sent to the server later." in the guide. | The queue is sent again after 5 s, 30 s and 5 min, then with the next tick, on return, or when the connection is back. | `cu/js/catchup-strings.js:21`; `ticks.js:16`, `:137-143` |
+| 11 | A press on a tick in the list takes it back, or ticks an item without opening it. | Nothing on the page moves by it: only words, colours and ticks change in their places. | `catchup.js:214`, `:173-207` |
+| 12 | **How to read**: a part for each other tab, with a few places worth beginning at and what may wait. A press opens the place itself, and the guide says there what to do. | It is a suggestion: its ticks count only in its own fold, not in what is left, in the members' table or in the day of the last tick. | `catchup.js:168`, `:185`; `catchup-guide.js:59`, `:94` |
+| 13 | The last item of the order is read: "All caught up". The button goes, its room stays. | The guide closes and the list is shown. Something new comes first only when its stage is before the one in hand; else it waits its turn. | `catchup.js:177-181`; `catchup-guide.js:116-117`; `catchup-data.js:97-104` |
 
 ### 2.13 Reading a report, and printing it
 
@@ -301,10 +304,10 @@ Details: [team-reports/references/design.md](../../skills/team-reports/reference
 | # | Sees | Site does | Where |
 |---|---|---|---|
 | 1 | Opens **Reports**. The first of the list, or the report that was open before; at the left the list and the contents. | The tab stands in the header only when there is a report: the build leaves an empty one out. | `team-reports/references/design.md`, "Addresses"; `rep/build_reports.py` |
-| 2 | Reads, goes away and comes back. The report is where it was left. | The place is kept 0.4 s after scrolling stops, by heading and share of the section, so it holds in the other language too. | `notes/js/text-place.js:93`; `rep/site/js/reports.js:64` |
-| 3 | Presses **EN \| KO**. The report changes with the site, and the passage stays under the eye. A report without a Korean version stays in English, and the line under the title says "Korean version to come". | A page in English never loads the Korean texts. | `rep/site/js/reports.js:85` |
+| 2 | Reads, goes away and comes back. The report is where it was left. | The place is kept 0.4 s after scrolling stops, by heading and share of the section, so it holds in the other language too. | `notes/js/text-place.js:93`; `rep/site/js/reports.js:68` |
+| 3 | Presses **EN \| KO**. The report changes with the site, and the passage stays under the eye. A report without a Korean version stays in English, and the line under the title says "Korean version to come". | A page in English never loads the Korean texts. | `rep/site/js/reports.js:92` |
 | 4 | **Copy link** gives an address that opens this report; `/ko` or `/en` after it opens one language, whatever the site's. | — | `team-reports/references/design.md`, "Addresses" |
-| 5 | **Print**. | A4, black on white whatever the theme, the report alone. Formulas, figures and table rows are not cut. | `rep/site/js/reports.js:124`; `rep/site/css/reports.css` |
+| 5 | **Print**. | A4, black on white whatever the theme, the report alone. Formulas, figures and table rows are not cut. | `rep/site/js/reports.js:136`; `rep/site/css/reports.css` |
 
 ### 2.14 From a simulation to a comparison
 
@@ -412,28 +415,29 @@ The reasons, by server code (`cal-strings.js:57-83`):
 
 **Google Calendar card** (side column): live "Connected to **{name}**. Changes here go straight to Google Calendar, and
 edits there show up here within a minute." with **Open in Google Calendar**; not connected "Not connected yet."; error: the
-reason, or "Checking the connection…", with **Try again** (`calendar.js:568-582`, `:975`).
+reason, or "Checking the connection…", with **Try again** (`calendar.js:573-587`, `:980`).
 The official schedule has no button: the first visit after a deploy puts it in
-(`shared-google-calendar/references/decisions.md:137-140`).
+(`shared-google-calendar/references/decisions.md:139-142`).
 
 **Other calendar states:**
 
 | State | EN | KO | Where |
 |---|---|---|---|
-| Upcoming list empty | "Nothing scheduled." | "앞으로 잡힌 일정 없음" | `calendar.js:552` |
+| Upcoming list empty | "Nothing scheduled." | "앞으로 잡힌 일정 없음" | `calendar.js:553` |
 | Week with no events | grid lines only | the same | `shared-google-calendar/references/design.md:483` |
 | Too many events in a day | "+2 more" (desktop), "+2" on phones with the full words as `aria-label` | "+2개 더" | `calendar.js:269-274` |
-| Day list with no events | an empty list and **New event on this day** (no empty-state line: **not handled**) | **이 날에 일정 추가** | `calendar.js:878-885` |
-| Read only (not connected, or not reached) | sheet title **Event**, fields disabled, Save hidden, note "Read only until Google Calendar is connected."; **New event on this day** hidden | "Google Calendar를 연결하기 전에는 읽기만 됩니다." | `calendar.js:694`, `:605-711`, `:885` |
+| Day list with no events | an empty list and **New event on this day** (no empty-state line: **not handled**) | **이 날에 일정 추가** | `calendar.js:883-890` |
+| Read only (not connected, or not reached) | sheet title **Event**, fields disabled, Save hidden, note "Read only until Google Calendar is connected."; **New event on this day** hidden | "Google Calendar를 연결하기 전에는 읽기만 됩니다." | `calendar.js:699`, `:610-716`, `:890` |
 | Opened from the kept copy | the events of the last visit, read only, until the calendar answers. An event that is open by then can be edited from that moment; a **New event** that was asked for meanwhile opens then | the same | `calendar.js:72-73`, `:190-199` |
-| Next event (phones, one line over the grid) | "Next · Today 19:00 · Reading group"; nothing within a week: no line | "다음 · 오늘 19:00 · Reading group" | `calendar.js:554-561` |
+| The very first opening, nothing known yet | the empty grid with today and the time line, "Syncing"; Upcoming keeps the room of four lines and says nothing | the same | `calendar.js:552-553` |
+| Next event (phones, one line over the grid) | "Next · Today 19:00 · Reading group"; nothing within a week: no line; before the first answer the line is there and empty | "다음 · 오늘 19:00 · Reading group" | `calendar.js:556-566` |
 | A to-do on its day | an open square and its words, tooltip "To-do: …"; in the day's list "To-do · Alex" | "할 일: …" | `calendar.js:256`, `:540-542` |
 | Validation | "Add a title." · "Pick a date." · "The end date is before the start." · "The end time is before the start." | "제목을 적어 주세요." · "날짜를 골라 주세요." · "끝 날짜가 시작 날짜보다 빠릅니다." · "끝 시각이 시작 시각보다 빠릅니다." | `cal-strings.js:28`, `:52` |
 | Save / delete refused | the change is taken back and the window is open again with "Couldn't save: {m}" / "Couldn't delete: {m}" | "저장하지 못했습니다: {m}" / "삭제하지 못했습니다: {m}" | `cal-strings.js:29`, `:53` |
-| Delete armed | "Click again to delete" (red) | "한 번 더 누르면 삭제" | `calendar.js:841-844` |
+| Delete armed | "Click again to delete" (red) | "한 번 더 누르면 삭제" | `calendar.js:846-849` |
 | Typed and not saved | the window opens with it: "What you typed before. **Clear**" | "전에 적던 내용입니다. **비우기**" | `cal-strings.js:24`, `:48` |
-| Success | the sheet closes at the press and the change shows in the grid; when the server has it, "Saved" or "Deleted" at the bottom of the screen for 2.2 s | "저장했습니다", "삭제했습니다" | `calendar.js:804-814`, `:824-836` |
-| Signed out | the page reloads into the sign-in page | the same | `cal/js/cal-util.js:64` |
+| Success | the sheet closes at the press and the change shows in the grid; when the server has it, "Saved" or "Deleted" at the bottom of the screen for 2.2 s | "저장했습니다", "삭제했습니다" | `calendar.js:809-819`, `:829-841` |
+| Signed out | the page reloads into the sign-in page | the same | `cal/js/cal-util.js:65` |
 
 A quiet reload that fails turns the calendar to **Calendar error**; what is loaded stays on the screen, read only. The next
 one that succeeds, a minute later or on return, makes it live again and asks for `/api/status` once more
@@ -447,7 +451,7 @@ templates of a new file, stay as the team writes them.
 
 | State | EN | KO | Where |
 |---|---|---|---|
-| Loading | "Loading", only after half a second | "불러오는 중" | `ds/load.js:28`; `records.js:209` |
+| Loading | "Loading", only after half a second | "불러오는 중" | `ds/load.js:52`; `records.js:209` |
 | Load failed | "Couldn't load this." and **Try again**; no week tabs. It is asked for again when the tab is opened and when the connection is back | "불러오지 못했습니다." and **다시 시도** | `records.js:212`; `ds/load.js` |
 | No weeks | "No logs." | "기록이 없습니다." | `records.js:137` |
 | Week not started | "**Not started** · Tue, Jan 12 – Mon, Jan 18" | "**시작 전** · 1월 12일 (화) – 1월 18일 (월)" | `records.js:174` |
@@ -464,7 +468,7 @@ templates of a new file, stay as the team writes them.
 ### 3.4 References
 
 Strings: `refs/site/js/refs-strings.js` (`:9-22`, `:23-36`); "Loading" and "Couldn't load this." are the design system's
-(`ds/load.js:13`). Titles, authors and descriptions show as they were written.
+(`ds/load.js:18`). Titles, authors and descriptions show as they were written.
 
 | State | EN | KO | Where |
 |---|---|---|---|
@@ -485,12 +489,13 @@ titles show as they are written, and so does "Figure 1.1." before a caption.
 
 | Screen | State | EN | KO | Where |
 |---|---|---|---|---|
-| Theory tab | No chapters | "Chapters are being written." | "아직 올라온 장이 없습니다." | `notes/js/theory-tab.js:93` |
-| Both | Loading | "Loading", only after half a second | "불러오는 중" | `ds/load.js:30-31` |
-| Both | Load failed | "Couldn't load this." **Try again**; it asks again by itself when the connection is back | "불러오지 못했습니다." **다시 시도** | `ds/load.js:35-42` |
-| Reader | EN \| KO without a connection | "The Korean text couldn't be loaded." at the foot for 4 s; the text stays as it is | "한국어 글을 불러오지 못했습니다." | `reader.js:263` |
-| Reader | Unknown address | "Chapter not found. Back to Theory" | "찾는 장이 없습니다. 이론으로 돌아가기" | `reader.js:197` |
-| Both | Link to a chapter not published yet | plain text, tooltip "Not published yet" | "아직 공개 전" | `notes/js/chapter.js:326-327` |
+| Theory tab | No chapters | "Chapters are being written." | "아직 올라온 장이 없습니다." | `notes/js/theory-tab.js:94` |
+| Both | Loading | "Loading", only after half a second | "불러오는 중" | `ds/load.js:54-55` |
+| Both | The next text takes longer | the one before stays; after 0.3 s it fades to 40 % within 0.2 s, until the new one is there | the same | `ds/load.js:45-50` |
+| Both | Load failed | "Couldn't load this." **Try again**; it asks again by itself when the connection is back | "불러오지 못했습니다." **다시 시도** | `ds/load.js:59-66` |
+| Reader | EN \| KO without a connection | "The Korean text couldn't be loaded." at the foot for 4 s; the text stays as it is | "한국어 글을 불러오지 못했습니다." | `reader.js:267` |
+| Reader | Unknown address | "Chapter not found. Back to Theory" | "찾는 장이 없습니다. 이론으로 돌아가기" | `reader.js:199` |
+| Both | Link to a chapter not published yet | plain text, tooltip "Not published yet" | "아직 공개 전" | `notes/js/chapter.js:372-373` |
 | Both | Cross-reference that does not exist | "(??)", tooltip: the key that was asked for | the same | `chapter.js:242-246` |
 | Both | Jump to an equation, figure or section | a soft accent flash: 2 s in the reader, 1.8 s in the tab | the same | `notes/css/reader.css:140`; `notes/css/theory.css:67` |
 
@@ -587,18 +592,20 @@ Strings: `poll/js/poll-strings.js` (`:5-22`, `:23-40`).
 
 ### 3.10 Catch up
 
-Strings: `cu/js/catchup-strings.js` (`:7-18`, `:19-30`).
+Strings: `cu/js/catchup-strings.js` (`:7-23`, `:24-40`).
 
 | State | EN | KO | Where |
 |---|---|---|---|
-| Loading | "Loading", only after half a second. A browser that does not know the member's ticks waits up to 1.5 s for them | "불러오는 중" | `cu/js/catchup.js:59-60` |
-| Load failed | "Couldn't load this." + **Try again** | "불러오지 못했습니다." + **다시 시도** | `catchup.js:283` |
-| Text failed | the same, in the place of the text. In Korean also when only the Korean text did not come: the English one would look as if there were no translation | the same | `catchup.js:204` |
-| Something left | "2 left, about 2 min" | "남은 항목 2개, 약 2분" | `catchup.js:136` |
-| Nothing left | "All caught up" | "모두 따라잡음" | `catchup.js:136` |
-| New, changed since it was read | **New** / **Updated**; on a fold "1 new" | **새로 추가** / **내용이 바뀜**; "새 항목 1개" | `cu/js/catchup-data.js:59-65` |
-| Not sent yet | beside the table "Saved on this device only"; in the guide "Saved on this device. It will be sent to the server later." | "이 기기에만 저장됨"; "이 기기에 저장했습니다. 서버에는 나중에 다시 보냅니다." | `catchup.js:140`; `cu/js/catchup-guide.js:52` |
-| The browser's storage takes nothing | "Not saved yet. Keep this page open." | "아직 저장되지 않았습니다. 이 화면을 닫지 마세요." | `cu/js/ticks.js:52` |
+| Loading | "Loading", only after half a second. A browser that does not know the member's ticks waits up to 1.5 s for them | "불러오는 중" | `cu/js/catchup.js:73-74`, `:277` |
+| Load failed | "Couldn't load this." + **Try again** | "불러오지 못했습니다." + **다시 시도** | `catchup.js:373` |
+| Text failed | the same, in the place of the text. In Korean also when only the Korean text did not come: the English one would look as if there were no translation | the same | `catchup.js:282` |
+| Something left in the order chosen | "2 left, about 2 min" | "남은 항목 2개, 약 2분" | `catchup.js:178` |
+| Nothing left | "All caught up" | "모두 따라잡음" | `catchup.js:178` |
+| The order | **Essentials** / **Everything** | **필수만 읽기** / **전부 읽기** | `catchup-strings.js:12`, `:29` |
+| A section that nobody has to read | **Optional** | **선택** | `catchup-strings.js:11`, `:28` |
+| New, changed since it was read | **New** / **Updated**; on a fold "1 new" | **새로 추가** / **내용이 바뀜**; "새 항목 1개" | `cu/js/catchup-dot.js:26-31`; `catchup.js:196` |
+| Not sent yet | beside the table "Saved on this device only"; in the guide "Saved on this device. It will be sent to the server later." | "이 기기에만 저장됨"; "이 기기에 저장했습니다. 서버에는 나중에 다시 보냅니다." | `catchup.js:182`; `cu/js/catchup-guide.js:63` |
+| The browser's storage takes nothing | "Not saved yet. Keep this page open." | "아직 저장되지 않았습니다. 이 화면을 닫지 마세요." | `cu/js/ticks.js:47` |
 | A text without a Korean version | the English text | the same | `cu/js/catchup-text.js:53` |
 
 ### 3.11 Reports and Runs
@@ -608,6 +615,8 @@ Strings: `rep/site/js/report-strings.js`, `runs/site/js/run-strings.js`.
 | Screen | State | EN | KO | Where |
 |---|---|---|---|---|
 | Both | Loading, load failed | "Loading" after half a second; "Couldn't load this." **Try again** | "불러오는 중"; "불러오지 못했습니다." **다시 시도** | `ds/load.js` |
+| Reports | The next report takes longer | the one before stays, paler, as in the Theory tab | the same | `ds/load.js:45-50` |
+| Reports | A source, `[2]` | its number is a link with the source as tooltip; at the source an arrow, "Back to the text" for a screen reader | "본문으로 돌아가기" | `rep/site/js/reports.js` |
 | Reports | No report | "No reports yet."; on a built site the tab is not there at all | "아직 올라온 보고서가 없습니다." | `rep/site/js/report-strings.js:7` |
 | Reports | No Korean version | the English text, and "Korean version to come" | "한국어판 준비 중" | `rep/site/js/report-strings.js:7` |
 | Runs | No run yet | the row "Reports · Runs" is not shown | the same | `run-records/references/design.md`, "States" |
@@ -647,7 +656,7 @@ Strings: `graph/site/js/graph-strings.js`.
 
 ### 4.1 Tone and length
 
-From `team-site-design-system/references/language.md:72-81` and `team-site-design-system/SKILL.md:125-126`:
+From `team-site-design-system/references/language.md:72-81` and `team-site-design-system/SKILL.md:128-129`:
 
 - Labels and buttons: one to three words ("New event", "Open in reader", "Not now").
 - Sentence case. No full stop on a label; a full stop on a sentence.
@@ -721,9 +730,9 @@ Everything is shown in the **team's time zone**, wherever the viewer is. Dates a
 | Chat days | Today / Yesterday / date | "Tue, Dec 22" / "12월 22일 (화)" | `chat.js:490-493`; `chat-util.js:43-49` |
 | Notifications | `Ddd M/D · HH:MM` | "Tue 12/22 · 10:50" / "12/22 (화) 10:50" | `push/lib/push.js:355-358` |
 | Polls | days `Mon D – Mon D`; a time `Mon D HH:MM – HH:MM` | "Dec 28 – Jan 3", "Dec 29 10:00 – 12:00" / "12월 28일 – 1월 3일" | `poll/js/polls.js:340`, `:330-334` |
-| Catch up, last read | `Mon D`, by the browser's `Intl.DateTimeFormat` | "Jan 12" / "1월 12일" | `cu/js/catchup-strings.js:37` |
-| Catch up, reading time | minutes, from 60 in hours | "35 min", "1 h 20 min" / "35분", "1시간 20분" | `cu/js/catchup-strings.js:33` |
-| Calendar "day" | runs 07:00 to 07:00, so a 02:00 event belongs to the day before | — | `cal/js/cal-config.js:10`; `calendar.js:786` |
+| Catch up, last read | `Mon D`, by the browser's `Intl.DateTimeFormat` | "Jan 12" / "1월 12일" | `cu/js/catchup-strings.js:47` |
+| Catch up, reading time | minutes, from 60 in hours | "35 min", "1 h 20 min" / "35분", "1시간 20분" | `cu/js/catchup-strings.js:43` |
+| Calendar "day" | runs 07:00 to 07:00, so a 02:00 event belongs to the day before | — | `cal/js/cal-config.js:10`; `calendar.js:791` |
 
 Where the zone comes from: `TIMEZONE` in `cal/js/cal-config.js:6` (calendar), `timeZone` in `records.json`
 (Research log, `rec-util.js:6-11`), `TIMEZONE` in `chat/js/chat-util.js:4` (chat; see §8), and the server's zone in
@@ -732,7 +741,7 @@ Where the zone comes from: `TIMEZONE` in `cal/js/cal-config.js:6` (calendar), `t
 ### 4.4 Numbers
 
 - A number never breaks from its label or unit: "Week 3", "12/22 – 12/28", "10:50 AM". Pairs are wrapped in
-  `white-space: nowrap`, and Korean uses `word-break: keep-all` (`team-site-design-system/SKILL.md:103-105`;
+  `white-space: nowrap`, and Korean uses `word-break: keep-all` (`team-site-design-system/SKILL.md:106-108`;
   `ds/tokens.css:97`). Logs and references run `keepPairs()`, which turns the space into a no-break space
   ("Step 3", "260 °C", "40 nm") (`log/site/js/rec-util.js:26-32`).
 - Counts sit inside the sentence: "{n} of {t}", "+{n} more", "Team chat, 2 new", "5 events added", "2 of 3 answered", "2 left,
@@ -756,13 +765,13 @@ answer; only a chat message carries its author and its first words (`push/lib/pu
 
 | Key | Where | Does | Source |
 |---|---|---|---|
-| ← / → | Calendar tab, focus not in a field or dialog | Previous / next week (or month) | `cal/js/calendar.js:987-991` |
+| ← / → | Calendar tab, focus not in a field or dialog | Previous / next week (or month) | `cal/js/calendar.js:992-996` |
 | Enter | Event form, in a one-line field | Submits (the browser's default for a form with a submit button) | `cal/calendar.html:57`, `:84` |
 | Esc | Any open `<dialog>`: event, day list, poll, bell sheet, install pop-up | Closes it (the browser's default). What was typed or marked is kept for the next opening. In the field of a poll's title it only leaves the field | `shared-google-calendar/references/design.md:435` |
 | ← ↑ → ↓ | A poll's grid | Moves from half hour to half hour | `poll/js/polls.js:465-479` |
 | Space, Enter | A poll's grid | **My times**: marks or clears. **Everyone**: takes the hour from there | `polls.js:479-482` |
 | Shift + ↑ ↓ | A poll, **Everyone**, a time taken | Makes it shorter or longer | `polls.js:471` |
-| Esc | Catch up, the guide open as a sheet | Closes the sheet; the low bar stays | `cu/js/catchup-guide.js:126` |
+| Esc | Catch up, the guide open as a sheet | Closes the sheet; the low bar stays | `cu/js/catchup-guide.js:142` |
 | Esc | Team chat open, no dialog open | First out of the search, the edit or the answer, then closes the chat | `chat/js/chat.js:797-798` |
 | Enter | Chat box, keyboard device | Sends. Shift+Enter is a new line. Never while a Korean syllable is being composed. On touch screens Enter is a new line. | `chat.js:892-899` |
 | Shift + arrows | Selecting text with the keyboard | Shows the Copy · Comment bar when Shift is released | `chat.js:1017` |
@@ -786,18 +795,18 @@ movement. Each tab is a normal Tab stop. Arrow keys on tab lists: **not handled*
 
 | Surface | On open | While open | On close |
 |---|---|---|---|
-| Event sheet | A new event: Title, after 30 ms. An event that is there: the window itself, so no keyboard comes up (`calendar.js:722-723`) | Native modal dialog | Browser default (returns to the opener) |
+| Event sheet | A new event: Title, after 30 ms. An event that is there: the window itself, so no keyboard comes up (`calendar.js:727-728`) | Native modal dialog | Browser default (returns to the opener) |
 | Poll window | Title of a new poll, on devices with a pointer (`poll/js/polls.js:271`); on a phone nothing, so that no keyboard covers the sheet | Native modal dialog. Each grid is one Tab stop, with a shown cell of its own | Browser default |
-| Bell sheet, install pop-up | The sheet itself, so no ring shows on the close button after a tap; Tab still reaches every control (`push/site/js/push.js:458`, `:667`) | `.dlg:focus-visible` shows no ring on the sheet itself (`ds/components.css:112`) | Browser default |
+| Bell sheet, install pop-up | The sheet itself, so no ring shows on the close button after a tap; Tab still reaches every control (`push/site/js/push.js:458`, `:667`) | `.dlg:focus-visible` shows no ring on the sheet itself (`ds/components.css:115`) | Browser default |
 | Guide | The blue button, on every panel (`guide.js`, `show()`) | The app behind is `inert`. Tab cycles inside the panel. Focus that escapes is pulled back to it (`guide.js`, `onFocus()`) | What opened it; when that is gone the question mark, the bell or the name pill (`returnFocus`) |
-| Catch up, the guide | Not moved: opening an item leaves focus where it was | Not modal. Drawn again after every press, it keeps focus on the same button, else on the main one (`cu/js/catchup-guide.js:93`) | — |
+| Catch up, the guide | Not moved: opening an item leaves focus where it was | Not modal. Drawn again after every press, it keeps focus on the same button, else on the main one (`cu/js/catchup-guide.js:109`) | — |
 | Team chat | The text box, on non-touch devices (`chat.js:792`). Comment also focuses it (`chat.js:1051`). | Not modal; the page stays usable on wide screens | The text box is blurred. Focus does not return to the chat button (**not handled**) (`chat.js:750-768`). |
 | Reader contents (phone) | — | The chapter behind holds still (`notes/js/reader.js:167`) | Esc returns focus to the bar button (`reader.js:180`) |
-| Theory "Open in reader" | Re-aimed on `focusin` too, so keyboard users get the right section (`theory-tab.js:169`) | — | — |
+| Theory "Open in reader" | Re-aimed on `focusin` too, so keyboard users get the right section (`theory-tab.js:174`) | — | — |
 | Sign-in page | The pill is a real link and the first Tab stop (`google-signin-team-gate/references/design.md:152`) | — | — |
 
 Focus ring: 3 px accent at 55 %, offset 1 px, on `:focus-visible` only (`ds/tokens.css:102`). Switch rows show the ring
-on the switch itself (`ds/components.css:154-155`). Segmented choices ring the visible pill (`components.css:137`). The
+on the switch itself (`ds/components.css:157-158`). Segmented choices ring the visible pill (`components.css:140`). The
 sign-in pill uses a white ring on its dark page (`gate/functions/_middleware.js:142`).
 
 ### 5.3 Roles and attributes
@@ -807,16 +816,16 @@ sign-in pill uses a white ring on its dark page (`gate/functions/_middleware.js:
 | Header tabs | `nav role="tablist" aria-label="Sections"`, `a role="tab" aria-selected` | `ds/demo/index.html:41-45` |
 | Calendar view | `role="group" aria-label="Calendar view"`, buttons `aria-pressed` | `cal/calendar.html:28-29`; `calendar.js:277-278` |
 | Calendar grid | `aria-live="polite"` | `cal/calendar.html:38` |
-| Calendar legend | buttons `aria-pressed` (true = shown) | `calendar.js:563` |
+| Calendar legend | buttons `aria-pressed` (true = shown) | `calendar.js:568` |
 | Event sheet | `<dialog aria-labelledby>`; error line `role="alert"` | `cal/calendar.html:56`, `:77` |
 | Poll window | `<dialog aria-labelledby>`; grids `role="application"` with a label, `tabindex="0"`; the line under them `aria-live="polite"`; error `role="alert"` | `poll/polls.html:13`; `polls.js:358`, `:316` |
 | Week tabs | `nav role="tablist" aria-label="Weeks"`; `role="tab" aria-selected`; lock glyph `aria-hidden` | `log/site/records.html:8`; `records.js:108` |
 | Member tabs | `role="tablist" aria-label="Personal logs"` | `records.js:188` |
 | References | the three parts `role="tablist"`; the search's `aria-label` = its placeholder; filters `aria-pressed` in a `nav` with `aria-label="Filters"`; the count `aria-live="polite"`; tick and dot of a paper `role="img"` with their word | `refs/site/refs.html:10-12`; `papers.js:105`, `:189-191`, `:205-206` |
-| Theory sub-tabs | `nav role="tablist"`, `a role="tab" aria-selected`; chapter list `aria-current="page"` | `theory-tab.js:73-74`, `:90-91` |
-| Reader | crumbs `aria-label="Breadcrumb"`; contents `aria-label="Contents"`; current section `aria-current="location"`; article `aria-busy` until ready; phone bar `aria-expanded`, `aria-controls` | `notes/reader.html:33`, `:48-49`; `reader.js:120`, `:239-242` |
-| Catch up, the list | ticks `button role="checkbox" aria-checked`, labelled with the title; the table `th scope`; the state of saving `role="status"` | `cu/js/catchup.js:100`, `:119`, `:121` |
-| Catch up, the guide | `aside aria-label`; the next title in a hidden `aria-live="polite"` line; the current item `aria-current="step"`; the handle `aria-expanded` | `cu/js/catchup-guide.js:30`, `:58`, `:60`, `:85` |
+| Theory sub-tabs | `nav role="tablist"`, `a role="tab" aria-selected`; chapter list `aria-current="page"` | `theory-tab.js:74-75`, `:91-92` |
+| Reader | crumbs `aria-label="Breadcrumb"`; contents `aria-label="Contents"`; current section `aria-current="location"`; article `aria-busy` until ready; phone bar `aria-expanded`, `aria-controls` | `notes/reader.html:33`, `:48-49`; `reader.js:120`, `:243-246` |
+| Catch up, the list | ticks `button role="checkbox" aria-checked`, labelled with the title; the table `th scope`; the state of saving `role="status"` | `cu/js/catchup.js:129`, `:159`, `:163` |
+| Catch up, the guide | `aside aria-label`; the next title in a hidden `aria-live="polite"` line; the current item `aria-current="step"`; the handle `aria-expanded` | `cu/js/catchup-guide.js:33`, `:69`, `:73`, `:99` |
 | Chat panel | `aside role="dialog"` with `aria-label`; tabs `role="tablist"`; status `role="status"`; list `aria-live="polite"`; error `role="alert"`; selection bar `role="toolbar"` | `chat.js:162-189`, `:221` |
 | Chat button | `aria-expanded`; `aria-label` with the unread count | `chat.js:367-464`, `:742`, `:765` |
 | Bell sheet | `<dialog tabindex="-1" aria-labelledby>`; status `role="status" aria-live="polite"`; switches `button role="switch" aria-checked` | `push/site/push-dialogs.html:20-37` |
@@ -843,20 +852,20 @@ Every one has a label in both languages, and the header's have the same words as
 | Dialog close | "Close" | "닫기" | `cal/calendar.html:59-60`; `push-dialogs.html:22`; `chat.js:226` |
 | Chat quote remove, send | "Remove the passage", "Send" | "구절 빼기", "보내기" | `chat.js:838`, `:839` |
 | Chat search | "Search the chat" | "채팅에서 찾기" | `chat.js:228` |
-| Event Comment | "Comment" or "Comment (3)" | "코멘트", "코멘트 (3)" | `calendar.js:613` |
+| Event Comment | "Comment" or "Comment (3)" | "코멘트", "코멘트 (3)" | `calendar.js:618` |
 | "+n" on phones | "+2 more" | "+2개 더" | `calendar.js:273` |
 | Poll: back, days | "All polls", "Previous days", "Next days" | "투표 목록", "이전 날짜", "다음 날짜" | `poll/polls.html:16`; `polls.js:310` |
-| Catch up: the bar's handle, close | "Show more" / "Show less", "Close" | "펼치기" / "접기", "닫기" | `cu/js/catchup-guide.js:60-62` |
+| Catch up: the bar's handle, close | "Show more" / "Show less", "Close" | "펼치기" / "접기", "닫기" | `cu/js/catchup-guide.js:73-75` |
 
 Decorative SVGs carry `aria-hidden="true"` throughout (for example `cal/calendar.html:24-26`, `chat.js:62-66`).
 
 ### 5.5 Tap sizes
 
-Every control on a phone should have at least 44 × 44 px to tap (`team-site-design-system/SKILL.md:116-117`).
+Every control on a phone should have at least 44 × 44 px to tap (`team-site-design-system/SKILL.md:119-120`).
 Header icons, fields and checkboxes get the real size. Tabs, buttons (34 px) and small controls keep their look and get an
-invisible 44 px `::after` (`ds/components.css:199-221`). Skill-specific: calendar pills and segments
-(`cal/css/calendar.css:280`), guide buttons (`guide/site/css/guide.css:16-17`, `:35-40`),
-the open guide of Catch up (`cu/css/catchup.css:150-157`), chat close and the docked Comment bar
+invisible 44 px `::after` (`ds/components.css:202-224`). Skill-specific: calendar pills and segments
+(`cal/css/calendar.css:281`), guide buttons (`guide/site/css/guide.css:16-17`, `:35-40`),
+the open guide of Catch up (`cu/css/catchup.css:174-181`), chat close and the docked Comment bar
 (`chat/css/chat.css:121`, `:151`), reader chat button (`chat.css:175`), the sign-in pill 232 × 44
 (`google-signin-team-gate/references/design.md:42`). A few in the chat, and the line above the calendar, are still smaller:
 [components.md](components.md#the-44-px-tap-area-rule).
@@ -867,12 +876,12 @@ the open guide of Catch up (`cu/css/catchup.css:150-157`), chat close and the do
 
 | What | Source |
 |---|---|
-| Dialog rise and switch slide | `ds/components.css:242` |
-| Calendar week/month slide and the sync dot pulse (it stops at opacity .6) | `calendar.js:511`; `calendar.css:356-357` |
+| Dialog rise and switch slide | `ds/components.css:245` |
+| Calendar week/month slide and the sync dot pulse (it stops at opacity .6) | `calendar.js:511`; `calendar.css:357-358` |
 | Chat panel slide | `chat/css/chat.css:20` |
 | Chat scroll to a mark (instant instead of smooth) | `chat.js:643` |
 | Guide fades and spotlight movement | `guide.css`, last rule; `guide.js`, `reduced()` |
-| Catch up: the guide opening upwards, the turning chevrons | `cu/css/catchup.css:193` |
+| Catch up: the guide opening upwards, the turning chevrons | `cu/css/catchup.css:231` |
 | Reader and Theory jump flash and the turning chevron | `reader.css:221-224`; `theory.css:130-133` |
 | In-chapter links of Theory, a report or a note; references jumps (instant) | `notes/js/text-place.js:27`; `refs.js:181-182` |
 | Bell sheet chevron | `push/site/css/push.css:177-178` |
@@ -902,7 +911,7 @@ The only measured contrast in the repo is the sign-in page: pill text 11.6 : 1, 
 
 An upright phone cannot zoom: the viewport gets `maximum-scale=1,user-scalable=no`, pinches are stopped at
 `gesturestart`, and `touch-action: pan-x pan-y` stops double-tap zoom. Landscape and wider screens keep zoom "for
-accessibility" (`ds/theme.js:115-118`; `ds/components.css:241`; `team-site-design-system/references/mobile.md:24`).
+accessibility" (`ds/theme.js:115-118`; `ds/components.css:244`; `team-site-design-system/references/mobile.md:24`).
 
 ---
 
@@ -935,12 +944,12 @@ Every phone rule, with its code and its reason, is in
 | What | Feedback | Source |
 |---|---|---|
 | Notification switch | The switch moves at once; it moves back with "Couldn't save. Try again." if saving fails | `push/site/js/push.js:464-482` |
-| Calendar legend | Hides or shows that calendar's events at once; saved in this browser | `calendar.js:966-974` |
+| Calendar legend | Hides or shows that calendar's events at once; saved in this browser | `calendar.js:971-979` |
 | References: search and filters | The list follows every keystroke (no debounce); the texts of the notes are fetched with the first one | `papers.js:308-316` |
 | Theme and language | Switch at once, without a reload, and are saved. Light or dark stays as it was last seen on this device; the device's own setting is asked once, at the very first opening | `ds/theme.js:31-47`; `ds/i18n.js:43-48` |
 | Any control | Shaded while it is pressed; the shade fades within 0.5 s after it is let go | `ds/tokens.css:103-105`; `ds/components.css:37-41` |
-| Delete (calendar, polls, chat), End poll | The button arms at once ("Click again to delete", "Delete?", "End for all?") | `calendar.js:839-844`; `poll/js/polls.js:522`; `chat.js:921-926` |
-| Save or delete an event | The window closes and the change is on the calendar at the press; it is taken back when the server refuses it. "Saved" or "Deleted" when the server has it | `calendar.js:778-836` |
+| Delete (calendar, polls, chat), End poll | The button arms at once ("Click again to delete", "Delete?", "End for all?") | `calendar.js:844-849`; `poll/js/polls.js:522`; `chat.js:921-926` |
+| Save or delete an event | The window closes and the change is on the calendar at the press; it is taken back when the server refuses it. "Saved" or "Deleted" when the server has it | `calendar.js:783-841` |
 | A mark or an answer in a poll, a tick in Catch up | Shows at once and is kept in this browser; sending comes later, and again until it has arrived | `polls.js:135-184`; `cu/js/ticks.js:2-3` |
 | Post a poll, Add to calendar, End poll | The button disables while the request runs | `polls.js:290`, `:539` |
 | A chat message | Stands in the list at once, also without a connection; "Not sent yet" under it when it did not go | `chat.js:900-919` |
@@ -950,8 +959,8 @@ Every phone rule, with its code and its reason, is in
 
 | What | Delay | Source |
 |---|---|---|
-| Title focus in the window of a new event | 30 ms | `calendar.js:723` |
-| "Saved", "Deleted" / a refusal while another window is open | 2.2 s / 8 s | `calendar.js:828-836` |
+| Title focus in the window of a new event | 30 ms | `calendar.js:728` |
+| "Saved", "Deleted" / a refusal while another window is open | 2.2 s / 8 s | `calendar.js:833-841` |
 | "Not saved yet" on a poll | 4 s without an answer; after 15 s it stops waiting and tries again later | `polls.js:35`, `:165-171` |
 | Copy · Comment bar after a mouse selection | 10 ms | `chat.js:1015` |
 | Comment bar after a touch selection | 400 ms | `chat.js:1015` |
@@ -962,7 +971,7 @@ Every phone rule, with its code and its reason, is in
 | Chat panel hidden after closing | 260 ms | `chat.js:766` |
 | Chat sheet re-measures for the keyboard | 0, 120, 400, 800 ms | `chat.js:728` |
 | Jump to a comment's mark | waits up to 6 s (same page) or 10 s (from a link) | `chat.js:686`, `:700` |
-| Calendar banner shake (read only) | 300 ms | `calendar.js:917-921` |
+| Calendar banner shake (read only) | 300 ms | `calendar.js:922-926` |
 | Calendar week slide | 240 ms | `calendar.js:512` |
 | Calendar swipe (phones) | under 700 ms, over 56 px, mostly sideways | `calendar.js:514-527` |
 | Now line | moves every 30 s | `calendar.js:457` |
@@ -972,12 +981,12 @@ Every phone rule, with its code and its reason, is in
 | The installed app's own sheet under the system's question (Android) | when there is no answer after 8 s; in the bell's sheet the help comes after 15 s | `push.js:533`, `:79` |
 | Guide start | 400 ms after the member is known; 120 ms after the bell's sheet closes | `guide.js`, `delay` and `wire()` |
 | Guide step movement / fade out | 280 ms / 240 ms | `guide.js`, `EASE` and `stop()` |
-| Theory place saved | 700 ms after scrolling stops | `theory-tab.js:173-181` |
-| Catch up place saved | 200 ms after scrolling stops, and before a link, a button or closing leads away | `cu/js/catchup.js:257-258` |
-| Catch up: ticks sent | 2 s after the last one, all together; at once when the page is hidden or closed; after a failure again after 5 s, 30 s and 5 min | `cu/js/ticks.js:4-5`, `:15` |
+| Theory place saved | 700 ms after scrolling stops | `theory-tab.js:178-186` |
+| Catch up place saved | 200 ms after scrolling stops, and before a link, a button or closing leads away | `cu/js/catchup.js:311-312` |
+| Catch up: ticks sent | 2 s after the last one, all together; at once when the page is hidden or closed; after a failure again after 5 s, 30 s and 5 min | `cu/js/ticks.js:4-5`, `:16` |
 | Sign out | waits up to 1.5 s until what the browser keeps of the calendar is cleared | `push.js:445` |
-| "Loading" in a tab whose file has not come | shows after 0.5 s, so a quick answer flashes nothing | `ds/load.js:28` |
-| Reader place saved | 400 ms after scrolling stops; not in the first 600 ms | `reader.js:286-287` |
+| "Loading" in a tab whose file has not come | shows after 0.5 s, so a quick answer flashes nothing | `ds/load.js:52` |
+| Reader place saved | 400 ms after scrolling stops; not in the first 600 ms | `reader.js:290-291` |
 | Intro: Skip fade, replay fade, leave | 0.5 s, 0.65 s, 260 ms | `intro/intro.js:46` |
 | Intro: wheel and touch swallowed after the end | until 180 ms pass with no input (400 ms if none comes), at most 1.5 s | `intro.js:183-191` |
 | Intro: dimmed arrival lifted anyway | 4 s | `intro.js:245` |
@@ -999,12 +1008,12 @@ word says that it has arrived. It stands at the lower edge for 2.2 s, nothing mo
 
 | What | Interval | Conditions | Source |
 |---|---|---|---|
-| Calendar | 60 s | Tab visible, the calendar is the active tab, the event sheet is closed | `calendar.js:33`, `:995` |
-| Calendar on return | when the window gets focus after more than 15 s | same, sheet closed | `calendar.js:996` |
+| Calendar | 60 s | Tab visible, the calendar is the active tab, the event sheet is closed | `calendar.js:33`, `:1000` |
+| Calendar on return | when the window gets focus after more than 15 s | same, sheet closed | `calendar.js:1001` |
 | Polls | 60 s; 8 s while their window is open | page visible | `poll/js/polls.js:37`, `:637` |
 | Polls on return | when the window gets focus after more than 5 s | — | `polls.js:638` |
-| Catch up | 30 s | page visible and Catch up (list, text or guide) in view | `cu/js/ticks.js:16`, `:150` |
-| Catch up on return | at once, unless asked less than 2 s ago | in view | `ticks.js:142` |
+| Catch up | 30 s | page visible and Catch up (list, text or guide) in view | `cu/js/ticks.js:17`, `:145` |
+| Catch up on return | at once, unless asked less than 2 s ago | in view | `ticks.js:137` |
 | Chat, open | 4 s | page visible | `chat/js/chat-rules.js:3` |
 | Chat, closed | 45 s | page visible | `chat/js/chat-rules.js:3` |
 | Chat with the live line up | 60 s open, 5 min closed; what is new comes by itself | page visible, and `chat-live.js` has a line to the server | `chat/js/chat-rules.js:4` |
@@ -1014,7 +1023,7 @@ word says that it has arrived. It stands at the lower edge for 2.2 s, nothing mo
 | AI log | 60 s | page visible and the tab open; only what changed comes back | `ai/site/js/ailog.js:48`, `:382-383` |
 | Notification tick | every minute | the cron Worker calls `/api/push/tick` | `ios-webapp-push/references/server.md:9` |
 | Retries of a failed push | after 1, 2 and 4 minutes, at most 4 tries | — | `ios-webapp-push/references/server.md:108`; `push/lib/push.js:72` |
-| Research log, References, Theory, Reports, the graph, the list of Catch up | never | read once per page load; what did not load is asked for again when the connection is back | `records.js:88-89`; `refs.js:87-91`; `ds/load.js`; `cu/js/catchup.js:57-58` |
+| Research log, References, Theory, Reports, the graph, the list of Catch up | never | read once per page load; what did not load is asked for again when the connection is back | `records.js:88-89`; `refs.js:87-91`; `ds/load.js`; `cu/js/catchup.js:62-64` |
 | Sign-in check on the server | cached 60 s per session; the allow-list is read on every request | — | `gate/lib/auth.js:193-215` |
 
 What these questions cost in a day, and why no interval is shorter, is in
@@ -1032,8 +1041,8 @@ Each line is something the code does not do. They are listed so nobody assumes i
 - Focus back to the chat button after the chat closes (`chat/js/chat.js:750-768`).
 - A "discard changes?" question when ×, Cancel or Esc closes a window with edits: the calendar and the polls keep them for the next
   opening instead (§2.3, step 9; §2.11, step 6). A press outside and a pull do nothing then (`data-keep`;
-  `cal/js/calendar.js:749-750`).
-- An empty-state line in the calendar's day list (`calendar.js:878-886`).
+  `cal/js/calendar.js:754-755`).
+- An empty-state line in the calendar's day list (`calendar.js:883-891`).
 - Clearing on sign-out what this browser keeps beside the calendar's copy and the marks of a poll (§2.10, step 2).
 - Unsubscribing the device on sign-out (§2.10).
 - Opening the site offline: the service worker caches nothing on purpose (`push/site/sw.js:1-2`;

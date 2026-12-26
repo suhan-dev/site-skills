@@ -183,6 +183,31 @@ try {
     await c.close();
   }
 
+  console.log("\nOne chapter at a time");
+  {
+    const c = await browser.newContext({ viewport: { width: 1440, height: 900 } }), asked = [], here = "theory/heat/h1-heat-flow-in-a-rod", next = "theory/heat/h2-cooling-of-a-small-body";
+    let slow = 0, up = true;
+    c.on("request", (r) => { const m = /\/data\/(theory.*)\.json/.exec(r.url()); if (m) asked.push(m[1]); });
+    await c.route("**/data/theory/**", async (r) => { if (slow) await new Promise((go) => setTimeout(go, slow)); await (up ? r.continue() : r.abort()).catch(() => {}); });
+    p = await open("/#" + here, { ctx: c });
+    eq(asked.sort(), ["theory", here], "the tab asks for the list and the chapter that is open, no other");
+    slow = 1200;
+    await p.evaluate((h) => { location.hash = "#" + h; }, next);
+    await p.waitForTimeout(800);
+    eq([(await texts(p, "#th-body .page-h"))[0], await p.$eval("#th-body", (e) => +getComputedStyle(e).opacity < 0.6)], ["Sample chapter: Heat flow in a rod", true], "a chapter that takes longer: the one before stays, paler");
+    await p.waitForTimeout(1200);
+    eq([(await texts(p, "#th-body .page-h"))[0], await p.$eval("#th-body", (e) => +getComputedStyle(e).opacity)], ["Sample chapter: Cooling of a small body", 1], "then the new one stands there");
+    await p.close();
+    asked.length = 0; slow = 0; up = false;
+    p = await open(H1, { ctx: c });
+    eq([[...new Set(asked)].sort(), await texts(p, "#rd-doc .no-load p")], [["theory", here], ["Couldn't load this."]], "the reader asks for its own chapter only, and says so when it did not come");
+    up = true;
+    await p.click("#rd-doc .no-load button");
+    await p.waitForSelector(".rd-text", { timeout: 3000 });
+    ok(true, "Try again opens it");
+    await c.close();
+  }
+
   console.log("\nWhat didn't come");
   {
     const c = await browser.newContext({ viewport: { width: 1440, height: 900 } });

@@ -1,6 +1,6 @@
 // Lecture-notes reader: one chapter on its own page, at /theory/<sub-tab>/<chapter>.
 // The server answers that address with reader.html (lib/reader-route.js); this script finds the chapter in
-// /data/theory.json and renders it with chapter.js (the same numbering as the Theory tab). Light / dark uses the main
+// /data/theory.json, asks for its text (/data/theory/<sub-tab>/<chapter>.json) and renders it with chapter.js (the same numbering as the Theory tab). Light / dark uses the main
 // site's saved choice (localStorage THEME_KEY). The site name comes from <meta name="application-name">.
 //   contents   every part (sub-tab: I Heat, II Oscillations, …) with its chapters; the open chapter is unfolded into its
 //              sections, and the sections of the part being read (h2) unfold into their subsections. Beside the text on
@@ -21,7 +21,7 @@ import { paintStatusBar, LANG_KEY } from "./theme.js";
 import { LANG, setLang, wireLangButton } from "./i18n.js";
 import { t, word } from "./theory-strings.js";
 import { renderChapter, readerUrl, tabUrl, labelOf, findChapter, allChapters, fitWide, sectionAt, readPlace, keepPlace, placeEl, placeNow, goPlace } from "./chapter.js";
-import { getData, fileOf, notLoaded, waiting } from "./load.js";
+import { getData, fileOf, textsOf, notLoaded, waiting } from "./load.js";
 import { copyLink } from "./link.js";
 
 const $ = (s) => document.querySelector(s);
@@ -182,12 +182,14 @@ function phoneBar(signal) {
   signal.addEventListener("abort", () => set(false)); // drawn anew in the other language
 }
 
-const fileKo = fileOf("/data/theory-ko.json"); // the chapters with Korean sections by "part/chapter"
+const fileKo = fileOf("/data/theory-ko.json"); // the chapters with Korean sections by "part/chapter": titles, and which sections
+const mdOf = textsOf("theory"), mdKo = textsOf("theory-ko"); // the texts, one file for each chapter
 async function main() {
   const parts = location.pathname.split("/").filter(Boolean).map(dec); // ["theory", sub-tab, chapter]
   let asked = new URLSearchParams(location.search).get("lang"); // one language for this chapter, whatever the site's
   if (asked !== "ko" && asked !== "en") asked = "";
   waiting(doc);
+  if (parts.length >= 3) mdOf(`${parts[1]}/${parts[2]}`); // the text together with the list: the address names it already
   const data = await getData("/data/theory.json", (d) => Array.isArray(d.sections));
   const anyKo = !!data && data.sections.some((x) => x.chapters.some((y) => y.ko)); // no Korean text at all: never asked for
   const koTexts = () => (anyKo ? fileKo() : Promise.resolve({}));
@@ -198,6 +200,8 @@ async function main() {
   const { s, c } = hit;
   const label = labelOf(c), key = `${s.id}/${c.id}`;
   const part = data.sections.indexOf(s);
+  const [md, first] = await Promise.all([mdOf(key), texts[key] ? mdKo(key) : ""]);
+  if (md === null || first === null) { doc.removeAttribute("aria-busy"); notLoaded(doc, main); return; }
   const nameOf = (x, y) => (texts[`${x.id}/${y.id}`] || {}).title || y.title;
   const all = allChapters(data);
   const i = all.findIndex((x) => x.c === c);
@@ -220,8 +224,8 @@ async function main() {
   const number = () => { $("#rd-part").textContent = t("rd.part", { n: partNo(part) }); };
   let text = null, unfit = null, on = null, moved = () => {}; // on: the listeners of what is drawn now
   async function draw(at) {
-    const ko = texts[key] || null, title = nameOf(s, c), chat = `theory/${esc(s.id)}/${esc(c.id)}`;
-    const { html, outline } = await renderChapter(data, s, c, { mode: "reader", ko });
+    const ko = texts[key] ? { ...texts[key], md: await mdKo(key) } : null, title = nameOf(s, c), chat = `theory/${esc(s.id)}/${esc(c.id)}`;
+    const { html, outline } = await renderChapter(data, s, { ...c, md }, { mode: "reader", ko });
     if (on) on.abort();
     if (unfit) unfit();
     on = new AbortController();
@@ -260,7 +264,7 @@ async function main() {
     number();
     if (!anyKo) return;
     const now = LANG === "ko" ? await koTexts() : {};
-    if (!now) { say("rd.noKo"); return; } // no connection: the text stays as it is
+    if (!now || (now[key] && (await mdKo(key)) === null)) { say("rd.noKo"); return; } // no connection: the text stays as it is
     if (asked) { asked = ""; history.replaceState(history.state, "", location.pathname + location.hash); }
     texts = now;
     await draw(placeNow(text, readLine()));
